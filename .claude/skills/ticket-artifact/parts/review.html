@@ -1,0 +1,43 @@
+<!-- REVIEW COMMENTS (AI reviewers, review bots, teammates). A rail part holding one box per open comment. Rows: tags; + Problem (bold, opens to the reviewer wording and detail); + Proposed change with the fix on a tint (opens to a diff when there is one, flat when not); Your call; + Review note. Delete a box once the comment is dealt with. The Submit row at the end is one tap that tells Claude to read the picks and notes; keep it on any tab that asks the developer to respond.
+     Worked example. Change: the label and every id that carries it (id, data-title, data-send, more-/ask- ids); box labels (R1.1) in headers, data-key, d- ids, note ids; tags; texts. Two boxes shown: one with a diff, one without.
+     Paste inside a tab panel. Styles and scripts for it are already in template.html. -->
+  <section class="part rail" id="R1" data-title="Review comments">
+    <div class="phead"><span class="lbl">R1</span><h2>Review comments</h2><span class="acts"><button type="button" id="more-R1" data-send="More on R1 (Review comments)" disabled>More</button><button type="button" id="ask-R1" data-ask disabled>Ask</button></span></div>
+    <p class="sub">Sample comments, written to design this box. They are not real reviews. 4 open: 2 valid, 1 low value, 1 your call.</p>
+
+    <div class="chg">
+      <div class="phead chead"><span class="lbl">R1.1</span><h2>Add a shrink floor</h2></div>
+      <div class="rmeta"><span class="pill">AI review · code</span><span class="pill v-valid">Valid</span><span class="f m">HomeTile.kt:139</span></div>
+      <details class="rnote prob">
+        <summary><span class="k">Problem</span><span class="pv">A word that can never fit keeps shrinking until it is unreadable.</span></summary>
+        <p class="morep">"Nothing stops the label shrinking." The check shrinks the text by a tenth on every pass and has no lower limit, today or with the fix. A German compound longer than this one would hit it first.</p></details>
+      <details class="rnote fold">
+        <summary><span class="k">Proposed change</span><span class="fv">Stop at a smallest size, then let the word break.</span></summary>
+        <div class="sbs">
+          <div class="side"><span class="sh">Before</span><pre class="diff"><span class="mod"><span class="kw k-cf">if</span> (<span class="it">it</span>.<span class="xf">needsShrink</span>()) {</span></pre></div>
+          <div class="side"><span class="sh">After</span><pre class="diff"><span class="mod"><span class="kw k-cf">if</span> (<span class="it">it</span>.<span class="xf">needsShrink</span>()<span class="wd"> &amp;&amp; <span class="vr">textStyle</span>.<span class="pr">fontSize</span> &gt; <span class="vr">minLabelSize</span></span>) {</span></pre></div>
+        </div>
+      </details>
+      <div class="decide" data-key="R1.1" role="group" aria-label="Your call on R1.1"><span class="dl k">Your call</span><button type="button" id="d-R1.1-fix" data-choice="fix" aria-pressed="false" disabled>Fix it</button><button type="button" id="d-R1.1-skip" data-choice="skip" aria-pressed="false" disabled>Skip</button><button type="button" id="d-R1.1-discuss" data-choice="discuss" aria-pressed="false" disabled>Discuss</button><span class="dstat"></span></div>
+      <details class="rnote">
+        <summary><span class="k">Review note</span><span class="rstat" id="rstat-R1.1"></span></summary>
+        <textarea id="note-R1.1" data-note="R1.1" maxlength="4000" placeholder="Type a note, then press Submit below. Claude's reply appears here, above your next note." aria-label="Review note for R1.1" disabled></textarea>
+      </details>
+    </div>
+
+    <div class="chg">
+      <div class="phead chead"><span class="lbl">R1.2</span><h2>Test the word break</h2></div>
+      <div class="rmeta"><span class="pill">AI review · test</span><span class="pill v-valid">Valid</span><span class="f m">HomeTile.kt</span></div>
+      <details class="rnote prob">
+        <summary><span class="k">Problem</span><span class="pv">The bug can come back and no test fails.</span></summary>
+        <p class="morep">"No test fails if a label breaks mid-word again." A test can lay the tile out at a fixed width and read where each line ends. Which kind of test fits is not decided.</p></details>
+      <div class="rnote flat"><div class="fsum"><span class="k">Proposed change</span><span class="fv">Add one test: the long German label on a narrow tile, no line ending inside a word.</span></div></div>
+      <div class="decide" data-key="R1.2" role="group" aria-label="Your call on R1.2"><span class="dl k">Your call</span><button type="button" id="d-R1.2-fix" data-choice="fix" aria-pressed="false" disabled>Fix it</button><button type="button" id="d-R1.2-skip" data-choice="skip" aria-pressed="false" disabled>Skip</button><button type="button" id="d-R1.2-discuss" data-choice="discuss" aria-pressed="false" disabled>Discuss</button><span class="dstat"></span></div>
+      <details class="rnote">
+        <summary><span class="k">Review note</span><span class="rstat" id="rstat-R1.2"></span></summary>
+        <textarea id="note-R1.2" data-note="R1.2" maxlength="4000" placeholder="Type a note, then press Submit below. Claude's reply appears here, above your next note." aria-label="Review note for R1.2" disabled></textarea>
+      </details>
+    </div>
+
+    <div class="submit"><span>Sends your picks and notes on R1 to Claude. Press once; it sends itself after 6 quiet seconds.</span><button type="button" class="primary" id="submit-R1" data-send="Submitted R1: read my picks and review notes there, reply under each note in its thread, and act only on what I picked." disabled>Submit responses</button></div>
+  </section>

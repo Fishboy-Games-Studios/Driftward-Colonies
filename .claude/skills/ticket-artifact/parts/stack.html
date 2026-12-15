@@ -1,0 +1,16 @@
+<!-- SMALL BOX-AND-ARROW STACK. 4 to 6 boxes, one idea each, red (class "bad") where it goes wrong or changes. His top-rated diagram.
+     Worked example. Change: the label and every id that carries it (id, data-title, data-send, more-/ask- ids); the boxes; the key line.
+     Paste inside a tab panel. Styles and scripts for it are already in template.html. -->
+  <section class="part" id="A2" data-title="Why it splits">
+    <div class="phead"><span class="lbl">A2</span><h2>Why it splits</h2><span class="acts"><button type="button" id="more-A2" data-send="More on A2 (Why it splits)" disabled>More</button><button type="button" id="ask-A2" data-ask disabled>Ask</button></span></div>
+    <div class="stack">
+      <div class="box"><span class="name">Home grid</span><span class="note">gives the tile a narrow width</span></div>
+      <div class="arrow">↓</div>
+      <div class="box"><span class="name">Label <span class="fn">Text</span> in <span class="fn">HomeTile</span></span><span class="note">small text, centred, wraps wherever it has to</span></div>
+      <div class="arrow">↓</div>
+      <div class="box bad"><span class="name">Shrink check</span><span class="note">shrinks the text only when the label is too tall</span></div>
+      <div class="arrow">↓</div>
+      <div class="box bad"><span class="name">Result</span><span class="note">three lines fit, so nothing shrinks and the long word breaks at the edge</span></div>
+    </div>
+    <div class="key"><span class="sw"></span>where it goes wrong · <span class="f m">HomeTile.kt:138</span></div>
+  </section>

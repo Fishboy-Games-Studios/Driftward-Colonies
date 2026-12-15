@@ -1,0 +1,67 @@
+<!-- UML FLOWCHART. Nodes are verb + object, about two words. Decisions are a short question, guards in [brackets]. Problems are dashed notes attached to the node. Files and code go in the expander under the chart, never in a node.
+     Worked example. Change: the label and every id that carries it (id, data-title, data-send, more-/ask- ids); the SVG nodes and coordinates; the notes; the files list.
+     Paste inside a tab panel. Styles and scripts for it are already in template.html. -->
+  <section class="part" id="B1" data-title="Where the bug happens">
+    <div class="phead"><span class="lbl">B1</span><h2>Where the bug happens</h2><span class="acts"><button type="button" id="more-B1" data-send="More on B1 (Where the bug happens)" disabled>More</button><button type="button" id="ask-B1" data-ask disabled>Ask</button></span></div>
+    <div class="uml">
+      <svg viewBox="0 0 720 530" role="img" aria-label="Activity diagram: load the label, size the tile, lay out the label, then check if it is too tall. Too tall shrinks the text and lays it out again; fits draws the label. Two notes mark where it goes wrong.">
+        <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dot"/></marker></defs>
+
+        <circle cx="300" cy="30" r="12" class="dot"/>
+        <line x1="300" y1="42" x2="300" y2="64" class="flow" marker-end="url(#ah)"/>
+
+        <rect x="200" y="66" width="200" height="44" rx="10" class="act"/>
+        <text x="300" y="93" class="t">Load label</text>
+        <line x1="300" y1="110" x2="300" y2="134" class="flow" marker-end="url(#ah)"/>
+
+        <rect x="200" y="136" width="200" height="44" rx="10" class="act"/>
+        <text x="300" y="163" class="t">Size tile</text>
+        <line x1="300" y1="180" x2="300" y2="204" class="flow" marker-end="url(#ah)"/>
+
+        <rect x="200" y="206" width="200" height="44" rx="10" class="act"/>
+        <text x="300" y="233" class="t">Lay out label</text>
+        <line x1="300" y1="250" x2="300" y2="276" class="flow" marker-end="url(#ah)"/>
+
+        <polygon points="300,278 390,326 300,374 210,326" class="act"/>
+        <text x="300" y="331" class="t">Too tall?</text>
+
+        <polyline points="390,326 560,326 560,252" class="flow" marker-end="url(#ah)"/>
+        <text x="412" y="316" class="g">[too tall]</text>
+        <rect x="460" y="206" width="200" height="44" rx="10" class="act"/>
+        <text x="560" y="233" class="t">Shrink text</text>
+        <line x1="460" y1="228" x2="402" y2="228" class="flow" marker-end="url(#ah)"/>
+
+        <line x1="300" y1="374" x2="300" y2="408" class="flow" marker-end="url(#ah)"/>
+        <text x="312" y="396" class="g">[fits]</text>
+        <rect x="200" y="410" width="200" height="44" rx="10" class="act"/>
+        <text x="300" y="437" class="t">Draw label</text>
+        <line x1="300" y1="454" x2="300" y2="482" class="flow" marker-end="url(#ah)"/>
+        <circle cx="300" cy="498" r="14" class="ring"/>
+        <circle cx="300" cy="498" r="8" class="dot"/>
+
+        <rect x="8" y="194" width="164" height="68" rx="4" class="note"/>
+        <text x="20" y="215" class="nt nb">WRONG 1</text>
+        <text x="20" y="234" class="nt">Long word breaks</text>
+        <text x="20" y="251" class="nt">at the tile edge</text>
+        <line x1="172" y1="228" x2="200" y2="228" class="nl"/>
+
+        <rect x="440" y="384" width="268" height="68" rx="4" class="note"/>
+        <text x="452" y="405" class="nt nb">WRONG 2</text>
+        <text x="452" y="424" class="nt">Only asks about height.</text>
+        <text x="452" y="441" class="nt">A split word still passes as [fits].</text>
+        <line x1="440" y1="398" x2="352" y2="349" class="nl"/>
+      </svg>
+    </div>
+    <p class="sub">WRONG 1 is what you see. WRONG 2 is why nothing corrects it.</p>
+    <details class="files">
+      <summary>Files for each step</summary>
+      <ul>
+        <li>Load label · <span class="f m">HomeTile.kt:129</span> · <code>stringResource(tile.title)</code></li>
+        <li>Size tile · <span class="f m">Grid.kt:20</span> · cell size is screen width divided by the number of cells</li>
+        <li>Lay out label · <span class="f m">HomeTile.kt:128</span> · the label <span class="fn">Text</span></li>
+        <li>Too tall? · <span class="f m">HomeTile.kt:139</span> · <code>didOverflowHeight</code></li>
+        <li>Shrink text · <span class="f m">HomeTile.kt:140</span> · font size and line height × 0.9</li>
+        <li>Draw label · <span class="f m">HomeTile.kt:142</span> · <code>readyToDraw = true</code></li>
+      </ul>
+    </details>
+  </section>
