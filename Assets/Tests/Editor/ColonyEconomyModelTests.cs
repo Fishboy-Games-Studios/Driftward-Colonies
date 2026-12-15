@@ -134,5 +134,22 @@ namespace Driftward.Tests
         {
             Assert.That(ColonyHUD.FormatNumber(value), Is.EqualTo(expected));
         }
+
+        [TestCase(45, "45s")]
+        [TestCase(12 * 60 + 30, "12m")]
+        [TestCase(2 * 3600 + 5 * 60, "2h 5m")]
+        [TestCase(8 * 3600, "8h")]
+        [TestCase(30 * 3600, "30h")]
+        public void Time_away_is_shown_briefly(int seconds, string expected)
+        {
+            Assert.That(ColonyHUD.FormatDuration(TimeSpan.FromSeconds(seconds)), Is.EqualTo(expected));
+        }
+
+        [Test]
+        public void Welcome_back_message_shows_time_and_earnings()
+        {
+            string message = ColonyHUD.WelcomeBackMessage(7500, TimeSpan.FromMinutes(125));
+            Assert.That(message, Is.EqualTo("Welcome back!\nYou were away 2h 5m\nand earned 7.50K credits."));
+        }
     }
 }

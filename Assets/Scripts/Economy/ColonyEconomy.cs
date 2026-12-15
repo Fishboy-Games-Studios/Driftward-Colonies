@@ -36,6 +36,9 @@ namespace Driftward.Economy
         /// <summary>Credits earned while the game was closed, paid out at start. 0 if none.</summary>
         public double LastOfflineEarnings { get; private set; }
 
+        /// <summary>How long the game was closed before this start. Zero if there was no save.</summary>
+        public TimeSpan LastOfflineDuration { get; private set; }
+
         // Unity calls Awake once, when the object is created, before the first frame.
         private void Awake()
         {
@@ -51,7 +54,9 @@ namespace Driftward.Economy
             if (save != null)
             {
                 model.LoadFrom(save);
-                LastOfflineEarnings = model.ApplyOfflineEarnings(DateTime.UtcNow - save.SavedAtUtc);
+                TimeSpan away = DateTime.UtcNow - save.SavedAtUtc;
+                LastOfflineDuration = away > TimeSpan.Zero ? away : TimeSpan.Zero;
+                LastOfflineEarnings = model.ApplyOfflineEarnings(away);
                 if (LastOfflineEarnings > 0)
                 {
                     Debug.Log($"Welcome back! Your colony earned {LastOfflineEarnings:0} credits while you were away.");

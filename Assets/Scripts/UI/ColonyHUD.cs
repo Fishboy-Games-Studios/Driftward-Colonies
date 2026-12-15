@@ -21,6 +21,12 @@ namespace Driftward.UI
         [SerializeField] private TextMeshProUGUI upgradeCostText;
         [SerializeField] private Button upgradeButton;
 
+        [Header("Welcome back popup (optional)")]
+        [Tooltip("The popup panel. Hidden at start; shown if the colony earned credits while the game was closed.")]
+        [SerializeField] private GameObject welcomeBackPanel;
+        [SerializeField] private TextMeshProUGUI welcomeBackText;
+        [SerializeField] private Button welcomeBackCloseButton;
+
         // Short names for big numbers: K = thousand, M = million, and so on.
         private static readonly string[] Suffixes = { "", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc" };
 
@@ -32,6 +38,37 @@ namespace Driftward.UI
             {
                 upgradeButton.onClick.AddListener(OnUpgradeClicked);
             }
+
+            if (welcomeBackCloseButton != null)
+            {
+                welcomeBackCloseButton.onClick.AddListener(HideWelcomeBack);
+            }
+        }
+
+        // Start runs once, just before the first frame, after every object's
+        // Awake. By then ColonyEconomy has loaded the save and worked out the
+        // offline earnings, so we know whether to show the popup.
+        private void Start()
+        {
+            if (welcomeBackPanel == null)
+            {
+                return;
+            }
+
+            bool earnedWhileAway = economy != null && economy.LastOfflineEarnings >= 1;
+            welcomeBackPanel.SetActive(earnedWhileAway);
+            if (earnedWhileAway && welcomeBackText != null)
+            {
+                welcomeBackText.text = WelcomeBackMessage(economy.LastOfflineEarnings, economy.LastOfflineDuration);
+            }
+        }
+
+        private void HideWelcomeBack()
+        {
+            if (welcomeBackPanel != null)
+            {
+                welcomeBackPanel.SetActive(false);
+            }
         }
 
         // OnDisable runs when it switches off; we undo what OnEnable did.
@@ -40,6 +77,11 @@ namespace Driftward.UI
             if (upgradeButton != null)
             {
                 upgradeButton.onClick.RemoveListener(OnUpgradeClicked);
+            }
+
+            if (welcomeBackCloseButton != null)
+            {
+                welcomeBackCloseButton.onClick.RemoveListener(HideWelcomeBack);
             }
         }
 
@@ -79,6 +121,29 @@ namespace Driftward.UI
             {
                 economy.TryBuyUpgrade();
             }
+        }
+
+        /// <summary>The popup's text, for example "Welcome back!\nYou were away 2h 5m\nand earned 7.50K credits."</summary>
+        public static string WelcomeBackMessage(double earned, System.TimeSpan away)
+        {
+            return $"Welcome back!\nYou were away {FormatDuration(away)}\nand earned {FormatNumber(earned)} credits.";
+        }
+
+        /// <summary>Short, friendly time: "45s", "12m", "2h 5m", "8h".</summary>
+        public static string FormatDuration(System.TimeSpan time)
+        {
+            if (time.TotalMinutes < 1)
+            {
+                return $"{System.Math.Max(0, (int)time.TotalSeconds)}s";
+            }
+
+            if (time.TotalHours < 1)
+            {
+                return $"{(int)time.TotalMinutes}m";
+            }
+
+            int hours = (int)time.TotalHours;
+            return time.Minutes == 0 ? $"{hours}h" : $"{hours}h {time.Minutes}m";
         }
 
         /// <summary>
