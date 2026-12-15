@@ -1,0 +1,135 @@
+using System;
+using Driftward.Save;
+using UnityEngine;
+
+namespace Driftward.Economy
+{
+    /// <summary>
+    /// Connects the money math (ColonyEconomyModel) to Unity: it adds
+    /// earnings every frame, loads the save when the game starts, pays out
+    /// what the colony earned while the game was closed, and saves progress.
+    ///
+    /// Put this on one GameObject in the scene (for example an empty object
+    /// called "Colony"). The HUD reads its numbers and calls TryBuyUpgrade().
+    /// </summary>
+    public class ColonyEconomy : MonoBehaviour
+    {
+        // [SerializeField] makes a private field show up in the Inspector,
+        // so the numbers can be tuned in Unity without editing code.
+        [SerializeField] private EconomySettings settings = new EconomySettings();
+
+        [Tooltip("Save to the device and load on start. Turn off to always start fresh.")]
+        [SerializeField] private bool useSaveFile = true;
+
+        [Tooltip("Seconds between automatic saves while playing.")]
+        [SerializeField, Min(1f)] private float autoSaveInterval = 30f;
+
+        private ColonyEconomyModel model;
+        private float secondsUntilAutoSave;
+
+        public double Credits => model.Credits;
+        public int UpgradeLevel => model.UpgradeLevel;
+        public double ProductionPerSecond => model.ProductionPerSecond;
+        public double UpgradeCost => model.UpgradeCost;
+        public bool CanAffordUpgrade => model.CanAffordUpgrade;
+
+        /// <summary>Credits earned while the game was closed, paid out at start. 0 if none.</summary>
+        public double LastOfflineEarnings { get; private set; }
+
+        // Unity calls Awake once, when the object is created, before the first frame.
+        private void Awake()
+        {
+            model = new ColonyEconomyModel(settings);
+            secondsUntilAutoSave = autoSaveInterval;
+
+            if (!useSaveFile)
+            {
+                return;
+            }
+
+            ColonySaveData save = SaveSystem.Load(SaveSystem.DefaultPath);
+            if (save != null)
+            {
+                model.LoadFrom(save);
+                LastOfflineEarnings = model.ApplyOfflineEarnings(DateTime.UtcNow - save.SavedAtUtc);
+                if (LastOfflineEarnings > 0)
+                {
+                    Debug.Log($"Welcome back! Your colony earned {LastOfflineEarnings:0} credits while you were away.");
+                }
+            }
+        }
+
+        // Unity calls Update once every frame. Time.deltaTime is the seconds
+        // since the last frame, so earnings per second are the same on a
+        // fast phone and a slow one.
+        private void Update()
+        {
+            model.Tick(Time.deltaTime);
+
+            secondsUntilAutoSave -= Time.unscaledDeltaTime;
+            if (secondsUntilAutoSave <= 0)
+            {
+                secondsUntilAutoSave = autoSaveInterval;
+                SaveNow();
+            }
+        }
+
+        // Phones "pause" an app when the player switches away, and may close
+        // it without warning after that, so this is the important save.
+        private void OnApplicationPause(bool paused)
+        {
+            if (paused)
+            {
+                SaveNow();
+            }
+        }
+
+        private void OnApplicationQuit()
+        {
+            SaveNow();
+        }
+
+        /// <summary>
+        /// Buys one upgrade if the player can afford it.
+        /// Returns true if it was bought, false if there weren't enough credits.
+        /// </summary>
+        public bool TryBuyUpgrade()
+        {
+            bool bought = model.TryBuyUpgrade();
+            if (bought)
+            {
+                SaveNow();
+            }
+
+            return bought;
+        }
+
+        /// <summary>Writes progress to the device now.</summary>
+        public void SaveNow()
+        {
+            if (!useSaveFile || model == null)
+            {
+                return;
+            }
+
+            try
+            {
+                SaveSystem.Save(model.ToSaveData(DateTime.UtcNow), SaveSystem.DefaultPath);
+            }
+            catch (Exception e)
+            {
+                // A failed save shouldn't crash the game; it will try again later.
+                Debug.LogWarning($"Couldn't save progress: {e.Message}");
+            }
+        }
+
+        // The ⋮ menu on this component in the Inspector gets a "Delete Save File"
+        // item, handy for starting over while testing.
+        [ContextMenu("Delete Save File")]
+        private void DeleteSaveFile()
+        {
+            SaveSystem.Delete(SaveSystem.DefaultPath);
+            Debug.Log("Save file deleted. Press Play to start fresh.");
+        }
+    }
+}
