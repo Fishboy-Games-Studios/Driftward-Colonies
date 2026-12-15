@@ -73,7 +73,7 @@ Never commit directly to `main`. Branch from an up-to-date `main` and merge back
 <dev>/<type>/<TICKET-ID>-<short-description>
 ```
 
-For example: `will/feature/ABCD-1234-colony-upgrade-timer`
+For example: `will/feature/DRIFT-12-colony-upgrade-timer`
 
 **`<dev>`** is the developer the work is for. An agent uses the prefix of the person who asked for the work, never its own name.
 
@@ -95,7 +95,7 @@ If you don't know who you are working for, run `gh api user --jq .login` and mat
 | `chore` | Tooling, CI, packages, project settings |
 | `docs` | Documentation only |
 
-**`<TICKET-ID>`** is the ticket's ID exactly as the tracker shows it: capital letters, a dash, a number. `ABCD` in these examples is a stand-in for the real project key.
+**`<TICKET-ID>`** is the ticket's ID exactly as LaminarFlow shows it. Tickets live in the **Driftward Colonies** project (key `DRIFT`) of the **FishBoy Games** team, so IDs look like `DRIFT-12`.
 
 - Never invent an ID or reuse one from another ticket.
 - If you weren't given one, ask.
@@ -109,7 +109,7 @@ If you don't know who you are working for, run `gh api user --jq .login` and mat
 <TICKET-ID> [<type>]: <what the commit does>
 ```
 
-For example: `ABCD-1234 [feature]: Add upgrade timer to colony buildings`
+For example: `DRIFT-12 [feature]: Add upgrade timer to colony buildings`
 
 With no ticket, start with the type: `[chore]: Update gitignore`
 
@@ -123,7 +123,7 @@ Titles use the same format as commits:
 <TICKET-ID> [<type>]: <what changed>
 ```
 
-For example: `ABCD-1234 [feature]: Add upgrade timer to colony buildings`
+For example: `DRIFT-12 [feature]: Add upgrade timer to colony buildings`
 
 With no ticket: `[chore]: Update gitignore`
 
