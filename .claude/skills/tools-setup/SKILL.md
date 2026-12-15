@@ -59,7 +59,7 @@ Find the CLI: `unity` on PATH, else `~/.unity/bin/unity` (macOS) or `$HOME\.unit
 | L3 | Server reachable | `curl -fsS <URL without /mcp>/healthz` (`curl.exe` on Windows) | HTTP 200 |
 | L4 | Token works | `claude mcp list` | `laminarflow` shows connected. Failed with 401 means a missing, mistyped or revoked token |
 | L5 | Token scopes | In this session, the `laminarflow` tools you were given | `list_tickets`, `create_ticket`, `list_projects` and `list_teams` are all there. A missing one means the token lacks `ticket:read`, `ticket:write`, `project:read` or `team:read` |
-| L6 | On the team | Call `list_teams` | The Driftward Colonies team is in the list |
+| L6 | On the team | Call `list_teams` and `list_projects` | The FishBoy Games team is listed, with the Driftward Colonies project (key `DRIFT`) |
 
 L5 and L6 need the server loaded in this session. If L2 or L4 were just fixed, the developer has to restart Claude Code before those two can be checked.
 
@@ -122,7 +122,7 @@ On macOS, add `ios` to the first command's modules. `--cm` brings in the Android
 
 1. **Will** gives them the LaminarFlow address (the `https://` Tailscale URL) and the team's invite code.
 2. The developer opens the address, creates an account, and joins the team with the code.
-3. In LaminarFlow, they go to Settings → Tokens (`/settings/tokens`) and make a token labelled with their name and machine, such as `devin-windows-claude`. Use one token per machine so it can be revoked on its own.
+3. Signed in as **themselves**, they go to Settings → Tokens (`/settings/tokens`) and make a token labelled with their agent and machine, such as `claude-devin-windows`. Use their own account, not a separate agent account: LaminarFlow marks each change, comment and review request made with a token as "You (via token <label>)", so the agent's work stays visible. Use one token per machine so it can be revoked on its own.
 4. Scopes: `ticket:read`, `ticket:write`, `project:read`, `team:read`. The token is shown once.
 5. **In their own terminal, not through the agent**, they run:
 
@@ -137,4 +137,4 @@ On macOS, add `ios` to the first command's modules. `--cm` brings in the Android
 
 **L5: missing scopes.** A token's scopes can't be changed. Make a new one with the scopes above, run `claude mcp remove laminarflow --scope user`, repeat step 5, then revoke the old token in LaminarFlow.
 
-**L6: not on the team.** Join with the invite code from Will.
+**L6: not on the team.** The developer joins the FishBoy Games team with the invite code from Will, signed in as the account the token belongs to. A token can't join a team for its owner. If the token belongs to a different account than the one on the team, make a new token from the right account (see L5).
