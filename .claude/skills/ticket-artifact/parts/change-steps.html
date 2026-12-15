@@ -1,0 +1,37 @@
+<!-- PROPOSED CHANGE AS STEPS. A rail part (class "part rail", not a box) holding one box per step. Each step: header, file line, side-by-side diff edge to edge, closed Review note. Code tokens carry span classes for the colour scheme.
+     Worked example. Change: the label and every id that carries it (id, data-title, data-send, more-/ask- ids); step labels (C1.1) in headers, note ids (note-, rstat-, data-note); the diffs.
+     Paste inside a tab panel. Styles and scripts for it are already in template.html. -->
+  <section class="part rail" id="C1" data-title="Proposed fix">
+    <div class="phead"><span class="lbl">C1</span><h2>Proposed fix</h2><span class="acts"><button type="button" id="more-C1" data-send="More on C1 (Proposed fix)" disabled>More</button><button type="button" id="ask-C1" data-ask disabled>Ask</button></span></div>
+    <p class="sub">Assumes the recommended picks for D1 and D2. Not compiled or run.</p>
+
+    <div class="chg">
+      <div class="phead chead"><span class="lbl">C1.1</span><h2>Change the shrink check</h2></div>
+      <p class="cfiles">The same one-line change in four places · <span class="f m">HomeTile.kt:139, :216</span> · <span class="f m">WideTile.kt:129, :202</span></p>
+      <div class="sbs">
+        <div class="side"><span class="sh">Before</span><pre class="diff"><span class="mod"><span class="kw k-cf">if</span> (<span class="it">it</span>.<span class="wd"><span class="pr">didOverflowHeight</span></span>) {</span></pre></div>
+        <div class="side"><span class="sh">After</span><pre class="diff"><span class="mod"><span class="kw k-cf">if</span> (<span class="it">it</span>.<span class="wd"><span class="xf">needsShrink</span>()</span>) {</span></pre></div>
+      </div>
+      <details class="rnote">
+        <summary><span class="k">Review note</span><span class="rstat" id="rstat-C1.1"></span></summary>
+        <textarea id="note-C1.1" data-note="C1.1" maxlength="4000" placeholder="Type a note, then press Submit below. Claude's reply appears here, above your next note." aria-label="Review note for C1.1" disabled></textarea>
+      </details>
+    </div>
+
+    <div class="chg">
+      <div class="phead chead"><span class="lbl">C1.2</span><h2>Add the helper</h2></div>
+      <p class="cfiles">A new file beside the tiles · <span class="f m">ui/LabelFit.kt</span> (name is a suggestion)</p>
+      <div class="sbs new">
+        <div class="side"><span class="sh">Before</span><p class="none">No file yet</p></div>
+        <div class="side"><span class="sh">After</span><pre class="diff"><span class="add"><span class="kd">/** True when the label needs a smaller font: too tall, or a line ends inside a word. */</span></span><span class="add"><span class="kw k-int">internal</span> <span class="kw k-fn">fun</span> <span class="ty">TextLayoutResult</span>.<span class="fd">needsShrink</span>(): <span class="ty">Boolean</span> = <span class="pr">didOverflowHeight</span> || <span class="xf">splitsAWord</span>()</span><span class="add"> </span><span class="add"><span class="kw k-priv">private</span> <span class="kw k-fn">fun</span> <span class="ty">TextLayoutResult</span>.<span class="fd">splitsAWord</span>(): <span class="ty">Boolean</span> {</span><span class="add">    <span class="kw k-var">val</span> <span class="vr">text</span> = <span class="pr">layoutInput</span>.<span class="pr">text</span></span><span class="add">    <span class="kw k-cf">return</span> (<span class="nm">0</span> <span class="xf">until</span> <span class="pr">lineCount</span> - <span class="nm">1</span>).<span class="xf">any</span> { <span class="vr">line</span> -&gt;</span><span class="add">        <span class="kw k-var">val</span> <span class="vr">end</span> = <span class="fc">getLineEnd</span>(<span class="vr">line</span>)</span><span class="add">        <span class="cm">// Cut inside a word: the line ends between two letters or digits.</span></span><span class="add">        <span class="vr">end</span> <span class="kw k-cf">in</span> <span class="nm">1</span> <span class="xf">until</span> <span class="vr">text</span>.<span class="pr">length</span> &amp;&amp;</span><span class="add">            <span class="vr">text</span>[<span class="vr">end</span> - <span class="nm">1</span>].<span class="xf">isLetterOrDigit</span>() &amp;&amp; <span class="vr">text</span>[<span class="vr">end</span>].<span class="xf">isLetterOrDigit</span>()</span><span class="add">    }</span><span class="add">}</span></pre></div>
+      </div>
+      <details class="rnote">
+        <summary><span class="k">Review note</span><span class="rstat" id="rstat-C1.2"></span></summary>
+        <textarea id="note-C1.2" data-note="C1.2" maxlength="4000" placeholder="Type a note, then press Submit below. Claude's reply appears here, above your next note." aria-label="Review note for C1.2" disabled></textarea>
+      </details>
+    </div>
+
+    <p class="sub">Result: the label keeps shrinking until "Sicherheitseinstellungen" fits on one line, which gives the two lines the ticket asks for.</p>
+    <p class="sub">Open: nothing sets a smallest size, today or with this change. A longer word would shrink further.</p>
+    <div class="submit"><span>Sends your picks and notes on C1 to Claude. Press once; it sends itself after 6 quiet seconds.</span><button type="button" class="primary" id="submit-C1" data-send="Submitted C1: read my review notes there, reply under each note in its thread, and act only on what I picked." disabled>Submit responses</button></div>
+  </section>

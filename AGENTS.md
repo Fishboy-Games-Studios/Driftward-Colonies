@@ -50,6 +50,10 @@ unity test                                                          # EditMode a
 
 Mobile builds need the build profiles in `Assets/Settings/Build Profiles/`; `--target Android` or `--target iOS` alone fails. Never write build output inside the repo. iOS builds only work on a Mac. Close the editor before running a command-line build on the same project.
 
+### Ticket artifacts
+
+When a developer asks for a ticket artifact, follow `.claude/skills/ticket-artifact/SKILL.md` (in Claude Code: `/ticket-artifact <ticket>`). The look is fixed in its template, with a light/dark toggle on the page, so never restyle it or ask which theme to use.
+
 ## Rules that are easy to break
 
 - **This repo is public.** Never commit API keys, signing files, store credentials, or purchased Asset Store content.
