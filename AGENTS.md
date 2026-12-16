@@ -54,6 +54,10 @@ Mobile builds need the build profiles in `Assets/Settings/Build Profiles/`; `--t
 
 When a developer asks for a ticket artifact, follow `.claude/skills/ticket-artifact/SKILL.md` (in Claude Code: `/ticket-artifact <ticket>`). The look is fixed in its template, with a light/dark toggle on the page, so never restyle it or ask which theme to use.
 
+### Opening a PR
+
+When a developer asks for a PR, follow `.claude/skills/open-pr/SKILL.md` (in Claude Code: `/open-pr`). It runs through naming, which files to include, project checks, the PR description, and the reviewer.
+
 ## Rules that are easy to break
 
 - **This repo is public.** Never commit API keys, signing files, store credentials, or purchased Asset Store content.
