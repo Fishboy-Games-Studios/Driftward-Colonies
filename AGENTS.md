@@ -38,6 +38,10 @@ The Unity project is the repo root, so `Assets/`, `Packages/` and `ProjectSettin
 
 Put game code under `Assets/Scripts/`, and editor-only code in an `Editor/` folder inside it.
 
+### Tickets
+
+Tickets live in LaminarFlow. When a developer asks for one, follow `.claude/skills/create-ticket/SKILL.md` (in Claude Code: `/create-ticket <what it's for>`). It shows a draft and creates nothing until the developer approves.
+
 ### Commands
 
 Use the [Unity CLI](https://docs.unity3d.com/hub/unity-cli) (`unity`). On Will's Mac it's at `~/.unity/bin/unity`, and the editor is on the external drive. Devin works on Windows, where the same commands run in PowerShell.
