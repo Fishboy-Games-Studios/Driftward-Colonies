@@ -29,8 +29,11 @@ namespace Driftward.Economy
         [Tooltip("The colony's levels in order, such as Outpost and Village. The first is where every colony starts.")]
         [SerializeField] private List<ColonyLevelDefinition> levels = new List<ColonyLevelDefinition>();
 
+        [Tooltip("Terraforming projects, done one at a time in this order (Fresh Air first).")]
+        [SerializeField] private List<TerraformProjectDefinition> projects = new List<TerraformProjectDefinition>();
+
         public IReadOnlyList<BuildingDefinition> Buildings => buildings;
 
-        public BuildingRules Rules => new BuildingRules(unlockAtPreviousCount, milestones, happiness, levels.ToArray());
+        public BuildingRules Rules => new BuildingRules(unlockAtPreviousCount, milestones, happiness, levels.ToArray(), projects.ToArray());
     }
 }

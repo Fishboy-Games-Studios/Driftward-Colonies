@@ -20,6 +20,10 @@ namespace Driftward.Economy
         Milestone,
         /// <summary>A step toward the next colony level: more colonists or more Happiness.</summary>
         LevelUp,
+        /// <summary>Pay to start the next terraforming project. BuildingIndex is -1.</summary>
+        StartProject,
+        /// <summary>Build more of what feeds the running project, so it finishes sooner.</summary>
+        FeedProject,
     }
 
     /// <summary>One suggested next step, and the building it points at.</summary>
@@ -92,7 +96,7 @@ namespace Driftward.Economy
             }
 
             // 3 and 4. Something new, as long as it's only a short wait away.
-            // Further off than that, growing income comes first (step 4), so a
+            // Further off than that, growing income comes first (step 7), so a
             // new player doesn't save for ages for a building that earns nothing.
             ColonyGoal newThing = NewBuildingGoal(model);
             if (newThing.Kind != GoalKind.None && SecondsToAfford(model, newThing.BuildingIndex) <= PatienceSeconds)
@@ -100,7 +104,23 @@ namespace Driftward.Economy
                 return newThing;
             }
 
-            // 5. Grow income: the credit earner that gives the most per credit.
+            // 5. Start the next terraforming project when it's a short wait away.
+            if (model.IsProjectAvailable && SecondsToAfford(model.CurrentProject.startCost, model) <= PatienceSeconds)
+            {
+                TerraformProjectDefinition p = model.CurrentProject;
+                return new ColonyGoal(GoalKind.StartProject, -1,
+                    $"Goal: start the {p.displayName} project ({FormatCredits(p.startCost)} credits).");
+            }
+
+            // 6. The next level needs the running project, and it's slow:
+            // build more of what feeds it.
+            ColonyGoal feed = FeedProjectGoal(model);
+            if (feed.Kind != GoalKind.None && SecondsToAfford(model, feed.BuildingIndex) <= PatienceSeconds)
+            {
+                return feed;
+            }
+
+            // 7. Grow income: the credit earner that gives the most per credit.
             // When that's a home and the next level needs more colonists, say so.
             ColonyGoal earn = EarnMoreGoal(model);
             if (earn.Kind != GoalKind.None)
@@ -163,6 +183,115 @@ namespace Driftward.Economy
         /// </summary>
         public const double PatienceSeconds = 120;
 
+        /// <summary>
+        /// How slow the running project can be (seconds left) before the goal
+        /// line suggests feeding it (only when the next level needs it).
+        /// </summary>
+        public const double SlowProjectSeconds = 180;
+
+        /// <summary>
+        /// The goal line only suggests working toward unlocking a building
+        /// that the player could afford within this many seconds of income.
+        /// </summary>
+        public const double UnlockLookaheadSeconds = 600;
+
+        // Building more of what feeds the running project, when terraforming
+        // is all the next level is waiting for and it would take a while.
+        private static ColonyGoal FeedProjectGoal(ColonyEconomyModel model)
+        {
+            TerraformProjectDefinition p = model.CurrentProject;
+            if (!ProjectIsHoldingUpTheColony(model))
+            {
+                return ColonyGoal.None;
+            }
+
+            int best = FeederOf(model, p);
+            if (best < 0)
+            {
+                return ColonyGoal.None;
+            }
+
+            string name = model.GetDefinition(best).displayName;
+            ResourceType fed = MainFeed(model, p, best);
+            return new ColonyGoal(GoalKind.FeedProject, best,
+                $"Goal: build {Article(name)} {name}. Spare {fed} speeds up {p.displayName} ({model.ProjectFraction * 100:0}%).");
+        }
+
+        /// <summary>
+        /// True when the running project is one the next level needs and it
+        /// would take longer than SlowProjectSeconds at today's rate.
+        /// </summary>
+        public static bool ProjectIsHoldingUpTheColony(ColonyEconomyModel model) =>
+            model.CurrentProject != null && model.IsProjectRunning &&
+            model.ProjectsNeededForNextLevel.Contains(model.CurrentProject) &&
+            model.ProjectSecondsLeft > SlowProjectSeconds;
+
+        /// <summary>
+        /// The unlocked building that adds the most project progress per
+        /// credit, counting only what it makes that feeds the project, or -1.
+        /// </summary>
+        public static int FeederOf(ColonyEconomyModel model, TerraformProjectDefinition project)
+        {
+            int best = -1;
+            double bestValue = 0;
+            for (int i = 0; i < model.BuildingCount; i++)
+            {
+                if (!model.IsPurchasable(i) || !model.IsUnlocked(i))
+                {
+                    continue;
+                }
+
+                BuildingDefinition b = model.GetDefinition(i);
+                double progress = 0;
+                foreach (ResourceAmount feed in project.feeds)
+                {
+                    progress += feed.amount * AmountOf(b.makes, feed.resource) * model.GetMultiplier(i);
+                    progress -= feed.amount * AmountOf(b.uses, feed.resource);
+                }
+
+                double value = progress / model.GetCost(i);
+                if (value > bestValue)
+                {
+                    bestValue = value;
+                    best = i;
+                }
+            }
+
+            return best;
+        }
+
+        private static ResourceType MainFeed(ColonyEconomyModel model, TerraformProjectDefinition project, int building)
+        {
+            ResourceType main = project.feeds.Count > 0 ? project.feeds[0].resource : ResourceType.Sunlight;
+            double most = 0;
+            foreach (ResourceAmount feed in project.feeds)
+            {
+                double amount = feed.amount * AmountOf(model.GetDefinition(building).makes, feed.resource);
+                if (amount > most)
+                {
+                    most = amount;
+                    main = feed.resource;
+                }
+            }
+
+            return main;
+        }
+
+        private static string FormatCredits(double credits) =>
+            credits.ToString("#,0", System.Globalization.CultureInfo.InvariantCulture);
+
+        /// <summary>Seconds of income until the player has this many credits, 0 if they already do.</summary>
+        public static double SecondsToAfford(double cost, ColonyEconomyModel model)
+        {
+            double missing = cost - model.Credits;
+            if (missing <= 0)
+            {
+                return 0;
+            }
+
+            return model.CreditsPerSecond > 0 ? missing / model.CreditsPerSecond : double.PositiveInfinity;
+        }
+
         /// <summary>Seconds of income until the player can afford this building, 0 if they already can.</summary>
         public static double SecondsToAfford(ColonyEconomyModel model, int index)
         {
@@ -177,11 +306,44 @@ namespace Driftward.Economy
 
         // An unlocked building the player hasn't tried yet, or else a step
         // toward unlocking the next one.
+        // True for a building that earns nothing, cheers no one and makes only
+        // things no unlocked building uses yet (a Pebble Quarry before the
+        // Trading Post), when the building that would use it is still far off.
+        private static bool IsUselessForNow(ColonyEconomyModel model, int index)
+        {
+            BuildingDefinition b = model.GetDefinition(index);
+            if (b.creditsPerSecond > 0 || b.cheers > 0)
+            {
+                return false;
+            }
+
+            foreach (ResourceAmount make in b.makes)
+            {
+                for (int i = 0; i < model.BuildingCount; i++)
+                {
+                    if (i != index && model.IsUnlocked(i) && AmountOf(model.GetDefinition(i).uses, make.resource) > 0)
+                    {
+                        return false;
+                    }
+                }
+            }
+
+            for (int i = index + 1; i < model.BuildingCount; i++)
+            {
+                if (model.IsPurchasable(i) && !model.IsUnlocked(i))
+                {
+                    return model.IsWaitingForLevel(i) || SecondsToAfford(model, i) > UnlockLookaheadSeconds;
+                }
+            }
+
+            return false;
+        }
+
         private static ColonyGoal NewBuildingGoal(ColonyEconomyModel model)
         {
             for (int i = 0; i < model.BuildingCount; i++)
             {
-                if (model.IsPurchasable(i) && model.IsUnlocked(i) && model.GetOwned(i) == 0)
+                if (model.IsPurchasable(i) && model.IsUnlocked(i) && model.GetOwned(i) == 0 && !IsUselessForNow(model, i))
                 {
                     return new ColonyGoal(GoalKind.BuildFirst, i, $"Goal: build your first {model.GetDefinition(i).displayName}.");
                 }
@@ -192,7 +354,9 @@ namespace Driftward.Economy
                 if (model.IsPurchasable(i) && !model.IsUnlocked(i))
                 {
                     int previous = model.PreviousPurchasable(i);
-                    if (previous < 0 || model.IsWaitingForLevel(i))
+                    // Not worth working toward yet if the new building itself
+                    // would take ages to afford: grow income first.
+                    if (previous < 0 || model.IsWaitingForLevel(i) || SecondsToAfford(model, i) > UnlockLookaheadSeconds)
                     {
                         break;
                     }

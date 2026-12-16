@@ -120,6 +120,18 @@ namespace Driftward.Economy
             return bought;
         }
 
+        /// <summary>Pays for and starts the next terraforming project. Returns true if it started.</summary>
+        public bool TryStartProject()
+        {
+            bool started = model.TryStartProject();
+            if (started)
+            {
+                SaveNow();
+            }
+
+            return started;
+        }
+
         /// <summary>Writes progress to the device now.</summary>
         public void SaveNow()
         {

@@ -101,7 +101,7 @@ MonoBehaviour:
     description: Songs, stories and roasted snacks. Cheers up 12 colonists.
     purchasable: 1
     startingCount: 0
-    baseCost: 400
+    baseCost: 250
     costGrowth: 1.15
     uses:
     - resource: 2
@@ -226,7 +226,7 @@ MonoBehaviour:
     description: Ore-crystal mirrors gather sunlight for the whole town. Needs a crew.
     purchasable: 1
     startingCount: 0
-    baseCost: 400000
+    baseCost: 150000
     costGrowth: 1.15
     uses:
     - resource: 4
@@ -245,7 +245,7 @@ MonoBehaviour:
     description: Traders from across the stars buy your goods for a fine price.
     purchasable: 1
     startingCount: 0
-    baseCost: 1500000
+    baseCost: 600000
     costGrowth: 1.15
     uses:
     - resource: 0
@@ -284,22 +284,96 @@ MonoBehaviour:
     start: 0.5
     cheerBonus: 0.5
     shortagePenalty: 0.5
-    cap: 1
+    cap: 0.8
     minIncome: 0.5
     maxIncome: 1.5
   levels:
   - displayName: Landing Pod
     population: 0
     happiness: 0
+    requiredProjects: []
   - displayName: Outpost
-    population: 8
+    population: 16
     happiness: 0
+    requiredProjects: []
   - displayName: Village
-    population: 60
+    population: 80
     happiness: 0.6
+    requiredProjects:
+    - fresh_air
   - displayName: Town
     population: 300
     happiness: 0.7
+    requiredProjects:
+    - first_rain
   - displayName: Thriving Colony
-    population: 1500
+    population: 1200
     happiness: 0.9
+    requiredProjects:
+    - living_soil
+    - blooming_life
+  projects:
+  - id: fresh_air
+    displayName: Fresh Air
+    description: Sun-warmed moss beds breathe out clean, sweet air.
+    startCost: 1000
+    requiredLevel: 1
+    feeds:
+    - resource: 0
+      amount: 1
+    progressNeeded: 9000
+    happinessCapBonus: 0.2
+    outputBonus: []
+    creditsBonus: 0
+  - id: first_rain
+    displayName: First Rain
+    description: Spare water rises as mist and falls again as the planet's first rain.
+    startCost: 30000
+    requiredLevel: 2
+    feeds:
+    - resource: 1
+      amount: 1
+    progressNeeded: 10000
+    happinessCapBonus: 0
+    outputBonus:
+    - resource: 1
+      amount: 0.5
+    creditsBonus: 0
+  - id: living_soil
+    displayName: Living Soil
+    description: Spare harvest becomes rich compost, and the dust turns to soil.
+    startCost: 150000
+    requiredLevel: 3
+    feeds:
+    - resource: 2
+      amount: 1
+    progressNeeded: 150000
+    happinessCapBonus: 0
+    outputBonus:
+    - resource: 2
+      amount: 0.5
+    creditsBonus: 0
+  - id: blooming_life
+    displayName: Blooming Life
+    description: Seeds, bees and birds. The planet comes alive.
+    startCost: 1500000
+    requiredLevel: 3
+    feeds:
+    - resource: 0
+      amount: 1
+    - resource: 1
+      amount: 1
+    - resource: 2
+      amount: 1
+    progressNeeded: 3000000
+    happinessCapBonus: 0
+    outputBonus:
+    - resource: 0
+      amount: 0.25
+    - resource: 1
+      amount: 0.25
+    - resource: 2
+      amount: 0.25
+    - resource: 3
+      amount: 0.25
+    creditsBonus: 0.25

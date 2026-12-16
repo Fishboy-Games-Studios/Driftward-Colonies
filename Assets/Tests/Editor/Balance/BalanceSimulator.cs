@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -64,6 +64,8 @@ namespace Driftward.Tests.Balance
             public readonly Dictionary<string, int> FinalCounts = new Dictionary<string, int>();
             /// <summary>When each colony level was reached, by level number.</summary>
             public readonly SortedDictionary<int, int> LevelReachedAt = new SortedDictionary<int, int>();
+            public readonly Dictionary<string, int> ProjectStartedAt = new Dictionary<string, int>();
+            public readonly Dictionary<string, int> ProjectDoneAt = new Dictionary<string, int>();
             public int Purchases;
             public int LongestWaitSeconds;
             public int LongestWaitEndedAt;
@@ -93,6 +95,16 @@ namespace Driftward.Tests.Balance
             {
                 model.Tick(1);
 
+                // Every strategy starts the next project as soon as it can
+                // pay; the guided player waits until the goal line says so.
+                if (model.CanStartProject &&
+                    (strategy != Strategy.Guided || ColonyGoals.Next(model).Kind == GoalKind.StartProject) &&
+                    model.TryStartProject())
+                {
+                    result.ProjectStartedAt[model.CurrentProject.id] = t;
+                    lastPurchase = NoteAction(result, t, lastPurchase);
+                }
+
                 int guard = 0;
                 int pick;
                 while (guard++ < 50 && (pick = Choose(model, strategy)) >= 0 && model.TryBuy(pick))
@@ -104,19 +116,7 @@ namespace Driftward.Tests.Balance
                         result.FirstBoughtAt[id] = t;
                     }
 
-                    int wait = t - lastPurchase;
-                    if (t <= 3600 && wait > result.LongestWaitFirstHour)
-                    {
-                        result.LongestWaitFirstHour = wait;
-                    }
-
-                    if (wait > result.LongestWaitSeconds)
-                    {
-                        result.LongestWaitSeconds = wait;
-                        result.LongestWaitEndedAt = t;
-                    }
-
-                    lastPurchase = t;
+                    lastPurchase = NoteAction(result, t, lastPurchase);
                 }
 
                 Record(model, result, t);
@@ -175,8 +175,35 @@ namespace Driftward.Tests.Balance
             return result;
         }
 
+        // A purchase or project start at time t: tracks the longest wait between them.
+        private static int NoteAction(Result result, int t, int lastAction)
+        {
+            int wait = t - lastAction;
+            if (t <= 3600 && wait > result.LongestWaitFirstHour)
+            {
+                result.LongestWaitFirstHour = wait;
+            }
+
+            if (wait > result.LongestWaitSeconds)
+            {
+                result.LongestWaitSeconds = wait;
+                result.LongestWaitEndedAt = t;
+            }
+
+            return t;
+        }
+
         private void Record(ColonyEconomyModel model, Result result, int t)
         {
+            for (int p = 0; p < model.ProjectsDone; p++)
+            {
+                string id = model.GetProject(p).id;
+                if (!result.ProjectDoneAt.ContainsKey(id))
+                {
+                    result.ProjectDoneAt[id] = t;
+                }
+            }
+
             for (int level = 1; level <= model.Level; level++)
             {
                 if (!result.LevelReachedAt.ContainsKey(level))
@@ -222,6 +249,11 @@ namespace Driftward.Tests.Balance
         private static int ChooseGuided(ColonyEconomyModel model)
         {
             ColonyGoal goal = ColonyGoals.Next(model);
+            if (goal.Kind == GoalKind.StartProject)
+            {
+                return -1; // Saving up for the project.
+            }
+
             if (goal.BuildingIndex < 0)
             {
                 return ChooseCheapest(model);
@@ -286,6 +318,23 @@ namespace Driftward.Tests.Balance
             if (unlockStep >= 0 && (bestFirst < 0 || model.GetCost(unlockStep) * 2 < bestCost))
             {
                 return model.CanAfford(unlockStep) ? unlockStep : -1;
+            }
+
+            // A slow project the next level needs: buy what feeds it when
+            // that's cheap next to the best bundle.
+            if (ColonyGoals.ProjectIsHoldingUpTheColony(model))
+            {
+                int feeder = ColonyGoals.FeederOf(model, model.CurrentProject);
+                if (feeder >= 0 && (bestFirst < 0 || model.GetCost(feeder) * 2 < bestCost))
+                {
+                    return model.CanAfford(feeder) ? feeder : -1;
+                }
+            }
+
+            // Saving up to start the next project comes before a pricey bundle.
+            if (model.IsProjectAvailable && !model.CanStartProject && model.CurrentProject.startCost < bestCost)
+            {
+                return -1;
             }
 
             if (bestFirst < 0)
@@ -412,6 +461,17 @@ namespace Driftward.Tests.Balance
                 s.AppendLine();
             }
 
+            if (rules.Projects.Length > 0)
+            {
+                s.Append("  Projects (started / done):");
+                foreach (TerraformProjectDefinition p in rules.Projects)
+                {
+                    s.Append($"  {p.displayName} {Clock(r.ProjectStartedAt, p.id)} / {Clock(r.ProjectDoneAt, p.id)}");
+                }
+
+                s.AppendLine();
+            }
+
             s.Append("  Population / Happiness:");
             foreach (var kv in r.PopulationAtMinute)
             {
@@ -435,7 +495,110 @@ namespace Driftward.Tests.Balance
 
             s.AppendLine();
             s.AppendLine($"  Longest wait between purchases: {Duration(r.LongestWaitFirstHour)} in the first hour, {Duration(r.LongestWaitSeconds)} overall (ending at {Duration(r.LongestWaitEndedAt)})");
+            AppendTimeline(s, r);
             return s.ToString();
+        }
+
+        /// <summary>Minutes the timeline covers: the first two hours, where pacing matters most.</summary>
+        public const int TimelineMinutes = 120;
+
+        /// <summary>
+        /// Something new for the player at a moment in time: a building
+        /// unlocking, a colony level, or a terraforming project finishing.
+        /// Project starts are listed too, but don't count as new.
+        /// </summary>
+        public readonly struct NewThing
+        {
+            public NewThing(int seconds, string what, bool counts)
+            {
+                Seconds = seconds;
+                What = what;
+                Counts = counts;
+            }
+
+            public int Seconds { get; }
+            public string What { get; }
+            public bool Counts { get; }
+        }
+
+        /// <summary>Everything new in the first TimelineMinutes, in time order.</summary>
+        public List<NewThing> Timeline(Result r)
+        {
+            var things = new List<NewThing>();
+            int end = TimelineMinutes * 60;
+            foreach (BuildingDefinition b in buildings)
+            {
+                if (b.purchasable && r.UnlockedAt.TryGetValue(b.id, out int t) && t > 0 && t <= end)
+                {
+                    things.Add(new NewThing(t, b.displayName, true));
+                }
+            }
+
+            foreach (var kv in r.LevelReachedAt)
+            {
+                if (kv.Value <= end)
+                {
+                    things.Add(new NewThing(kv.Value, rules.Levels[kv.Key].displayName.ToUpperInvariant(), true));
+                }
+            }
+
+            foreach (TerraformProjectDefinition p in rules.Projects)
+            {
+                if (r.ProjectStartedAt.TryGetValue(p.id, out int started) && started <= end)
+                {
+                    things.Add(new NewThing(started, $"({p.displayName} started)", false));
+                }
+
+                if (r.ProjectDoneAt.TryGetValue(p.id, out int done) && done <= end)
+                {
+                    things.Add(new NewThing(done, $"{p.displayName} done", true));
+                }
+            }
+
+            return things.OrderBy(x => x.Seconds).ThenBy(x => x.Counts ? 0 : 1).ToList();
+        }
+
+        /// <summary>The longest stretch in the first TimelineMinutes with nothing new: (from, to) in seconds.</summary>
+        public (int from, int to) BiggestGap(Result r)
+        {
+            int end = TimelineMinutes * 60;
+            int last = 0;
+            (int from, int to) biggest = (0, 0);
+            foreach (NewThing thing in Timeline(r))
+            {
+                if (!thing.Counts)
+                {
+                    continue;
+                }
+
+                if (thing.Seconds - last > biggest.to - biggest.from)
+                {
+                    biggest = (last, thing.Seconds);
+                }
+
+                last = thing.Seconds;
+            }
+
+            if (Math.Min(end, r.Seconds) - last > biggest.to - biggest.from)
+            {
+                biggest = (last, Math.Min(end, r.Seconds));
+            }
+
+            return biggest;
+        }
+
+        // "New things, first 2 hours:" with one line per minute something
+        // happened, then the biggest gap.
+        private void AppendTimeline(StringBuilder s, Result r)
+        {
+            s.AppendLine($"  New things, first {TimelineMinutes / 60} hours (unlocks, levels, finished projects):");
+            foreach (var minute in Timeline(r).GroupBy(x => x.Seconds / 60))
+            {
+                s.AppendLine($"    {minute.Key,4}m  {string.Join(", ", minute.Select(x => x.What))}");
+            }
+
+            (int from, int to) gap = BiggestGap(r);
+            s.AppendLine($"  Biggest gap with nothing new: {Duration(gap.to - gap.from)} (from {Duration(gap.from)} to {Duration(gap.to)})");
         }
 
         private static string Clock<TKey>(Dictionary<TKey, int> times, TKey key) =>

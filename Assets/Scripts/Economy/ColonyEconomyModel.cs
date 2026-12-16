@@ -54,6 +54,8 @@ namespace Driftward.Economy
         private double cheer;
         private double happiness;
         private double incomeMultiplier = 1;
+        private double creditsBonus = 1;
+        private readonly double[] outputBonus = new double[AllResources.Length];
 
         public ColonyEconomyModel(EconomySettings settings, IReadOnlyList<BuildingDefinition> buildings, BuildingRules rules = null)
         {
@@ -101,7 +103,7 @@ namespace Driftward.Economy
         /// <summary>Credits per second from all of this building.</summary>
         public double GetCreditsPerSecond(int index) =>
             owned[index] * buildings[index].creditsPerSecond * efficiency[index] * GetMultiplier(index) *
-            (buildings[index].happinessAffectsIncome ? incomeMultiplier : 1);
+            (buildings[index].happinessAffectsIncome ? incomeMultiplier : 1) * creditsBonus;
 
         // ---------- Colonists and Happiness ----------
 
@@ -218,7 +220,215 @@ namespace Driftward.Economy
             }
         }
 
-        private bool MeetsNextLevel() => HasPopulationForNextLevel && HasHappinessForNextLevel;
+        private bool MeetsNextLevel() => HasPopulationForNextLevel && HasHappinessForNextLevel && HasProjectForNextLevel;
+
+        /// <summary>True when every project the next level needs is finished (or it needs none).</summary>
+        public bool HasProjectForNextLevel => NextLevel != null && ProjectsNeededForNextLevel.Count == 0;
+
+        /// <summary>The first project the next level still waits on, or null if none.</summary>
+        public TerraformProjectDefinition ProjectNeededForNextLevel
+        {
+            get
+            {
+                List<TerraformProjectDefinition> needed = ProjectsNeededForNextLevel;
+                return needed.Count > 0 ? needed[0] : null;
+            }
+        }
+
+        /// <summary>Every project the next level still waits on, in the order they're done. Empty if none.</summary>
+        public List<TerraformProjectDefinition> ProjectsNeededForNextLevel
+        {
+            get
+            {
+                var needed = new List<TerraformProjectDefinition>();
+                if (NextLevel?.requiredProjects == null)
+                {
+                    return needed;
+                }
+
+                foreach (TerraformProjectDefinition p in rules.Projects)
+                {
+                    if (NextLevel.requiredProjects.Contains(p.id) && !IsProjectDone(p.id))
+                    {
+                        needed.Add(p);
+                    }
+                }
+
+                return needed;
+            }
+        }
+
+        /// <summary>
+        /// How far along a project looks, from 0 to 1, for visuals: 1 once
+        /// it's finished, its progress while it runs, 0 before it starts.
+        /// </summary>
+        public double GetProjectStage(string id)
+        {
+            for (int i = 0; i < rules.Projects.Length; i++)
+            {
+                if (rules.Projects[i].id != id)
+                {
+                    continue;
+                }
+
+                if (i < ProjectsDone)
+                {
+                    return 1;
+                }
+
+                return i == ProjectsDone && IsProjectRunning ? ProjectFraction : 0;
+            }
+
+            return 0;
+        }
+
+        // ---------- Terraforming ----------
+
+        /// <summary>How many projects are finished. They go in order, so these are the first ones.</summary>
+        public int ProjectsDone { get; private set; }
+
+        public int ProjectCount => rules.Projects.Length;
+
+        public TerraformProjectDefinition GetProject(int index) => rules.Projects[index];
+
+        /// <summary>The project to work on now (running or not started yet), or null when all are done.</summary>
+        public TerraformProjectDefinition CurrentProject => ProjectsDone < rules.Projects.Length ? rules.Projects[ProjectsDone] : null;
+
+        /// <summary>True once the player has paid to start the current project.</summary>
+        public bool IsProjectRunning { get; private set; }
+
+        /// <summary>Progress on the current project.</summary>
+        public double ProjectProgress { get; private set; }
+
+        /// <summary>Progress on the current project from 0 to 1.</summary>
+        public double ProjectFraction =>
+            CurrentProject == null ? 1 : CurrentProject.progressNeeded <= 0 ? 1 : Math.Min(1, ProjectProgress / CurrentProject.progressNeeded);
+
+        /// <summary>Progress per second the current project would get from the colony's spare resources.</summary>
+        public double ProjectRate
+        {
+            get
+            {
+                TerraformProjectDefinition project = CurrentProject;
+                if (project?.feeds == null)
+                {
+                    return 0;
+                }
+
+                double rate = 0;
+                foreach (ResourceAmount feed in project.feeds)
+                {
+                    rate += feed.amount * GetSpare(feed.resource);
+                }
+
+                return rate;
+            }
+        }
+
+        /// <summary>Seconds until the running project is done at today's rate; infinity if it isn't moving.</summary>
+        public double ProjectSecondsLeft
+        {
+            get
+            {
+                double rate = ProjectRate;
+                return rate > 0 ? Math.Max(0, CurrentProject.progressNeeded - ProjectProgress) / rate : double.PositiveInfinity;
+            }
+        }
+
+        /// <summary>What buildings make beyond what other buildings use, per second. Never below 0.</summary>
+        public double GetSpare(ResourceType resource) => Math.Max(0, supply[(int)resource] - demand[(int)resource]);
+
+        /// <summary>True when the current project could be started if the player had the credits.</summary>
+        public bool IsProjectAvailable => CurrentProject != null && !IsProjectRunning && Level >= CurrentProject.requiredLevel;
+
+        public bool CanStartProject => IsProjectAvailable && Credits >= CurrentProject.startCost;
+
+        /// <summary>Pays for and starts the current project. Returns true if it started.</summary>
+        public bool TryStartProject()
+        {
+            if (!CanStartProject)
+            {
+                return false;
+            }
+
+            Credits -= CurrentProject.startCost;
+            IsProjectRunning = true;
+            ProjectProgress = 0;
+            return true;
+        }
+
+        /// <summary>Raised when a project is finished, with the project.</summary>
+        public event Action<TerraformProjectDefinition> ProjectFinished;
+
+        public bool IsProjectDone(string id)
+        {
+            if (string.IsNullOrEmpty(id))
+            {
+                return true;
+            }
+
+            for (int i = 0; i < ProjectsDone && i < rules.Projects.Length; i++)
+            {
+                if (rules.Projects[i].id == id)
+                {
+                    return true;
+                }
+            }
+
+            // A level can't wait on a project that doesn't exist.
+            return FindProject(id) == null;
+        }
+
+        private TerraformProjectDefinition FindProject(string id)
+        {
+            foreach (TerraformProjectDefinition p in rules.Projects)
+            {
+                if (p.id == id)
+                {
+                    return p;
+                }
+            }
+
+            return null;
+        }
+
+        private void FinishProject()
+        {
+            TerraformProjectDefinition done = CurrentProject;
+            ProjectsDone++;
+            IsProjectRunning = false;
+            ProjectProgress = 0;
+            Recalculate();
+            ProjectFinished?.Invoke(done);
+            CheckLevelUp();
+        }
+
+        // Bonuses from finished projects.
+        private double OutputBonus(ResourceType resource)
+        {
+            double bonus = 1;
+            for (int i = 0; i < ProjectsDone && i < rules.Projects.Length; i++)
+            {
+                bonus += ColonyGoals.AmountOf(rules.Projects[i].outputBonus, resource);
+            }
+
+            return bonus;
+        }
+
+        /// <summary>What all credits are multiplied by because of finished projects.</summary>
+        public double CreditsBonus
+        {
+            get
+            {
+                double bonus = 1;
+                for (int i = 0; i < ProjectsDone && i < rules.Projects.Length; i++)
+                {
+                    bonus += rules.Projects[i].creditsBonus;
+                }
+
+                return bonus;
+            }
+        }
 
         /// <summary>The buyable building just above this one, or -1 if there is none.</summary>
         public int PreviousPurchasable(int index)
@@ -292,19 +502,48 @@ namespace Driftward.Economy
 
         // ---------- Time ----------
 
-        /// <summary>Adds the earnings for the given number of seconds.</summary>
+        /// <summary>Adds the earnings and project progress for the given number of seconds.</summary>
         public void Tick(double seconds)
         {
-            if (seconds > 0)
+            Advance(seconds);
+        }
+
+        // Moves time forward. Rates only change when a project finishes, so
+        // this stops at that moment, applies the bonus, and carries on with
+        // the new rates. That keeps a long time away exact.
+        private void Advance(double seconds)
+        {
+            int guard = 0;
+            while (seconds > 1e-12 && guard++ < 100)
             {
-                Credits += creditsPerSecond * seconds;
+                double step = seconds;
+                double rate = IsProjectRunning ? ProjectRate : 0;
+                bool finishes = false;
+                if (rate > 0)
+                {
+                    double toFinish = Math.Max(0, CurrentProject.progressNeeded - ProjectProgress) / rate;
+                    if (toFinish <= step)
+                    {
+                        step = toFinish;
+                        finishes = true;
+                    }
+                }
+
+                Credits += creditsPerSecond * step;
+                ProjectProgress += rate * step;
+                seconds -= step;
+                if (finishes)
+                {
+                    FinishProject();
+                }
             }
         }
 
         /// <summary>
         /// Gives the player what the colony earned while the game was closed,
-        /// capped at maxOfflineHours. Returns the credits added. Rates don't
-        /// change while the game is closed, so this is exact.
+        /// capped at maxOfflineHours, and moves the running project along.
+        /// Returns the credits added. A project that finishes while away
+        /// gives its bonus from that moment on.
         /// A negative time (the phone's clock was moved back) earns nothing.
         /// </summary>
         public double ApplyOfflineEarnings(TimeSpan timeAway)
@@ -315,9 +554,9 @@ namespace Driftward.Economy
                 return 0;
             }
 
-            double earned = creditsPerSecond * seconds;
-            Credits += earned;
-            return earned;
+            double before = Credits;
+            Advance(seconds);
+            return Credits - before;
         }
 
         // ---------- The resource chain ----------
@@ -341,6 +580,13 @@ namespace Driftward.Economy
                 efficiency[i] = 1;
             }
 
+            foreach (ResourceType r in AllResources)
+            {
+                outputBonus[(int)r] = OutputBonus(r);
+            }
+
+            creditsBonus = CreditsBonus;
+
             // Demand is what buildings would use at full speed, so it doesn't change between passes.
             Array.Clear(demand, 0, demand.Length);
             for (int i = 0; i < buildings.Count; i++)
@@ -360,7 +606,7 @@ namespace Driftward.Economy
                     double rate = owned[i] * efficiency[i] * GetMultiplier(i);
                     foreach (ResourceAmount make in Makes(i))
                     {
-                        supply[(int)make.resource] += rate * make.amount;
+                        supply[(int)make.resource] += rate * make.amount * outputBonus[(int)make.resource];
                     }
                 }
 
@@ -415,7 +661,19 @@ namespace Driftward.Economy
         }
 
         /// <summary>The highest Happiness can go right now.</summary>
-        public double HappinessCap => Math.Max(0, Math.Min(1, rules.Happiness.cap));
+        public double HappinessCap
+        {
+            get
+            {
+                double cap = rules.Happiness.cap;
+                for (int i = 0; i < ProjectsDone && i < rules.Projects.Length; i++)
+                {
+                    cap += rules.Projects[i].happinessCapBonus;
+                }
+
+                return Math.Max(0, Math.Min(1, cap));
+            }
+        }
 
         private static double Satisfaction(double have, double need) =>
             need <= 0 ? 1 : Math.Min(1, have / need);
@@ -444,6 +702,9 @@ namespace Driftward.Economy
                 version = ColonySaveData.CurrentVersion,
                 credits = Credits,
                 level = Level,
+                projectsDone = ProjectsDone,
+                projectRunning = IsProjectRunning,
+                projectProgress = ProjectProgress,
                 savedAtUtcTicks = nowUtc.Ticks,
             };
 
@@ -465,6 +726,9 @@ namespace Driftward.Economy
 
             Credits = Math.Max(0, data.credits);
             Level = Math.Max(0, Math.Min(data.level, rules.Levels.Length - 1));
+            ProjectsDone = Math.Max(0, Math.Min(data.projectsDone, rules.Projects.Length));
+            IsProjectRunning = data.projectRunning && CurrentProject != null;
+            ProjectProgress = IsProjectRunning ? Math.Max(0, data.projectProgress) : 0;
             ResetToStartingCounts();
 
             if (data.version < 2)

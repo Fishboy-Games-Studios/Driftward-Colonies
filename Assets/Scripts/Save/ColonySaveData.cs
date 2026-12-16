@@ -29,6 +29,15 @@ namespace Driftward.Save
         /// <summary>The colony's level (0 = the first). Missing in older saves, which start at 0 and catch up on load.</summary>
         public int level;
 
+        /// <summary>How many terraforming projects are finished.</summary>
+        public int projectsDone;
+
+        /// <summary>True when the current project has been started.</summary>
+        public bool projectRunning;
+
+        /// <summary>Progress on the current project.</summary>
+        public double projectProgress;
+
         /// <summary>When the game was saved, in UTC, as DateTime ticks.</summary>
         public long savedAtUtcTicks;
 

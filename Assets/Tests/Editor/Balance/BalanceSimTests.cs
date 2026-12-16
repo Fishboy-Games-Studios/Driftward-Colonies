@@ -20,7 +20,7 @@ namespace Driftward.Tests.Balance
         private const string CatalogPath = "Assets/Data/BuildingCatalog.asset";
 
         [Test]
-        public void Report_two_hours_of_play()
+        public void Report_three_hours_of_play()
         {
             var catalog = AssetDatabase.LoadAssetAtPath<BuildingCatalog>(CatalogPath);
             Assert.That(catalog, Is.Not.Null, $"No building catalog at {CatalogPath}");
@@ -29,7 +29,7 @@ namespace Driftward.Tests.Balance
             string report = "";
             foreach (BalanceSimulator.Strategy strategy in BalanceSimulator.AllStrategies)
             {
-                report += sim.Describe(sim.Run(strategy)) + "\n";
+                report += sim.Describe(sim.Run(strategy, 3 * 3600)) + "\n";
             }
 
             File.WriteAllText("Temp/balance_report.txt", report);

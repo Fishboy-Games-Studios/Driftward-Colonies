@@ -14,8 +14,9 @@ namespace Driftward.Economy
         public static BuildingRules Default => new BuildingRules(3, new[] { 25, 50, 100, 200 });
 
         public BuildingRules(int unlockAtPreviousCount, int[] milestones, HappinessSettings happiness = null,
-            ColonyLevelDefinition[] levels = null)
+            ColonyLevelDefinition[] levels = null, TerraformProjectDefinition[] projects = null)
         {
+            Projects = (projects ?? Array.Empty<TerraformProjectDefinition>()).Where(p => p != null).ToArray();
             UnlockAtPreviousCount = Math.Max(0, unlockAtPreviousCount);
             // Sorted and without zeros or repeats, so a typo in the Inspector can't break the math.
             Milestones = (milestones ?? Array.Empty<int>()).Where(m => m > 0).Distinct().OrderBy(m => m).ToArray();
@@ -27,6 +28,9 @@ namespace Driftward.Economy
 
         /// <summary>The colony's levels in order. The first is where every colony starts.</summary>
         public ColonyLevelDefinition[] Levels { get; }
+
+        /// <summary>Terraforming projects, in the order they're done.</summary>
+        public TerraformProjectDefinition[] Projects { get; }
 
         /// <summary>How many of the building above you need before the next one unlocks.</summary>
         public int UnlockAtPreviousCount { get; }

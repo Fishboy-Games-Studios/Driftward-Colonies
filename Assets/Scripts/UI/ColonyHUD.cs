@@ -28,6 +28,16 @@ namespace Driftward.UI
         [Tooltip("One line suggesting the next step, for example \"Goal: build your first Cozy Home.\"")]
         [SerializeField] private TextMeshProUGUI goalText;
 
+        [Header("Terraforming (optional)")]
+        [Tooltip("One line about the current terraforming project.")]
+        [SerializeField] private TextMeshProUGUI projectText;
+        [Tooltip("Starts the next project. Hidden when there's nothing to start.")]
+        [SerializeField] private Button projectButton;
+        [SerializeField] private TextMeshProUGUI projectButtonText;
+
+        [Tooltip("Seconds a \"level reached\" or \"project done\" message stays in the goal line.")]
+        [SerializeField, Min(0f)] private float celebrationSeconds = 6f;
+
         [Header("Building list")]
         [Tooltip("A hidden example row. It is copied once for each building in the catalog.")]
         [SerializeField] private BuildingRow rowTemplate;
@@ -50,6 +60,56 @@ namespace Driftward.UI
             if (welcomeBackCloseButton != null)
             {
                 welcomeBackCloseButton.onClick.AddListener(HideWelcomeBack);
+            }
+
+            if (projectButton != null)
+            {
+                projectButton.onClick.AddListener(StartProject);
+            }
+        }
+
+        private void StartProject()
+        {
+            economy?.TryStartProject();
+        }
+
+        // A short message that replaces the goal line for a few seconds.
+        private string celebration;
+        private float celebrationUntil;
+        private float nextGoalUpdate;
+        private ColonyEconomyModel watchedModel;
+
+        private void Celebrate(string message)
+        {
+            celebration = message;
+            celebrationUntil = Time.unscaledTime + celebrationSeconds;
+        }
+
+        private void OnLevelReached(int level) =>
+            Celebrate($"Your colony is now {ColonyGoals.Article(watchedModel.GetLevel(level).displayName)} {watchedModel.GetLevel(level).displayName}!");
+
+        private void OnProjectFinished(TerraformProjectDefinition project) =>
+            Celebrate($"{project.displayName} is done! {BonusLine(project)}");
+
+        // Listens to the model's level and project events (once it exists).
+        private void Watch(ColonyEconomyModel model)
+        {
+            if (watchedModel == model)
+            {
+                return;
+            }
+
+            if (watchedModel != null)
+            {
+                watchedModel.LevelReached -= OnLevelReached;
+                watchedModel.ProjectFinished -= OnProjectFinished;
+            }
+
+            watchedModel = model;
+            if (watchedModel != null)
+            {
+                watchedModel.LevelReached += OnLevelReached;
+                watchedModel.ProjectFinished += OnProjectFinished;
             }
         }
 
@@ -110,6 +170,13 @@ namespace Driftward.UI
             {
                 welcomeBackCloseButton.onClick.RemoveListener(HideWelcomeBack);
             }
+
+            if (projectButton != null)
+            {
+                projectButton.onClick.RemoveListener(StartProject);
+            }
+
+            Watch(null);
         }
 
         // Every frame, copy the latest numbers onto the screen.
@@ -157,14 +224,148 @@ namespace Driftward.UI
                 }
             }
 
-            if (goalText != null && economy.Model != null)
+            Watch(economy.Model);
+            UpdateProject(economy.Model);
+
+            // The goal line is worked out a few times a second, not every frame.
+            if (goalText != null && economy.Model != null && Time.unscaledTime >= nextGoalUpdate)
             {
-                string goal = ColonyGoals.Next(economy.Model).Text;
+                nextGoalUpdate = Time.unscaledTime + 0.25f;
+                string goal = Time.unscaledTime < celebrationUntil
+                    ? $"<color=#B26A00>{celebration}</color>"
+                    : ColonyGoals.Next(economy.Model).Text;
                 if (goalText.text != goal)
                 {
                     goalText.text = goal;
                 }
             }
+        }
+
+        private void UpdateProject(ColonyEconomyModel model)
+        {
+            if (model == null)
+            {
+                return;
+            }
+
+            if (projectText != null)
+            {
+                string line = ProjectLine(model);
+                if (projectText.text != line)
+                {
+                    projectText.text = line;
+                }
+            }
+
+            if (projectButton != null)
+            {
+                bool show = model.IsProjectAvailable;
+                if (projectButton.gameObject.activeSelf != show)
+                {
+                    projectButton.gameObject.SetActive(show);
+                }
+
+                if (show)
+                {
+                    projectButton.interactable = model.CanStartProject;
+                    if (projectButtonText != null)
+                    {
+                        string label = $"Start\n{FormatNumber(model.CurrentProject.startCost)}";
+                        if (projectButtonText.text != label)
+                        {
+                            projectButtonText.text = label;
+                        }
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// The terraforming line, for example
+        /// "Fresh Air 42%: spare Sunlight +18/sec, about 3m left".
+        /// </summary>
+        public static string ProjectLine(ColonyEconomyModel model)
+        {
+            TerraformProjectDefinition p = model.CurrentProject;
+            if (p == null)
+            {
+                return model.ProjectCount > 0 ? "Terraforming complete! The planet is alive." : "";
+            }
+
+            string feeds = FeedNames(p);
+            if (!model.IsProjectRunning)
+            {
+                if (model.Level < p.requiredLevel)
+                {
+                    return $"Next project: {p.displayName}. Reach {model.GetLevel(p.requiredLevel).displayName} to start it.";
+                }
+
+                return $"Next project: {p.displayName}. Spare {feeds} will feed it. {BonusLine(p)}";
+            }
+
+            int percent = (int)System.Math.Floor(model.ProjectFraction * 100);
+            double rate = model.ProjectRate;
+            if (rate <= 0)
+            {
+                return $"<b>{p.displayName} {percent}%</b>: waiting for spare {feeds}. Build more than your colony uses.";
+            }
+
+            return $"<b>{p.displayName} {percent}%</b>: spare {feeds} +{FormatNumber(rate)}/sec, about {FormatDuration(System.TimeSpan.FromSeconds(model.ProjectSecondsLeft))} left";
+        }
+
+        /// <summary>What a finished project gives, for example "Happiness can go 20% higher."</summary>
+        public static string BonusLine(TerraformProjectDefinition p)
+        {
+            var parts = new System.Collections.Generic.List<string>();
+            if (p.happinessCapBonus > 0)
+            {
+                parts.Add($"Happiness can go {p.happinessCapBonus * 100:0}% higher");
+            }
+
+            if (p.outputBonus != null && p.outputBonus.Count > 0)
+            {
+                bool same = p.outputBonus.TrueForAll(b => System.Math.Abs(b.amount - p.outputBonus[0].amount) < 1e-9);
+                if (same && p.outputBonus.Count > 2)
+                {
+                    parts.Add($"everything grows {p.outputBonus[0].amount * 100:0}% faster");
+                }
+                else
+                {
+                    foreach (ResourceAmount b in p.outputBonus)
+                    {
+                        parts.Add($"+{b.amount * 100:0}% {b.resource}");
+                    }
+                }
+            }
+
+            if (p.creditsBonus > 0)
+            {
+                parts.Add($"+{p.creditsBonus * 100:0}% credits");
+            }
+
+            if (parts.Count == 0)
+            {
+                return "";
+            }
+
+            string text = string.Join(", ", parts) + ".";
+            return char.ToUpperInvariant(text[0]) + text.Substring(1);
+        }
+
+        private static string FeedNames(TerraformProjectDefinition p)
+        {
+            var names = new System.Collections.Generic.List<string>();
+            foreach (ResourceAmount feed in p.feeds)
+            {
+                names.Add(feed.resource.ToString());
+            }
+
+            if (names.Count <= 1)
+            {
+                return names.Count == 1 ? names[0] : "resources";
+            }
+
+            return string.Join(", ", names.GetRange(0, names.Count - 1)) + " and " + names[names.Count - 1];
         }
 
         /// <summary>
@@ -223,6 +424,11 @@ namespace Driftward.UI
             {
                 string color = model.HasHappinessForNextLevel ? Green : Red;
                 needs.Add($"<color={color}>{next.happiness * 100:0}% Happiness</color>");
+            }
+
+            foreach (TerraformProjectDefinition project in model.ProjectsNeededForNextLevel)
+            {
+                needs.Add($"<color={Red}>{project.displayName}</color>");
             }
 
             return $"{line}   Next: {next.displayName} needs {string.Join(", ", needs)}";
