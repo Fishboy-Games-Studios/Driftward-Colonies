@@ -1,0 +1,12 @@
+// Reference sketch of the round's flow. UI wiring is left out; adapt to the popup prefab.
+namespace Driftward.Minigames
+{
+    // 1. Open:    instantiate def.prefab into the popup's content slot; game.Begin(def.durationSeconds).
+    // 2. Play:    each frame game.Tick(Time.unscaledDeltaTime); update the timer bar from SecondsLeft.
+    // 3. Finish:  when game.IsFinished, baseReward = MinigameReward.Base(def, game.FinalScore()).
+    //             Show the result panel. Show Double only if ads.IsReady.
+    // 4. Collect: wallet.Add(baseReward, "minigame:" + def.id); close.
+    // 5. Double:  hide both buttons, ads.Show(watched =>
+    //               wallet.Add(watched ? MinigameReward.Doubled(baseReward) : baseReward, ...); close).
+    //             Pay exactly once per round, whatever the ad does.
+}

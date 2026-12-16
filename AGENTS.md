@@ -66,6 +66,14 @@ When a developer asks for a ticket artifact, follow `.claude/skills/ticket-artif
 
 When a developer asks for a PR, follow `.claude/skills/open-pr/SKILL.md` (in Claude Code: `/open-pr`). It runs through naming, which files to include, project checks, the PR description, and the reviewer.
 
+### Building a feature
+
+For a new feature, follow `.claude/skills/feature-recipe/SKILL.md` (in Claude Code: `/feature-recipe <idea>`): a design note, a ticket, a branch, the build, tests, then a PR. Pop-up minigames follow `.claude/skills/minigame-template/SKILL.md` (`/minigame-template`).
+
+### Checking without opening Unity
+
+To compile, run tests or render screenshots from the command line, follow `.claude/skills/unity-check/SKILL.md` (`/unity-check`). It runs Unity in batch mode, needs the project closed in the editor, and never leaves Unity running. After changing building numbers, costs, rates or rewards, run the balance simulation with `.claude/skills/balance-sim/SKILL.md` (`/balance-sim`).
+
 ## Rules that are easy to break
 
 - **This repo is public.** Never commit API keys, signing files, store credentials, or purchased Asset Store content.

@@ -1,0 +1,38 @@
+// Reference sketch. Each minigame inherits this and overrides OnBegin, OnTick and Score.
+using UnityEngine;
+
+namespace Driftward.Minigames
+{
+    public abstract class MinigameBase : MonoBehaviour
+    {
+        public bool IsFinished { get; private set; }
+        protected float SecondsLeft { get; private set; }
+
+        /// <summary>Called by MinigameRunner only.</summary>
+        public void Begin(float durationSeconds)
+        {
+            SecondsLeft = durationSeconds;
+            IsFinished = false;
+            OnBegin();
+        }
+
+        /// <summary>Called by MinigameRunner every frame with unscaled time.</summary>
+        public void Tick(float dt)
+        {
+            if (IsFinished) return;
+            SecondsLeft -= dt;
+            if (SecondsLeft <= 0f) { SecondsLeft = 0f; IsFinished = true; return; }
+            OnTick(SecondsLeft);
+        }
+
+        /// <summary>A minigame may end itself early, for example when everything is caught.</summary>
+        protected void Finish() => IsFinished = true;
+
+        /// <summary>The round's score, 0 to 1. Read once, after the round ends.</summary>
+        public float FinalScore() => Mathf.Clamp01(Score());
+
+        protected abstract void OnBegin();
+        protected abstract void OnTick(float secondsLeft);
+        protected abstract float Score();
+    }
+}

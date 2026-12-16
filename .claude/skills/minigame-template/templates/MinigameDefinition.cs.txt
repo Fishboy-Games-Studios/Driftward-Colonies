@@ -1,0 +1,16 @@
+// Reference sketch. One asset per minigame under Assets/Data/Minigames/.
+using UnityEngine;
+
+namespace Driftward.Minigames
+{
+    [CreateAssetMenu(menuName = "Driftward/Minigame")]
+    public sealed class MinigameDefinition : ScriptableObject
+    {
+        public string id;                       // stable, never renamed: it is saved
+        public string displayName;
+        [Range(10f, 20f)] public float durationSeconds = 15f;
+        [Min(1)] public int minReward = 1;      // Crystals at score 0
+        [Min(1)] public int maxReward = 5;      // Crystals at score 1
+        public MinigameBase prefab;
+    }
+}

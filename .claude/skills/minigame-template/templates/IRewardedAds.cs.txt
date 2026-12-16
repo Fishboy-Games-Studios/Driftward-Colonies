@@ -1,0 +1,26 @@
+// Reference sketch. The ad SDK isn't chosen (AGENTS.md), so code only sees this interface.
+using System;
+
+namespace Driftward.Minigames
+{
+    public interface IRewardedAds
+    {
+        /// <summary>False offline, before an ad has loaded, and for premium players if that's decided.</summary>
+        bool IsReady { get; }
+
+        /// <summary>Shows an ad. Calls back true only if the player watched it to the end.</summary>
+        void Show(Action<bool> onDone);
+    }
+
+    /// <summary>Used until an ad SDK is chosen, and in tests: never ready, so Double stays hidden.</summary>
+    public sealed class NoAds : IRewardedAds
+    {
+        public bool IsReady => false;
+        public void Show(Action<bool> onDone) => onDone(false);
+    }
+
+    public interface ICrystalWallet
+    {
+        void Add(int crystals, string reason);
+    }
+}
