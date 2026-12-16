@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using Driftward.Daily;
 using Driftward.Drift;
 using Driftward.Minigames;
 using Driftward.Research;
@@ -32,6 +33,9 @@ namespace Driftward.Economy
         [Tooltip("The Research Lab's items, study times and special buildings.")]
         [SerializeField] private ResearchSettings researchSettings;
 
+        [Tooltip("Daily missions and the daily login gift.")]
+        [SerializeField] private DailySettings dailySettings;
+
         [Tooltip("Save to the device and load on start. Turn off to always start fresh.")]
         [SerializeField] private bool useSaveFile = true;
 
@@ -41,10 +45,14 @@ namespace Driftward.Economy
         private ColonyEconomyModel model;
         private DriftProgress drift;
         private ResearchLab research;
+        private DailyRewards daily;
         private float secondsUntilAutoSave;
 
         /// <summary>This colony's Research Lab. Null when no Research Settings asset is set.</summary>
         public ResearchLab Research => research;
+
+        /// <summary>The daily gift and missions. Null when no Daily Settings asset is set. Lasts across drifts.</summary>
+        public DailyRewards Daily => daily;
 
         /// <summary>Raised when a research item finishes, with that item.</summary>
         public event Action<ResearchItem> ResearchFinished;
@@ -79,6 +87,9 @@ namespace Driftward.Economy
             secondsUntilAutoSave = autoSaveInterval;
             ColonySaveData save = useSaveFile ? SaveSystem.Load(SaveSystem.DefaultPath) : null;
             drift?.ReadFrom(save);
+            daily = dailySettings != null ? new DailyRewards(dailySettings) : null;
+            daily?.ReadFrom(save);
+            ObserveClock();
             model = NewColony();
             research?.ReadFrom(save);
             RefreshResearchModifiers();
@@ -89,6 +100,7 @@ namespace Driftward.Economy
                 TimeSpan away = DateTime.UtcNow - save.SavedAtUtc;
                 LastOfflineDuration = away > TimeSpan.Zero ? away : TimeSpan.Zero;
                 LastOfflineEarnings = model.ApplyOfflineEarnings(away);
+                daily?.Record(MissionKind.EarnCredits, LastOfflineEarnings);
                 // Colonists keep studying while away, up to the same limit as earnings.
                 double studySeconds = Math.Min(Math.Max(0, away.TotalSeconds), model.MaxOfflineHours * 3600.0);
                 if (research?.Advance(studySeconds, model.Modifiers.ResearchSpeedMultiplier) != null)
@@ -139,6 +151,7 @@ namespace Driftward.Economy
         // fast phone and a slow one.
         private void Update()
         {
+            daily?.Record(MissionKind.EarnCredits, model.BoostedCreditsPerSecond * Time.deltaTime);
             model.Tick(Time.deltaTime);
             ResearchItem finished = research?.Advance(Time.deltaTime, model.Modifiers.ResearchSpeedMultiplier);
             if (finished != null)
@@ -152,6 +165,7 @@ namespace Driftward.Economy
             if (secondsUntilAutoSave <= 0)
             {
                 secondsUntilAutoSave = autoSaveInterval;
+                ObserveClock();
                 SaveNow();
             }
         }
@@ -163,6 +177,11 @@ namespace Driftward.Economy
             if (paused)
             {
                 SaveNow();
+            }
+            else
+            {
+                // Back from the background: maybe a new day.
+                ObserveClock();
             }
         }
 
@@ -180,6 +199,7 @@ namespace Driftward.Economy
             bool bought = model.TryBuy(index);
             if (bought)
             {
+                daily?.Record(MissionKind.BuyBuildings);
                 SaveNow();
             }
 
@@ -192,6 +212,7 @@ namespace Driftward.Economy
             bool started = model.TryStartProject();
             if (started)
             {
+                daily?.Record(MissionKind.StartProject);
                 SaveNow();
             }
 
@@ -204,6 +225,7 @@ namespace Driftward.Economy
             bool started = research != null && research.TryStart(item, model);
             if (started)
             {
+                daily?.Record(MissionKind.StudyResearch);
                 SaveNow();
             }
 
@@ -253,6 +275,12 @@ namespace Driftward.Economy
         {
             // Leaders such as the Explorer change what minigames pay.
             model.AddCrystals((int)Math.Round(crystals * model.Modifiers.CrystalMultiplier));
+            if (reason != null && reason.StartsWith("minigame:", StringComparison.Ordinal))
+            {
+                // A round pays exactly once, so this counts each minigame played.
+                daily?.Record(MissionKind.PlayMinigames);
+            }
+
             SaveNow();
         }
 
@@ -262,6 +290,7 @@ namespace Driftward.Economy
             bool bought = model.TryBuySunnySpell();
             if (bought)
             {
+                daily?.Record(MissionKind.BuyBoost);
                 SaveNow();
             }
 
@@ -274,10 +303,44 @@ namespace Driftward.Economy
             double credits = model.TryBuyTimeSkip();
             if (credits > 0)
             {
+                daily?.Record(MissionKind.BuyBoost);
                 SaveNow();
             }
 
             return credits;
+        }
+
+        /// <summary>Tells the daily clock the time; a new day brings a new gift and new missions.</summary>
+        public void ObserveClock()
+        {
+            DateTime now = DateTime.UtcNow;
+            daily?.Observe(now, TimeZoneInfo.Local.GetUtcOffset(now));
+        }
+
+        /// <summary>Claims today's login gift. Returns the Crystals paid, 0 if none.</summary>
+        public int ClaimDailyGift()
+        {
+            int crystals = daily?.ClaimGift() ?? 0;
+            if (crystals > 0)
+            {
+                model.AddCrystals(crystals);
+                SaveNow();
+            }
+
+            return crystals;
+        }
+
+        /// <summary>Claims one of today's finished missions. Returns the Crystals paid, 0 if none.</summary>
+        public int ClaimMission(int index)
+        {
+            int crystals = daily?.ClaimMission(index) ?? 0;
+            if (crystals > 0)
+            {
+                model.AddCrystals(crystals);
+                SaveNow();
+            }
+
+            return crystals;
         }
 
         /// <summary>Writes progress to the device now.</summary>
@@ -293,6 +356,7 @@ namespace Driftward.Economy
                 ColonySaveData data = model.ToSaveData(DateTime.UtcNow);
                 drift?.WriteTo(data);
                 research?.WriteTo(data);
+                daily?.WriteTo(data);
                 SaveSystem.Save(data, SaveSystem.DefaultPath);
             }
             catch (Exception e)

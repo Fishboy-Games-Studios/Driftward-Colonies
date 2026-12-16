@@ -20,8 +20,10 @@ namespace Driftward.Save
         ///    first planet with no council; their time so far is unknown, so it starts at 0.
         /// 6: the Research Lab: items studied, the one in progress, the community
         ///    building, and research done by past colonies. Older saves have none.
+        /// 7: the daily login gift, its streak, today's missions and the clock
+        ///    guard. Older saves start with no gift claimed and no missions.
         /// </summary>
-        public const int CurrentVersion = 6;
+        public const int CurrentVersion = 7;
 
         public int version;
         public double credits;
@@ -77,6 +79,24 @@ namespace Driftward.Save
         /// <summary>The community building chosen in this colony, "" if none (version 6 and later).</summary>
         public string communityBuilding = "";
 
+        /// <summary>The latest UTC time the daily clock has seen, as ticks (version 7 and later).</summary>
+        public long dailyLatestSeenUtcTicks;
+
+        /// <summary>The daily clock's current day number, -1 if none (version 7 and later).</summary>
+        public int dailyToday = -1;
+
+        /// <summary>The day the login gift was last claimed, -1 if never (version 7 and later).</summary>
+        public int giftClaimedDay = -1;
+
+        /// <summary>Days in a row the gift was claimed (version 7 and later).</summary>
+        public int giftStreak;
+
+        /// <summary>The day today's missions were drawn for, -1 if none (version 7 and later).</summary>
+        public int missionDay = -1;
+
+        /// <summary>Today's missions (version 7 and later).</summary>
+        public List<MissionSave> missions = new List<MissionSave>();
+
         /// <summary>When the game was saved, in UTC, as DateTime ticks.</summary>
         public long savedAtUtcTicks;
 
@@ -102,6 +122,15 @@ namespace Driftward.Save
 
         /// <summary>Research items it finished (version 6 and later; 0 before).</summary>
         public int researchDone;
+    }
+
+    /// <summary>One of today's missions: which one, how far along, and whether it was claimed.</summary>
+    [Serializable]
+    public class MissionSave
+    {
+        public string id;
+        public double progress;
+        public bool claimed;
     }
 
     /// <summary>A council leader: which one and how rare.</summary>

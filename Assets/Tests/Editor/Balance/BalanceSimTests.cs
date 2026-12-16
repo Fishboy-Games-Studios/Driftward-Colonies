@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using Driftward.Drift;
+using Driftward.Daily;
 using Driftward.Economy;
 using Driftward.Save;
 using Driftward.Minigames;
@@ -63,6 +64,35 @@ namespace Driftward.Tests.Balance
             report += $"Crystal bots assume every pop-up is played, scoring {AssumedScore:0.0#} on average with no ads: {AverageCrystals():0.0} Crystals a game.\n";
             File.WriteAllText("Temp/balance_report.txt", report);
             Debug.Log(report);
+        }
+
+        /// <summary>
+        /// Crystals a day from every source, for a casual and a regular player,
+        /// and what they buy. Minigames pop up every 8 to 12 minutes while the
+        /// game is open (10 on average); the player plays each one, scoring
+        /// AssumedScore with no ads.
+        /// </summary>
+        [Test]
+        public void Report_crystals_per_day()
+        {
+            var daily = AssetDatabase.LoadAssetAtPath<DailySettings>("Assets/Data/DailySettings.asset");
+            var catalog = AssetDatabase.LoadAssetAtPath<BuildingCatalog>(CatalogPath);
+            Assert.That(daily, Is.Not.Null);
+            double perGame = AverageCrystals();
+            double gift = Enumerable.Range(1, daily.GiftByDay.Count).Average(daily.GiftFor);
+            double perMission = daily.MissionPool.Average(m => m.crystals);
+            var report = new StringBuilder("Crystals per day\n");
+            report.AppendLine($"   Average minigame {perGame:0.0}, average mission {perMission:0.0}, login gift {gift:0.0} a day over a week (day 7: {daily.GiftFor(7)})");
+            foreach (var (name, minutesOpen, missionsDone) in new[] { ("Casual: 2 x 10 min, 2 missions", 20, 2), ("Regular: 4 x 15 min, 3 missions", 60, 3) })
+            {
+                double games = minutesOpen / 10.0;
+                double fromGames = games * perGame, fromMissions = missionsDone * perMission;
+                double total = fromGames + fromMissions + gift;
+                report.AppendLine($"   {name}: {total:0} Crystals ({fromGames:0} minigames, {fromMissions:0} missions, {gift:0.0} gift) = " +
+                                  $"{total / catalog.Rules.Boosts.sunnySpellCost:0.0} Sunny Spells or {total / catalog.Rules.Boosts.timeSkipCost:0.0} Time Skips");
+            }
+
+            Debug.Log(report.ToString());
         }
 
         /// <summary>
