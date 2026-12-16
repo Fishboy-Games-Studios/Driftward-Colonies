@@ -1,6 +1,7 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using Driftward.Daily;
+using Driftward.Onboarding;
 using Driftward.Drift;
 using Driftward.Minigames;
 using Driftward.Research;
@@ -46,6 +47,7 @@ namespace Driftward.Economy
         private DriftProgress drift;
         private ResearchLab research;
         private DailyRewards daily;
+        private Tutorial tutorial = new Tutorial();
         private float secondsUntilAutoSave;
 
         /// <summary>This colony's Research Lab. Null when no Research Settings asset is set.</summary>
@@ -53,6 +55,9 @@ namespace Driftward.Economy
 
         /// <summary>The daily gift and missions. Null when no Daily Settings asset is set. Lasts across drifts.</summary>
         public DailyRewards Daily => daily;
+
+        /// <summary>The first-time tutorial. Lasts across drifts; done for good once finished or skipped.</summary>
+        public Tutorial Tutorial => tutorial;
 
         /// <summary>Raised when a research item finishes, with that item.</summary>
         public event Action<ResearchItem> ResearchFinished;
@@ -89,6 +94,7 @@ namespace Driftward.Economy
             drift?.ReadFrom(save);
             daily = dailySettings != null ? new DailyRewards(dailySettings) : null;
             daily?.ReadFrom(save);
+            tutorial.ReadFrom(save);
             ObserveClock();
             model = NewColony();
             research?.ReadFrom(save);
@@ -200,6 +206,7 @@ namespace Driftward.Economy
             if (bought)
             {
                 daily?.Record(MissionKind.BuyBuildings);
+                tutorial.RecordBuy();
                 SaveNow();
             }
 
@@ -357,6 +364,7 @@ namespace Driftward.Economy
                 drift?.WriteTo(data);
                 research?.WriteTo(data);
                 daily?.WriteTo(data);
+                tutorial.WriteTo(data);
                 SaveSystem.Save(data, SaveSystem.DefaultPath);
             }
             catch (Exception e)
@@ -385,6 +393,7 @@ namespace Driftward.Economy
 
             drift = driftSettings != null ? new DriftProgress(driftSettings) : null;
             daily = dailySettings != null ? new DailyRewards(dailySettings) : null;
+            tutorial = new Tutorial();
             ObserveClock();
             model = NewColony();
             RefreshResearchModifiers();

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
 namespace Driftward.Save
@@ -22,8 +22,10 @@ namespace Driftward.Save
         ///    building, and research done by past colonies. Older saves have none.
         /// 7: the daily login gift, its streak, today's missions and the clock
         ///    guard. Older saves start with no gift claimed and no missions.
+        /// 8: the tutorial step and whether it's done. Older saves count it as done,
+        ///    because those players already know the game.
         /// </summary>
-        public const int CurrentVersion = 7;
+        public const int CurrentVersion = 8;
 
         public int version;
         public double credits;
@@ -96,6 +98,12 @@ namespace Driftward.Save
 
         /// <summary>Today's missions (version 7 and later).</summary>
         public List<MissionSave> missions = new List<MissionSave>();
+
+        /// <summary>The tutorial step the player is on (version 8 and later).</summary>
+        public int tutorialStep;
+
+        /// <summary>True once the tutorial is finished or skipped (version 8 and later).</summary>
+        public bool tutorialDone;
 
         /// <summary>When the game was saved, in UTC, as DateTime ticks.</summary>
         public long savedAtUtcTicks;
