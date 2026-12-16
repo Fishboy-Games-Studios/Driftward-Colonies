@@ -9,7 +9,7 @@ Turns a request into one or more LaminarFlow tickets. **Nothing is created until
 
 ## 0. Check the tools
 
-This needs the `laminarflow` MCP tools: `list_teams`, `list_projects`, `list_statuses`, `list_labels`, `list_epics`, `list_members`, `list_tickets` and `create_ticket`. If they aren't available, stop and follow the tools-setup skill (`/tools-setup laminarflow`).
+This needs the `laminarflow` MCP tools: `list_teams`, `list_projects`, `list_statuses`, `list_labels`, `list_epics`, `list_members` and `create_ticket`. If they aren't available, stop and follow the tools-setup skill (`/tools-setup laminarflow`).
 
 ## 1. Look things up
 
@@ -26,17 +26,13 @@ Look up IDs every time; never hard-code them.
 
 If something listed here is missing (the team, the project, Backlog, a label), say so and ask. Don't create statuses or labels, and don't file tickets anywhere else to work around it.
 
-## 2. Check for duplicates
-
-Search the project for tickets on the same thing: `list_tickets` with `project_id` and a key word or two as `text`. If one looks like the same work, show its ID and title and ask whether to go ahead, update that one instead, or stop.
-
-## 3. One ticket or several
+## 2. One ticket or several
 
 If the request clearly fits one PR, draft one ticket.
 
 If it would take more than one PR (several systems, or separate code, art and UI work), **ask** whether they want one ticket or several. If several, show only the proposed titles as a numbered list, each with its type, and let them add, drop, merge or rename before drafting the details.
 
-## 4. Draft
+## 3. Draft
 
 Show every ticket in chat like this, and nothing else yet:
 
@@ -79,7 +75,7 @@ Don't invent requirements, numbers or designs the developer didn't give. List th
 
 Then ask whether to create it as shown, change something, or drop it.
 
-## 5. Create
+## 4. Create
 
 Only after the developer approves. For each ticket, in the order shown:
 
@@ -90,7 +86,7 @@ create_ticket  project_id, title, description, status_id, label_ids: [type label
 
 The idempotency key makes a retry safe. If a call fails, retry it with the same key, never a new one.
 
-## 6. Report
+## 5. Report
 
 For each ticket created, give its identifier (`DRIFT-12`) and title, plus the branch name it implies from AGENTS.md: `<dev>/<type>/DRIFT-12-<short-description>`. The dev prefix is the developer who'll do the work, or leave `<dev>` if it's unassigned.
 
