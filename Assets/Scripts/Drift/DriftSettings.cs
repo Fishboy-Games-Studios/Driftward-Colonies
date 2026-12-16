@@ -24,6 +24,12 @@ namespace Driftward.Drift
 
         /// <summary>Starting credits for each colony level a past colony reached.</summary>
         public double startingCreditsPerLevel = 25;
+
+        /// <summary>Credits bonus for each research item a past colony finished.</summary>
+        public double creditsPerResearch = 0.01;
+
+        /// <summary>Research speed for each research item a past colony finished.</summary>
+        public double researchSpeedPerResearch = 0.02;
     }
 
     /// <summary>

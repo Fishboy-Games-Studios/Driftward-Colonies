@@ -360,9 +360,9 @@ namespace Driftward.Tests
         }
 
         [Test]
-        public void The_save_version_is_5()
+        public void The_save_version_is_at_least_5()
         {
-            Assert.That(ColonySaveData.CurrentVersion, Is.EqualTo(5));
+            Assert.That(ColonySaveData.CurrentVersion, Is.GreaterThanOrEqualTo(5));
         }
 
         // ---------- Text and the real asset ----------

@@ -67,7 +67,8 @@ namespace Driftward.Economy
             this.settings = settings ?? throw new ArgumentNullException(nameof(settings));
             this.buildings = buildings ?? Array.Empty<BuildingDefinition>();
             this.rules = rules ?? BuildingRules.Default;
-            Modifiers = modifiers ?? ColonyModifiers.None;
+            BaseModifiers = modifiers ?? ColonyModifiers.None;
+            Modifiers = BaseModifiers;
             owned = new int[this.buildings.Count];
             efficiency = new double[this.buildings.Count];
             Credits = settings.startingCredits + Math.Max(0, Modifiers.StartingCredits);
@@ -76,7 +77,36 @@ namespace Driftward.Economy
         }
 
         /// <summary>Lasting changes from past colonies and the council. Fixed for the colony's life.</summary>
-        public ColonyModifiers Modifiers { get; }
+        public ColonyModifiers BaseModifiers { get; }
+
+        /// <summary>
+        /// Everything that changes this colony right now: BaseModifiers plus
+        /// changes earned during its life, such as finished research.
+        /// </summary>
+        public ColonyModifiers Modifiers { get; private set; }
+
+        /// <summary>
+        /// Sets the changes earned during this colony's life (for example
+        /// research) on top of BaseModifiers. Replaces the previous set.
+        /// Starting credits only count when the colony is made, so they are ignored here.
+        /// </summary>
+        public void SetExtraModifiers(ColonyModifiers extra)
+        {
+            Modifiers = new ColonyModifiers().Add(BaseModifiers).Add(extra);
+            Recalculate();
+        }
+
+        /// <summary>Spends credits on something outside the model, such as research. Returns false if there aren't enough.</summary>
+        public bool TrySpendCredits(double amount)
+        {
+            if (amount < 0 || Credits < amount)
+            {
+                return false;
+            }
+
+            Credits -= amount;
+            return true;
+        }
 
         /// <summary>Seconds this colony has existed, played or away. Shown on The Road So Far.</summary>
         public double SecondsPlayed { get; private set; }

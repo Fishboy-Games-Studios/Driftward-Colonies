@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using Driftward.Drift;
 using Driftward.Minigames;
+using Driftward.Research;
 using Driftward.Save;
 using UnityEngine;
 
@@ -28,6 +29,9 @@ namespace Driftward.Economy
         [Tooltip("When drifting unlocks, the set order of planets, the past-colony bonus and the council.")]
         [SerializeField] private DriftSettings driftSettings;
 
+        [Tooltip("The Research Lab's items, study times and special buildings.")]
+        [SerializeField] private ResearchSettings researchSettings;
+
         [Tooltip("Save to the device and load on start. Turn off to always start fresh.")]
         [SerializeField] private bool useSaveFile = true;
 
@@ -36,7 +40,14 @@ namespace Driftward.Economy
 
         private ColonyEconomyModel model;
         private DriftProgress drift;
+        private ResearchLab research;
         private float secondsUntilAutoSave;
+
+        /// <summary>This colony's Research Lab. Null when no Research Settings asset is set.</summary>
+        public ResearchLab Research => research;
+
+        /// <summary>Raised when a research item finishes, with that item.</summary>
+        public event Action<ResearchItem> ResearchFinished;
 
         /// <summary>Planets, past colonies and the council. Null when no Drift Settings asset is set.</summary>
         public DriftProgress Drift => drift;
@@ -69,6 +80,8 @@ namespace Driftward.Economy
             ColonySaveData save = useSaveFile ? SaveSystem.Load(SaveSystem.DefaultPath) : null;
             drift?.ReadFrom(save);
             model = NewColony();
+            research?.ReadFrom(save);
+            RefreshResearchModifiers();
 
             if (save != null)
             {
@@ -76,6 +89,12 @@ namespace Driftward.Economy
                 TimeSpan away = DateTime.UtcNow - save.SavedAtUtc;
                 LastOfflineDuration = away > TimeSpan.Zero ? away : TimeSpan.Zero;
                 LastOfflineEarnings = model.ApplyOfflineEarnings(away);
+                // Colonists keep studying while away, up to the same limit as earnings.
+                double studySeconds = Math.Min(Math.Max(0, away.TotalSeconds), model.MaxOfflineHours * 3600.0);
+                if (research?.Advance(studySeconds, model.Modifiers.ResearchSpeedMultiplier) != null)
+                {
+                    RefreshResearchModifiers();
+                }
                 if (LastOfflineEarnings > 0)
                 {
                     Debug.Log($"Welcome back! Your colony earned {LastOfflineEarnings:0} credits while you were away.");
@@ -85,6 +104,7 @@ namespace Driftward.Economy
 
         private ColonyEconomyModel NewColony()
         {
+            research = researchSettings != null ? new ResearchLab(researchSettings) : null;
             ColonyModifiers modifiers = drift?.Modifiers();
             return catalog != null
                 ? new ColonyEconomyModel(settings, catalog.Buildings, catalog.Rules, modifiers)
@@ -99,13 +119,15 @@ namespace Driftward.Economy
         /// </summary>
         public bool TryDrift(IEnumerable<Leader> chosen)
         {
-            if (drift == null || !drift.Drift(model, chosen))
+            if (drift == null || !drift.Drift(model, chosen, research?.DoneCount ?? 0))
             {
                 return false;
             }
 
+            // Research and the community building start over with the new colony.
             int crystals = model.Crystals;
             model = NewColony();
+            RefreshResearchModifiers();
             model.AddCrystals(crystals);
             SaveNow();
             Drifted?.Invoke();
@@ -118,6 +140,13 @@ namespace Driftward.Economy
         private void Update()
         {
             model.Tick(Time.deltaTime);
+            ResearchItem finished = research?.Advance(Time.deltaTime, model.Modifiers.ResearchSpeedMultiplier);
+            if (finished != null)
+            {
+                RefreshResearchModifiers();
+                SaveNow();
+                ResearchFinished?.Invoke(finished);
+            }
 
             secondsUntilAutoSave -= Time.unscaledDeltaTime;
             if (secondsUntilAutoSave <= 0)
@@ -169,6 +198,56 @@ namespace Driftward.Economy
             return started;
         }
 
+        /// <summary>Pays for and starts studying a research item. Returns true if it started.</summary>
+        public bool TryStartResearch(ResearchItem item)
+        {
+            bool started = research != null && research.TryStart(item, model);
+            if (started)
+            {
+                SaveNow();
+            }
+
+            return started;
+        }
+
+        /// <summary>Builds the chosen community building in this colony. Returns true if built.</summary>
+        public bool TryChooseCommunityBuilding(string id)
+        {
+            bool built = research != null && research.TryChooseCommunityBuilding(id);
+            if (built)
+            {
+                RefreshResearchModifiers();
+                SaveNow();
+            }
+
+            return built;
+        }
+
+        /// <summary>
+        /// Applies finished research and special buildings to the colony.
+        /// Council research (Town Meetings) makes every leader's bonus bigger.
+        /// </summary>
+        private void RefreshResearchModifiers()
+        {
+            model.SetExtraModifiers(ResearchModifiers(research, drift));
+        }
+
+        /// <summary>What research adds to a colony, council perks included. Static so the balance sim can use it.</summary>
+        public static ColonyModifiers ResearchModifiers(ResearchLab lab, DriftProgress drift)
+        {
+            ColonyModifiers extra = lab?.Modifiers() ?? new ColonyModifiers();
+            double councilPerk = extra.CouncilBonus;
+            if (drift != null && councilPerk != 0)
+            {
+                foreach (Leader leader in drift.Council)
+                {
+                    extra.Add(leader.Bonus, councilPerk);
+                }
+            }
+
+            return extra;
+        }
+
         /// <summary>Adds Crystals (from a minigame) and saves.</summary>
         public void AddCrystals(int crystals, string reason)
         {
@@ -213,6 +292,7 @@ namespace Driftward.Economy
             {
                 ColonySaveData data = model.ToSaveData(DateTime.UtcNow);
                 drift?.WriteTo(data);
+                research?.WriteTo(data);
                 SaveSystem.Save(data, SaveSystem.DefaultPath);
             }
             catch (Exception e)

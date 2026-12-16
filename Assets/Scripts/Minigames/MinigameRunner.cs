@@ -68,7 +68,16 @@ namespace Driftward.Minigames
 
         private void Update()
         {
-            schedule.Tick(Time.unscaledDeltaTime);
+            // Research such as Sky Watching makes the wait between bubbles
+            // shorter; the offer and the round keep their own length.
+            float dt = Time.unscaledDeltaTime;
+            bool waiting = !schedule.IsOffering && !schedule.IsPlaying;
+            if (waiting && economy != null && economy.Model != null)
+            {
+                dt /= (float)economy.Model.Modifiers.MinigameWaitMultiplier;
+            }
+
+            schedule.Tick(dt);
             UpdateBubble();
 
             if (game == null)

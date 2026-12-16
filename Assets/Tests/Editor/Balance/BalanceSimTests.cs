@@ -6,6 +6,7 @@ using Driftward.Drift;
 using Driftward.Economy;
 using Driftward.Save;
 using Driftward.Minigames;
+using Driftward.Research;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -65,36 +66,64 @@ namespace Driftward.Tests.Balance
         }
 
         /// <summary>
-        /// Plays five colonies in a row with the Guided bot. Each drifts when it
-        /// reaches the top level, or after DriftAfterHours if it is at least at
-        /// the drift level by then, and takes the rarest leaders on offer.
-        /// Shows how much faster each new colony grows.
+        /// Plays five colonies in a row with the Guided bot, first without and
+        /// then with the Research Lab. Each colony drifts when it reaches the
+        /// top level, or after DriftAfterHours if it is at least at the drift
+        /// level by then, and takes the rarest leaders on offer. Shows how much
+        /// faster each new colony grows, and what research adds.
         /// </summary>
         [Test]
         public void Report_drifting_through_five_colonies()
         {
+            var report = new StringBuilder();
+            DriftChain(false, report);
+            DriftChain(true, report);
+            Debug.Log(report.ToString());
+        }
+
+        private static void DriftChain(bool withResearch, StringBuilder report)
+        {
             const int DriftAfterHours = 3;
             var catalog = AssetDatabase.LoadAssetAtPath<BuildingCatalog>(CatalogPath);
             var driftSettings = AssetDatabase.LoadAssetAtPath<DriftSettings>("Assets/Data/DriftSettings.asset");
+            var researchSettings = AssetDatabase.LoadAssetAtPath<ResearchSettings>("Assets/Data/ResearchSettings.asset");
             Assert.That(catalog, Is.Not.Null);
             Assert.That(driftSettings, Is.Not.Null);
+            Assert.That(researchSettings, Is.Not.Null);
 
             int top = catalog.Rules.Levels.Length - 1;
             var drift = new DriftProgress(driftSettings, 12345);
-            var report = new StringBuilder("Drifting: Guided bot, five colonies in a row\n");
+            report.AppendLine(withResearch
+                ? "Drifting with research: Guided bot, five colonies in a row. It studies the cheapest next item when it has twice its cost, and picks the Market Hall"
+                : "Drifting: Guided bot, five colonies in a row, no research");
             for (int colony = 1; colony <= 5; colony++)
             {
                 var sim = new BalanceSimulator(catalog.Buildings, catalog.Rules, new EconomySettings()) { Modifiers = drift.Modifiers() };
+                var lab = new ResearchLab(researchSettings);
+                var researchDoneAt = new List<(int seconds, string name)>();
+                if (withResearch)
+                {
+                    sim.EverySecond = (model, t) => PlayResearch(lab, drift, model, t, researchDoneAt);
+                }
+
                 BalanceSimulator.Result r = sim.Run(BalanceSimulator.Strategy.Guided, DriftAfterHours * 3600);
-                int driftAt = r.LevelReachedAt.TryGetValue(top, out int t) ? t : r.Seconds;
+                int driftAt = r.LevelReachedAt.TryGetValue(top, out int t0) ? t0 : r.Seconds;
                 int level = r.LevelReachedAt.Where(kv => kv.Value <= driftAt).Select(kv => kv.Key).DefaultIfEmpty(0).Max();
                 int projects = r.ProjectDoneAt.Count(kv => kv.Value <= driftAt);
+                int research = researchDoneAt.Count(x => x.seconds <= driftAt);
                 string Reached(int lvl) => r.LevelReachedAt.TryGetValue(lvl, out int s) ? BalanceSimulator.Duration(s) : "never";
-                report.AppendLine($"Colony {colony} on {drift.PlanetName}: credits x{drift.Modifiers().CreditsMultiplier:0.00}, " +
-                                  $"terraforming x{drift.Modifiers().ProjectSpeedMultiplier:0.00}, council {drift.Council.Count}/{drift.Seats} " +
-                                  $"[{string.Join(", ", drift.Council.Select(l => l.Name))}]");
+                ColonyModifiers m = drift.Modifiers();
+                report.AppendLine($"Colony {colony} on {drift.PlanetName}: credits x{m.CreditsMultiplier:0.00}, terraforming x{m.ProjectSpeedMultiplier:0.00}, " +
+                                  $"research x{m.ResearchSpeedMultiplier:0.00}, council {drift.Council.Count}/{drift.Seats} [{string.Join(", ", drift.Council.Select(l => l.Name))}]");
                 string levels = string.Join(", ", Enumerable.Range(1, top).Select(i => $"{catalog.Rules.Levels[i].displayName} {Reached(i)}"));
-                report.AppendLine($"   {levels}; drifts at {BalanceSimulator.Duration(driftAt)} with level {level} and {projects} projects");
+                report.AppendLine($"   {levels}; drifts at {BalanceSimulator.Duration(driftAt)} with level {level}, {projects} projects" +
+                                  (withResearch ? $", {research} research" : ""));
+                if (withResearch)
+                {
+                    report.AppendLine("   Research done: " + (researchDoneAt.Count == 0 ? "none"
+                        : string.Join(", ", researchDoneAt.Select(x => $"{x.name} {BalanceSimulator.Duration(x.seconds)}"))));
+                }
+
                 double points = driftSettings.Council.ProgressPoints(level, driftAt);
                 report.AppendLine($"   Next draw: {100 * driftSettings.Council.RarityOdds(points)[(int)Rarity.Legendary]:0.0}% Legendary per leader, " +
                                   $"{100 * driftSettings.Council.ChanceOfLegendaryInDraw(points):0}% chance of at least one in the draw");
@@ -108,10 +137,41 @@ namespace Driftward.Tests.Balance
                 }
 
                 List<Leader> chosen = drift.DrawFor(past).OrderByDescending(l => l.Rarity).ToList();
-                Assert.That(drift.Drift(past, chosen), Is.True);
+                Assert.That(drift.Drift(past, chosen, research), Is.True);
             }
 
-            Debug.Log(report.ToString());
+            report.AppendLine();
+        }
+
+        // The research bot: studies the cheapest next item once it has twice its cost, and builds the Market Hall.
+        private static void PlayResearch(ResearchLab lab, DriftProgress drift, ColonyEconomyModel model, int t, List<(int, string)> doneAt)
+        {
+            ResearchItem finished = lab.Advance(1, model.Modifiers.ResearchSpeedMultiplier);
+            bool changed = finished != null;
+            if (finished != null)
+            {
+                doneAt.Add((t, finished.displayName));
+            }
+
+            if (lab.CommunityOffer().Count > 0)
+            {
+                changed |= lab.TryChooseCommunityBuilding("market_hall");
+            }
+
+            if (lab.Current == null && lab.IsOpen(model))
+            {
+                ResearchItem next = new[] { ResearchBranch.Nature, ResearchBranch.Community, ResearchBranch.Discovery }
+                    .Select(lab.NextIn).Where(i => i != null).OrderBy(i => i.cost).FirstOrDefault();
+                if (next != null && model.Credits >= 2 * next.cost)
+                {
+                    lab.TryStart(next, model);
+                }
+            }
+
+            if (changed)
+            {
+                model.SetExtraModifiers(ColonyEconomy.ResearchModifiers(lab, drift));
+            }
         }
     }
 }

@@ -190,7 +190,8 @@ namespace Driftward.UI
             {
                 string level = model != null ? model.GetLevel(p.LevelReached).displayName : $"level {p.LevelReached}";
                 s.AppendLine($"<b>Colony {n++}: {p.PlanetName}</b>");
-                s.AppendLine($"   {level}, {p.ProjectsDone} terraforming done, {ColonyHUD.FormatDuration(System.TimeSpan.FromSeconds(p.SecondsPlayed))}");
+                string research = p.ResearchDone > 0 ? $", {p.ResearchDone} research" : "";
+                s.AppendLine($"   {level}, {p.ProjectsDone} terraforming done{research}, {ColonyHUD.FormatDuration(System.TimeSpan.FromSeconds(p.SecondsPlayed))}");
             }
 
             if (model != null)

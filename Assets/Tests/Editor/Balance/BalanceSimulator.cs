@@ -45,6 +45,12 @@ namespace Driftward.Tests.Balance
         /// <summary>Lasting changes from past colonies and the council, to simulate a colony after a drift. Null for none.</summary>
         public ColonyModifiers Modifiers { get; set; }
 
+        /// <summary>
+        /// Called after every simulated second with the colony and the time,
+        /// so a test can play a system the bots don't know about (such as research).
+        /// </summary>
+        public Action<ColonyEconomyModel, int> EverySecond { get; set; }
+
         /// <summary>How often a crystal bot plays a minigame: the middle of the 8 to 12 minute wait.</summary>
         public int MinigameEverySeconds { get; set; } = 600;
 
@@ -130,6 +136,7 @@ namespace Driftward.Tests.Balance
                 }
 
                 model.Tick(1);
+                EverySecond?.Invoke(model, t);
 
                 if (PlaysMinigames(strategy))
                 {

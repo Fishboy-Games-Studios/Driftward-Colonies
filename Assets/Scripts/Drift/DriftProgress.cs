@@ -9,8 +9,9 @@ namespace Driftward.Drift
     /// <summary>A colony left behind by drifting, for The Road So Far and the past-colony bonus.</summary>
     public sealed class PastColony
     {
-        public PastColony(int planetIndex, string planetName, int levelReached, int projectsDone, double secondsPlayed)
+        public PastColony(int planetIndex, string planetName, int levelReached, int projectsDone, double secondsPlayed, int researchDone = 0)
         {
+            ResearchDone = Math.Max(0, researchDone);
             PlanetIndex = Math.Max(0, planetIndex);
             PlanetName = planetName ?? "";
             LevelReached = Math.Max(0, levelReached);
@@ -24,11 +25,16 @@ namespace Driftward.Drift
         public int ProjectsDone { get; }
         public double SecondsPlayed { get; }
 
+        /// <summary>Research items it finished in its Research Lab.</summary>
+        public int ResearchDone { get; }
+
         /// <summary>The lasting bonus this colony gives every colony after it. Scales with how far it got.</summary>
         public ColonyModifiers Bonus(LegacySettings legacy)
         {
             var m = new ColonyModifiers();
-            m.Add(new ColonyEffect(EffectKind.Credits, legacy.creditsPerLevel * LevelReached + legacy.creditsPerProject * ProjectsDone));
+            m.Add(new ColonyEffect(EffectKind.Credits,
+                legacy.creditsPerLevel * LevelReached + legacy.creditsPerProject * ProjectsDone + legacy.creditsPerResearch * ResearchDone));
+            m.Add(new ColonyEffect(EffectKind.ResearchSpeed, legacy.researchSpeedPerResearch * ResearchDone));
             m.Add(new ColonyEffect(EffectKind.ProjectSpeed, legacy.projectSpeedPerLevel * LevelReached));
             m.Add(new ColonyEffect(EffectKind.StartingCredits, legacy.startingCreditsPerLevel * LevelReached));
             return m;
@@ -131,14 +137,15 @@ namespace Driftward.Drift
         /// false and changes nothing if the colony can't drift yet.
         /// The caller then makes a fresh ColonyEconomyModel with Modifiers().
         /// </summary>
-        public bool Drift(ColonyEconomyModel model, IEnumerable<Leader> chosen)
+        /// <param name="researchDone">Research items the colony finished, for its past-colony bonus.</param>
+        public bool Drift(ColonyEconomyModel model, IEnumerable<Leader> chosen, int researchDone = 0)
         {
             if (!CanDrift(model))
             {
                 return false;
             }
 
-            past.Add(new PastColony(PlanetIndex, PlanetName, model.Level, model.ProjectsDone, model.SecondsPlayed));
+            past.Add(new PastColony(PlanetIndex, PlanetName, model.Level, model.ProjectsDone, model.SecondsPlayed, researchDone));
             PlanetIndex++;
             council.Clear();
             if (chosen != null)
@@ -166,6 +173,7 @@ namespace Driftward.Drift
                 levelReached = p.LevelReached,
                 projectsDone = p.ProjectsDone,
                 secondsPlayed = p.SecondsPlayed,
+                researchDone = p.ResearchDone,
             }).ToList();
             data.council = council.Select(l => new LeaderSave { id = l.Id, rarity = (int)l.Rarity }).ToList();
         }
@@ -195,7 +203,7 @@ namespace Driftward.Drift
             {
                 foreach (PastColonySave p in data.pastColonies.Where(p => p != null))
                 {
-                    past.Add(new PastColony(p.planetIndex, p.planetName, p.levelReached, p.projectsDone, p.secondsPlayed));
+                    past.Add(new PastColony(p.planetIndex, p.planetName, p.levelReached, p.projectsDone, p.secondsPlayed, p.researchDone));
                 }
             }
 

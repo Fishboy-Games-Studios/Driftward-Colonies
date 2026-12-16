@@ -18,8 +18,10 @@ namespace Driftward.Save
         /// 5: drifting: the planet number, time on this planet, past colonies,
         ///    the council and the draw seed. Older saves are colony 1 on the
         ///    first planet with no council; their time so far is unknown, so it starts at 0.
+        /// 6: the Research Lab: items studied, the one in progress, the community
+        ///    building, and research done by past colonies. Older saves have none.
         /// </summary>
-        public const int CurrentVersion = 5;
+        public const int CurrentVersion = 6;
 
         public int version;
         public double credits;
@@ -63,6 +65,18 @@ namespace Driftward.Save
         /// <summary>Seeds the council draw so reopening it shows the same leaders. 0 until set (version 5 and later).</summary>
         public int driftSeed;
 
+        /// <summary>Ids of research items this colony has studied (version 6 and later).</summary>
+        public List<string> researchDone = new List<string>();
+
+        /// <summary>The research item being studied, "" if none (version 6 and later).</summary>
+        public string researchCurrent = "";
+
+        /// <summary>Seconds of study done on researchCurrent (version 6 and later).</summary>
+        public double researchProgress;
+
+        /// <summary>The community building chosen in this colony, "" if none (version 6 and later).</summary>
+        public string communityBuilding = "";
+
         /// <summary>When the game was saved, in UTC, as DateTime ticks.</summary>
         public long savedAtUtcTicks;
 
@@ -85,6 +99,9 @@ namespace Driftward.Save
         public int levelReached;
         public int projectsDone;
         public double secondsPlayed;
+
+        /// <summary>Research items it finished (version 6 and later; 0 before).</summary>
+        public int researchDone;
     }
 
     /// <summary>A council leader: which one and how rare.</summary>

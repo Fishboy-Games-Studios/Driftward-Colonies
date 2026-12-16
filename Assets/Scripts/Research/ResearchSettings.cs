@@ -1,0 +1,170 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Driftward.Economy;
+using UnityEngine;
+
+namespace Driftward.Research
+{
+    /// <summary>The three branches of the Research Lab.</summary>
+    public enum ResearchBranch
+    {
+        Nature = 0,
+        Community = 1,
+        Discovery = 2,
+    }
+
+    /// <summary>One thing colonists can study: how long it takes, what it costs and what it changes.</summary>
+    [Serializable]
+    public class ResearchItem
+    {
+        public string id;
+        public string displayName;
+        [TextArea] public string description;
+        public ResearchBranch branch;
+
+        [Tooltip("Minutes of study at normal speed.")]
+        [Min(0.1f)] public float studyMinutes = 5;
+
+        [Tooltip("Credits paid to start studying it.")]
+        [Min(0)] public double cost;
+
+        public List<ColonyEffect> effects = new List<ColonyEffect>();
+
+        [Tooltip("Optional feature this unlocks, for other systems to check (for example galaxy_map).")]
+        public string unlock = "";
+
+        public ResearchItem() { }
+
+        public ResearchItem(string id, string displayName, ResearchBranch branch, float studyMinutes, double cost, string description,
+            ColonyEffect[] effects, string unlock = "")
+        {
+            this.id = id;
+            this.displayName = displayName;
+            this.branch = branch;
+            this.studyMinutes = studyMinutes;
+            this.cost = cost;
+            this.description = description;
+            this.effects = new List<ColonyEffect>(effects ?? Array.Empty<ColonyEffect>());
+            this.unlock = unlock ?? "";
+        }
+
+        public double StudySeconds => Math.Max(1, studyMinutes * 60.0);
+    }
+
+    /// <summary>A building that finishing a branch unlocks, such as the Seed Vault, with its lasting bonus.</summary>
+    [Serializable]
+    public class SpecialBuilding
+    {
+        public string id;
+        public string displayName;
+        [TextArea] public string description;
+        public List<ColonyEffect> effects = new List<ColonyEffect>();
+
+        public SpecialBuilding() { }
+
+        public SpecialBuilding(string id, string displayName, string description, params ColonyEffect[] effects)
+        {
+            this.id = id;
+            this.displayName = displayName;
+            this.description = description;
+            this.effects = new List<ColonyEffect>(effects ?? Array.Empty<ColonyEffect>());
+        }
+    }
+
+    /// <summary>
+    /// Everything about the Research Lab that designers tune: when it opens,
+    /// the items in each branch (studied in list order), and the buildings
+    /// finishing a branch unlocks. Make one with Assets > Create > Driftward > Research Settings.
+    /// </summary>
+    [CreateAssetMenu(menuName = "Driftward/Research Settings", fileName = "ResearchSettings")]
+    public class ResearchSettings : ScriptableObject
+    {
+        [Tooltip("The colony level the Research Lab opens at, counting from 0 (Landing Pod). 1 is Outpost.")]
+        [SerializeField, Min(0)] private int requiredLevel = 1;
+
+        [Tooltip("Every research item. Within a branch they are studied in this order.")]
+        [SerializeField] private List<ResearchItem> items = new List<ResearchItem>();
+
+        [Tooltip("Unlocked by finishing Nature.")]
+        [SerializeField] private SpecialBuilding natureBuilding = new SpecialBuilding();
+
+        [Tooltip("Unlocked by finishing Discovery.")]
+        [SerializeField] private SpecialBuilding discoveryBuilding = new SpecialBuilding();
+
+        [Tooltip("Finishing Community lets the player build one of these in this colony.")]
+        [SerializeField] private List<SpecialBuilding> communityChoices = new List<SpecialBuilding>();
+
+        public int RequiredLevel => requiredLevel;
+        public IReadOnlyList<ResearchItem> Items => items;
+        public SpecialBuilding NatureBuilding => natureBuilding;
+        public SpecialBuilding DiscoveryBuilding => discoveryBuilding;
+        public IReadOnlyList<SpecialBuilding> CommunityChoices => communityChoices;
+
+        public IEnumerable<ResearchItem> InBranch(ResearchBranch branch) => items.Where(i => i != null && i.branch == branch);
+
+        public ResearchItem Find(string id) => items.FirstOrDefault(i => i != null && i.id == id);
+
+        /// <summary>Settings for code and tests, without an asset.</summary>
+        public static ResearchSettings Create(int requiredLevel, IEnumerable<ResearchItem> items, SpecialBuilding nature,
+            SpecialBuilding discovery, IEnumerable<SpecialBuilding> community)
+        {
+            var s = CreateInstance<ResearchSettings>();
+            s.requiredLevel = requiredLevel;
+            s.items = new List<ResearchItem>(items ?? Array.Empty<ResearchItem>());
+            s.natureBuilding = nature ?? new SpecialBuilding();
+            s.discoveryBuilding = discovery ?? new SpecialBuilding();
+            s.communityChoices = new List<SpecialBuilding>(community ?? Array.Empty<SpecialBuilding>());
+            return s;
+        }
+
+        /// <summary>The seed research list, used by the default asset and the tests. Numbers are a proposal.</summary>
+        public static ResearchSettings CreateDefault() =>
+            Create(1, DefaultItems(), DefaultNatureBuilding(), DefaultDiscoveryBuilding(), DefaultCommunityChoices());
+
+        public static List<ResearchItem> DefaultItems()
+        {
+            const ResearchBranch N = ResearchBranch.Nature, C = ResearchBranch.Community, D = ResearchBranch.Discovery;
+            ColonyEffect E(EffectKind k, double a, ResourceType r = ResourceType.Sunlight) => new ColonyEffect(k, a, r);
+            return new List<ResearchItem>
+            {
+                new ResearchItem("compost_beds", "Compost Beds", N, 1.5f, 100, "Kitchen scraps feed the fields.", new[] { E(EffectKind.ResourceOutput, 0.15, ResourceType.Harvest) }),
+                new ResearchItem("rain_gardens", "Rain Gardens", N, 3, 300, "Every drop of rain finds a home.", new[] { E(EffectKind.ResourceOutput, 0.15, ResourceType.Water) }),
+                new ResearchItem("fast_roots", "Fast Roots", N, 5, 1000, "Hardy roots that hold new soil.", new[] { E(EffectKind.ProjectSpeed, 0.15) }),
+                new ResearchItem("wildlife_meadows", "Wildlife Meadows", N, 7, 3000, "Birds and bees move in.", new[] { E(EffectKind.Happiness, 0.05) }),
+                new ResearchItem("living_soil", "Living Soil", N, 10, 9000, "The ground itself starts to help.",
+                    new[] { E(EffectKind.ResourceOutput, 0.2, ResourceType.Harvest), E(EffectKind.ProjectSpeed, 0.1) }),
+
+                new ResearchItem("shared_kitchens", "Shared Kitchens", C, 1.5f, 100, "Dinner together every night.", new[] { E(EffectKind.Happiness, 0.04) }),
+                new ResearchItem("bigger_homes", "Bigger Homes", C, 3, 300, "Room for one more.",
+                    new[] { E(EffectKind.ResourceOutput, 0.08, ResourceType.Colonists), E(EffectKind.Happiness, 0.02) }),
+                new ResearchItem("town_meetings", "Town Meetings", C, 5, 1000, "The council hears everyone.", new[] { E(EffectKind.CouncilBonus, 0.15) }),
+                new ResearchItem("roomy_lofts", "Roomy Lofts", C, 7, 3000, "Lofts above every workshop.",
+                    new[] { E(EffectKind.ResourceOutput, 0.1, ResourceType.Colonists), E(EffectKind.Happiness, 0.03) }),
+                new ResearchItem("council_hall", "Council Hall", C, 10, 9000, "A proper home for the council.",
+                    new[] { E(EffectKind.CouncilBonus, 0.2), E(EffectKind.Happiness, 0.03) }),
+
+                new ResearchItem("sky_watching", "Sky Watching", D, 1.5f, 100, "Someone always spots something.", new[] { E(EffectKind.MinigameFrequency, 0.1) }),
+                new ResearchItem("crystal_lenses", "Crystal Lenses", D, 3, 300, "Cut crystals sparkle brighter.", new[] { E(EffectKind.Crystals, 0.1) }),
+                new ResearchItem("star_charts", "Star Charts", D, 5, 1000, "Maps of the planets ahead.",
+                    new[] { E(EffectKind.OfflineHours, 1) }, "galaxy_map"),
+                new ResearchItem("lucky_finds", "Lucky Finds", D, 7, 3000, "Pockets full of shiny things.", new[] { E(EffectKind.Crystals, 0.15) }),
+                new ResearchItem("deep_survey", "Deep Survey", D, 10, 9000, "Every rock has a story.",
+                    new[] { E(EffectKind.MinigameFrequency, 0.15), E(EffectKind.Credits, 0.05) }),
+            };
+        }
+
+        public static SpecialBuilding DefaultNatureBuilding() => new SpecialBuilding("seed_vault", "Seed Vault",
+            "Seeds from every planet, kept safe.", new ColonyEffect(EffectKind.ProjectSpeed, 0.25), new ColonyEffect(EffectKind.ResourceOutput, 0.1, ResourceType.Harvest));
+
+        public static SpecialBuilding DefaultDiscoveryBuilding() => new SpecialBuilding("observatory", "Observatory",
+            "A big telescope on the hill.", new ColonyEffect(EffectKind.Crystals, 0.15), new ColonyEffect(EffectKind.MinigameFrequency, 0.15));
+
+        public static List<SpecialBuilding> DefaultCommunityChoices() => new List<SpecialBuilding>
+        {
+            new SpecialBuilding("festival_square", "Festival Square", "Music and lanterns every week.", new ColonyEffect(EffectKind.Happiness, 0.08)),
+            new SpecialBuilding("town_library", "Town Library", "Quiet rooms full of books.", new ColonyEffect(EffectKind.ResearchSpeed, 0.3)),
+            new SpecialBuilding("market_hall", "Market Hall", "Stalls, haggling and coin.", new ColonyEffect(EffectKind.Credits, 0.15)),
+        };
+    }
+}
