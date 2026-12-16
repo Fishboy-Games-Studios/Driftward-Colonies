@@ -20,7 +20,15 @@ namespace Driftward.Tests.Balance
             Greedy,
             /// <summary>Buys the cheapest thing it can afford, whenever it can.</summary>
             Cheapest,
+            /// <summary>
+            /// A new player who does what the goal line says: saves up for the
+            /// building it names. With no goal, buys the cheapest thing.
+            /// </summary>
+            Guided,
         }
+
+        /// <summary>Every strategy, in the order the report lists them.</summary>
+        public static readonly Strategy[] AllStrategies = { Strategy.Greedy, Strategy.Guided, Strategy.Cheapest };
 
         private static readonly int[] ReportMinutes = { 1, 5, 15, 30, 60, 120 };
         private static readonly ResourceType[] Resources = (ResourceType[])Enum.GetValues(typeof(ResourceType));
@@ -46,6 +54,10 @@ namespace Driftward.Tests.Balance
             public readonly Dictionary<ResourceType, int> ShortSeconds = new Dictionary<ResourceType, int>();
             public readonly Dictionary<ResourceType, int> ShortSpells = new Dictionary<ResourceType, int>();
             public readonly Dictionary<ResourceType, int> LongestShortSpell = new Dictionary<ResourceType, int>();
+            /// <summary>Lowest satisfaction seen after the first minute, to tell a 99% shortage from a 30% one.</summary>
+            public readonly Dictionary<ResourceType, double> LowestSatisfaction = new Dictionary<ResourceType, double>();
+            /// <summary>Seconds spent below 80% satisfaction: shortages that really hurt.</summary>
+            public readonly Dictionary<ResourceType, int> BadShortSeconds = new Dictionary<ResourceType, int>();
             public readonly Dictionary<int, int> FirstMilestoneAt = new Dictionary<int, int>();
             public readonly Dictionary<string, int> FinalCounts = new Dictionary<string, int>();
             public int Purchases;
@@ -65,6 +77,8 @@ namespace Driftward.Tests.Balance
                 result.ShortSeconds[r] = 0;
                 result.ShortSpells[r] = 0;
                 result.LongestShortSpell[r] = 0;
+                result.LowestSatisfaction[r] = 1;
+                result.BadShortSeconds[r] = 0;
                 shortRun[r] = 0;
             }
 
@@ -108,6 +122,16 @@ namespace Driftward.Tests.Balance
                     bool isShort = model.GetDemand(r) > 0 && model.GetSatisfaction(r) < 0.999;
                     if (isShort)
                     {
+                        if (t > 60)
+                        {
+                            result.LowestSatisfaction[r] = Math.Min(result.LowestSatisfaction[r], model.GetSatisfaction(r));
+                        }
+
+                        if (model.GetSatisfaction(r) < 0.8)
+                        {
+                            result.BadShortSeconds[r]++;
+                        }
+
                         result.ShortSeconds[r]++;
                         if (shortRun[r] == 0)
                         {
@@ -170,7 +194,26 @@ namespace Driftward.Tests.Balance
         /// <summary>The building to buy now, or -1 to wait.</summary>
         private int Choose(ColonyEconomyModel model, Strategy strategy)
         {
-            return strategy == Strategy.Cheapest ? ChooseCheapest(model) : ChooseGreedy(model);
+            switch (strategy)
+            {
+                case Strategy.Cheapest:
+                    return ChooseCheapest(model);
+                case Strategy.Guided:
+                    return ChooseGuided(model);
+                default:
+                    return ChooseGreedy(model);
+            }
+        }
+
+        private static int ChooseGuided(ColonyEconomyModel model)
+        {
+            ColonyGoal goal = ColonyGoals.Next(model);
+            if (goal.BuildingIndex < 0)
+            {
+                return ChooseCheapest(model);
+            }
+
+            return model.CanAfford(goal.BuildingIndex) ? goal.BuildingIndex : -1;
         }
 
         private static int ChooseCheapest(ColonyEconomyModel model)
@@ -273,7 +316,11 @@ namespace Driftward.Tests.Balance
             gain = copy.CreditsPerSecond - startRate;
         }
 
-        /// <summary>The unlocked building that makes the most-short resource, or -1 if nothing is short.</summary>
+        /// <summary>
+        /// The unlocked building that makes the most-short resource for the
+        /// fewest credits per unit (so a Fusion Reactor beats a 100th Solar
+        /// Panel), or -1 if nothing is short.
+        /// </summary>
         private static int SupplierForWorstShortage(ColonyEconomyModel model)
         {
             ResourceType? worst = null;
@@ -287,28 +334,7 @@ namespace Driftward.Tests.Balance
                 }
             }
 
-            if (worst == null)
-            {
-                return -1;
-            }
-
-            int best = -1;
-            for (int i = 0; i < model.BuildingCount; i++)
-            {
-                if (!model.IsPurchasable(i) || !model.IsUnlocked(i))
-                {
-                    continue;
-                }
-
-                BuildingDefinition b = model.GetDefinition(i);
-                if (b.makes != null && b.makes.Any(m => m.resource == worst.Value && m.amount > 0) &&
-                    (best < 0 || model.GetCost(i) < model.GetCost(best)))
-                {
-                    best = i;
-                }
-            }
-
-            return best;
+            return worst == null ? -1 : ColonyGoals.BestMakerOf(model, worst.Value);
         }
 
         /// <summary>The buyable building that gets the next locked one closer to unlocking, or -1.</summary>
@@ -360,11 +386,12 @@ namespace Driftward.Tests.Balance
             }
 
             s.AppendLine();
-            s.AppendLine("  Shortages (share of time short, separate spells, longest spell):");
+            s.AppendLine("  Shortages (share of time short, separate spells, longest spell, lowest level after 1 min, time below 80%):");
             foreach (ResourceType res in Resources)
             {
-                s.AppendLine(string.Format(CultureInfo.InvariantCulture, "    {0,-10} {1,5:0.0}%  {2,4} spells  longest {3}",
-                    res, 100.0 * r.ShortSeconds[res] / r.Seconds, r.ShortSpells[res], Duration(r.LongestShortSpell[res])));
+                s.AppendLine(string.Format(CultureInfo.InvariantCulture, "    {0,-10} {1,5:0.0}%  {2,4} spells  longest {3,-7}  lowest {4,3:0}%  below 80% for {5}",
+                    res, 100.0 * r.ShortSeconds[res] / r.Seconds, r.ShortSpells[res], Duration(r.LongestShortSpell[res]),
+                    100 * r.LowestSatisfaction[res], Duration(r.BadShortSeconds[res])));
             }
 
             s.Append("  First milestone reached:");

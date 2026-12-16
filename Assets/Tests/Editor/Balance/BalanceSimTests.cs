@@ -27,7 +27,7 @@ namespace Driftward.Tests.Balance
 
             var sim = new BalanceSimulator(catalog.Buildings, catalog.Rules, new EconomySettings());
             string report = "";
-            foreach (BalanceSimulator.Strategy strategy in new[] { BalanceSimulator.Strategy.Greedy, BalanceSimulator.Strategy.Cheapest })
+            foreach (BalanceSimulator.Strategy strategy in BalanceSimulator.AllStrategies)
             {
                 report += sim.Describe(sim.Run(strategy)) + "\n";
             }

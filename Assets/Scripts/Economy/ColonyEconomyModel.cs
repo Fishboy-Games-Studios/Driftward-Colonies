@@ -37,6 +37,9 @@ namespace Driftward.Economy
     {
         private static readonly ResourceType[] AllResources = (ResourceType[])Enum.GetValues(typeof(ResourceType));
 
+        /// <summary>Most passes Recalculate makes. A chain without loops settles in a handful.</summary>
+        private const int MaxPasses = 200;
+
         private readonly EconomySettings settings;
         private readonly IReadOnlyList<BuildingDefinition> buildings;
         private readonly BuildingRules rules;
@@ -234,8 +237,10 @@ namespace Driftward.Economy
         /// It starts by assuming everything runs at 100%, then repeats: work
         /// out supply from the current efficiencies, then efficiencies from the
         /// new supply. Each pass settles one more step of the chain (Power,
-        /// then Water, then Food...), so a few passes give the exact answer
-        /// for any chain without loops.
+        /// then Water, then Food...). Efficiencies only ever go down, so this
+        /// also settles when the chain loops back on itself (the Fusion Reactor
+        /// turns Ore into Power, and Ore Drills need Power). It stops once
+        /// nothing changes, or after MaxPasses.
         /// </summary>
         private void Recalculate()
         {
@@ -254,9 +259,9 @@ namespace Driftward.Economy
                 }
             }
 
-            int passes = AllResources.Length + 2;
-            for (int pass = 0; pass < passes; pass++)
+            for (int pass = 0; pass < MaxPasses; pass++)
             {
+                double biggestChange = 0;
                 Array.Clear(supply, 0, supply.Length);
                 for (int i = 0; i < buildings.Count; i++)
                 {
@@ -278,7 +283,13 @@ namespace Driftward.Economy
                         }
                     }
 
+                    biggestChange = Math.Max(biggestChange, Math.Abs(efficiency[i] - lowest));
                     efficiency[i] = lowest;
+                }
+
+                if (biggestChange < 1e-9)
+                {
+                    break;
                 }
             }
 

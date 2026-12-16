@@ -6,8 +6,9 @@ using UnityEngine.UI;
 namespace Driftward.UI
 {
     /// <summary>
-    /// One line in the building list: name and count, a line of flavor text,
-    /// output, progress to the next bonus, and a Buy button with the price.
+    /// One line in the building list: name and count, what it uses and makes,
+    /// how fast it runs, which buildings need it, progress to the next bonus,
+    /// and a Buy button with the price.
     /// A locked building shows as "???" with what unlocks it.
     /// ColonyHUD makes one of these per building by copying a template row.
     /// </summary>
@@ -16,6 +17,8 @@ namespace Driftward.UI
         [SerializeField] private TextMeshProUGUI nameText;
         [SerializeField] private TextMeshProUGUI descriptionText;
         [SerializeField] private TextMeshProUGUI outputText;
+        [Tooltip("Which buildings need what this one makes, for example \"Needed by: Ice Extractor, Hydroponics Farm\".")]
+        [SerializeField] private TextMeshProUGUI neededByText;
         [SerializeField] private TextMeshProUGUI milestoneText;
         [Tooltip("The bar's background, hidden while the building is locked.")]
         [SerializeField] private GameObject milestoneBar;
@@ -95,6 +98,7 @@ namespace Driftward.UI
             }
 
             SetText(outputText, status);
+            SetText(neededByText, NeededByLine(model, index));
 
             int next = model.GetNextMilestone(index);
             SetText(milestoneText, !model.IsPurchasable(index) ? "" :
@@ -154,6 +158,73 @@ namespace Driftward.UI
             return $"Uses {uses}  ->  Makes {makes} /sec each";
         }
 
+        /// <summary>
+        /// Why this building matters: which other buildings use what it makes,
+        /// for example "Needed by: Ice Extractor, Hydroponics Farm +3 more".
+        /// Locked buildings stay secret and are only counted. Buildings that
+        /// earn credits say so.
+        /// </summary>
+        public static string NeededByLine(ColonyEconomyModel model, int index)
+        {
+            BuildingDefinition building = model.GetDefinition(index);
+            var shown = new System.Collections.Generic.List<string>();
+            int hidden = 0;
+            // Credit earners start with "Earns credits.", so they list one name fewer to fit the row.
+            int maxShown = building.creditsPerSecond > 0 ? 2 : 3;
+            for (int i = 0; i < model.BuildingCount; i++)
+            {
+                if (i == index || !Uses(model.GetDefinition(i), building.makes))
+                {
+                    continue;
+                }
+
+                if (model.IsUnlocked(i) && shown.Count < maxShown)
+                {
+                    shown.Add(model.GetDefinition(i).displayName);
+                }
+                else
+                {
+                    hidden++;
+                }
+            }
+
+            string neededBy = "";
+            if (shown.Count > 0)
+            {
+                neededBy = "Needed by: " + string.Join(", ", shown) + (hidden > 0 ? $" +{hidden} more" : "");
+            }
+            else if (hidden > 0)
+            {
+                neededBy = hidden == 1 ? "Needed by a building you haven't unlocked yet" : $"Needed by {hidden} buildings you haven't unlocked yet";
+            }
+
+            if (building.creditsPerSecond <= 0)
+            {
+                return neededBy;
+            }
+
+            return neededBy.Length == 0 ? "Earns credits for the colony" : $"Earns credits. {neededBy}";
+        }
+
+        // True when the building uses any of the given resources.
+        private static bool Uses(BuildingDefinition building, System.Collections.Generic.List<ResourceAmount> resources)
+        {
+            if (resources == null || building.uses == null)
+            {
+                return false;
+            }
+
+            foreach (ResourceAmount made in resources)
+            {
+                if (made.amount > 0 && ColonyGoals.AmountOf(building.uses, made.resource) > 0)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         private static string Amounts(System.Collections.Generic.List<ResourceAmount> list)
         {
             if (list == null || list.Count == 0)
@@ -178,6 +249,7 @@ namespace Driftward.UI
             int needed = model.UnlockAtPreviousCount;
             SetText(descriptionText, $"Own {needed} {previous}{(needed == 1 ? "" : "s")} to unlock");
             SetText(outputText, "");
+            SetText(neededByText, "");
             SetText(milestoneText, "");
             if (milestoneBar != null)
             {

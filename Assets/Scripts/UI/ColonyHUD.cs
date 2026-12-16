@@ -7,7 +7,8 @@ namespace Driftward.UI
 {
     /// <summary>
     /// The on-screen display for the colony: shows credits and production
-    /// per second, and a list with one row per building to buy.
+    /// per second, the resource bar, a goal line suggesting the next step,
+    /// and a list with one row per building to buy.
     ///
     /// Put this on the Canvas, then drag the Colony object, the two text
     /// fields, the row template and the list's container into its slots.
@@ -20,6 +21,8 @@ namespace Driftward.UI
         [SerializeField] private TextMeshProUGUI productionText;
         [Tooltip("One line showing each resource as made / needed, green when there's enough, red when short.")]
         [SerializeField] private TextMeshProUGUI resourceText;
+        [Tooltip("One line suggesting the next step, for example \"Goal: build your first Hab Dome.\"")]
+        [SerializeField] private TextMeshProUGUI goalText;
 
         [Header("Building list")]
         [Tooltip("A hidden example row. It is copied once for each building in the catalog.")]
@@ -132,6 +135,14 @@ namespace Driftward.UI
                 }
             }
 
+            if (goalText != null && economy.Model != null)
+            {
+                string goal = ColonyGoals.Next(economy.Model).Text;
+                if (goalText.text != goal)
+                {
+                    goalText.text = goal;
+                }
+            }
         }
 
         /// <summary>
