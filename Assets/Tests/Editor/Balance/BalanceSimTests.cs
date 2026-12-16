@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -111,7 +112,21 @@ namespace Driftward.Tests.Balance
             Debug.Log(report.ToString());
         }
 
-        private static void DriftChain(bool withResearch, StringBuilder report)
+        /// <summary>
+        /// The whole loop, as the full game scene plays it: five colonies in a
+        /// row with research, every pop-up minigame played (scoring AssumedScore,
+        /// no ads) and its Crystals spent on Sunny Spells, plus one day's login
+        /// gift and two missions per colony. Compare with the research-only chain.
+        /// </summary>
+        [Test]
+        public void Report_whole_loop_through_five_colonies()
+        {
+            var report = new StringBuilder();
+            DriftChain(true, report, true);
+            Debug.Log(report.ToString());
+        }
+
+        private static void DriftChain(bool withResearch, StringBuilder report, bool wholeLoop = false)
         {
             const int DriftAfterHours = 3;
             var catalog = AssetDatabase.LoadAssetAtPath<BuildingCatalog>(CatalogPath);
@@ -123,20 +138,38 @@ namespace Driftward.Tests.Balance
 
             int top = catalog.Rules.Levels.Length - 1;
             var drift = new DriftProgress(driftSettings, 12345);
-            report.AppendLine(withResearch
+            var daily = AssetDatabase.LoadAssetAtPath<DailySettings>("Assets/Data/DailySettings.asset");
+            int dailyCrystals = wholeLoop ? (int)Math.Round(Enumerable.Range(1, daily.GiftByDay.Count).Average(daily.GiftFor) + 2 * daily.MissionPool.Average(m => m.crystals)) : 0;
+            int totalSeconds = 0, totalCrystals = 0, totalBoosts = 0;
+            report.AppendLine(wholeLoop
+                ? $"Whole loop: Guided bot with research, every minigame played ({AverageCrystals():0.0} Crystals each) and spent on Sunny Spells, plus {dailyCrystals} daily Crystals per colony"
+                : withResearch
                 ? "Drifting with research: Guided bot, five colonies in a row. It studies the cheapest next item when it has twice its cost, and picks the Market Hall"
                 : "Drifting: Guided bot, five colonies in a row, no research");
             for (int colony = 1; colony <= 5; colony++)
             {
                 var sim = new BalanceSimulator(catalog.Buildings, catalog.Rules, new EconomySettings()) { Modifiers = drift.Modifiers() };
+                if (wholeLoop)
+                {
+                    sim.CrystalsPerMinigame = AverageCrystals();
+                    sim.MinigameEverySeconds = Math.Max(60, (int)Math.Round(600 * drift.Modifiers().MinigameWaitMultiplier));
+                }
+
                 var lab = new ResearchLab(researchSettings);
                 var researchDoneAt = new List<(int seconds, string name)>();
                 if (withResearch)
                 {
-                    sim.EverySecond = (model, t) => PlayResearch(lab, drift, model, t, researchDoneAt);
+                    sim.EverySecond = (model, t) =>
+                    {
+                        PlayResearch(lab, drift, model, t, researchDoneAt);
+                        if (t == 60 && dailyCrystals > 0)
+                        {
+                            model.AddCrystals(dailyCrystals);
+                        }
+                    };
                 }
 
-                BalanceSimulator.Result r = sim.Run(BalanceSimulator.Strategy.Guided, DriftAfterHours * 3600);
+                BalanceSimulator.Result r = sim.Run(wholeLoop ? BalanceSimulator.Strategy.GuidedSunny : BalanceSimulator.Strategy.Guided, DriftAfterHours * 3600);
                 int driftAt = r.LevelReachedAt.TryGetValue(top, out int t0) ? t0 : r.Seconds;
                 int level = r.LevelReachedAt.Where(kv => kv.Value <= driftAt).Select(kv => kv.Key).DefaultIfEmpty(0).Max();
                 int projects = r.ProjectDoneAt.Count(kv => kv.Value <= driftAt);
@@ -148,6 +181,14 @@ namespace Driftward.Tests.Balance
                 string levels = string.Join(", ", Enumerable.Range(1, top).Select(i => $"{catalog.Rules.Levels[i].displayName} {Reached(i)}"));
                 report.AppendLine($"   {levels}; drifts at {BalanceSimulator.Duration(driftAt)} with level {level}, {projects} projects" +
                                   (withResearch ? $", {research} research" : ""));
+                if (wholeLoop)
+                {
+                    totalSeconds += driftAt;
+                    totalCrystals += r.CrystalsEarned + dailyCrystals;
+                    totalBoosts += r.BoostsBought;
+                    report.AppendLine($"   Crystals: {r.CrystalsEarned} from minigames + {dailyCrystals} daily; {r.BoostsBought} Sunny Spells bought (whole run)");
+                }
+
                 if (withResearch)
                 {
                     report.AppendLine("   Research done: " + (researchDoneAt.Count == 0 ? "none"
@@ -168,6 +209,11 @@ namespace Driftward.Tests.Balance
 
                 List<Leader> chosen = drift.DrawFor(past).OrderByDescending(l => l.Rarity).ToList();
                 Assert.That(drift.Drift(past, chosen, research), Is.True);
+            }
+
+            if (wholeLoop)
+            {
+                report.AppendLine($"Total to the last drift: {BalanceSimulator.Duration(totalSeconds)}, {totalCrystals} Crystals earned, {totalBoosts} Sunny Spells");
             }
 
             report.AppendLine();

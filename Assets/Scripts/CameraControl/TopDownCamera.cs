@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -44,6 +45,15 @@ namespace Driftward.CameraControl
 
         public float Zoom => zoom;
 
+        /// <summary>The furthest the camera zooms out.</summary>
+        public float MaxZoom => maxZoom;
+
+        /// <summary>
+        /// Raised when the player keeps zooming out while already at the furthest
+        /// zoom, for example to switch to a wider view of the planet.
+        /// </summary>
+        public event Action PushedPastFurthest;
+
         private void Awake()
         {
             if (targetCamera == null)
@@ -63,7 +73,9 @@ namespace Driftward.CameraControl
         {
             maxZoom = Mathf.Max(minZoom, maxZoom);
             zoom = Mathf.Clamp(zoom, minZoom, maxZoom);
-            if (targetCamera != null)
+            // A switched-off rig leaves the camera alone, so a scene can keep
+            // the rig ready without it taking over the camera.
+            if (targetCamera != null && isActiveAndEnabled)
             {
                 ApplyView();
             }
@@ -99,7 +111,7 @@ namespace Driftward.CameraControl
                 float pinch = Vector2.Distance(touches[0].screenPosition, touches[1].screenPosition);
                 if (lastPinchDistance > 0f && pinch > 0f)
                 {
-                    zoom = ClampZoom(zoom * (lastPinchDistance / pinch), minZoom, maxZoom);
+                    SetZoom(zoom * (lastPinchDistance / pinch));
                 }
 
                 lastPinchDistance = pinch;
@@ -125,7 +137,7 @@ namespace Driftward.CameraControl
             float scroll = mouse.scroll.ReadValue().y;
             if (Mathf.Abs(scroll) > 0.01f && !IsOverUI(-1))
             {
-                zoom = ClampZoom(zoom - scroll * mouseWheelZoomSpeed * zoom, minZoom, maxZoom);
+                SetZoom(zoom - scroll * mouseWheelZoomSpeed * zoom);
             }
 
             if (!mouse.leftButton.isPressed)
@@ -184,6 +196,22 @@ namespace Driftward.CameraControl
             targetCamera.transform.SetPositionAndRotation(
                 transform.position - rotation * Vector3.forward * distance,
                 rotation);
+        }
+
+        private void SetZoom(float wanted)
+        {
+            if (PushesPastFurthest(zoom, wanted, maxZoom))
+            {
+                PushedPastFurthest?.Invoke();
+            }
+
+            zoom = ClampZoom(wanted, minZoom, maxZoom);
+        }
+
+        /// <summary>True when zooming out further is asked for while already at the furthest zoom.</summary>
+        public static bool PushesPastFurthest(float current, float wanted, float max)
+        {
+            return current >= max - 0.001f && wanted > max + 0.001f;
         }
 
         /// <summary>Keeps the zoom between the closest and furthest allowed.</summary>

@@ -3,6 +3,7 @@
     "rootNamespace": "Driftward.Tests",
     "references": [
         "Driftward",
+        "Driftward.CameraControl",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],
