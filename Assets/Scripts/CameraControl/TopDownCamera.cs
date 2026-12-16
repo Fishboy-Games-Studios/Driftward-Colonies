@@ -1,0 +1,204 @@
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.EnhancedTouch;
+using Touch = UnityEngine.InputSystem.EnhancedTouch.Touch;
+
+namespace Driftward.CameraControl
+{
+    /// <summary>
+    /// Angled top-down view of the colony for a portrait phone screen.
+    /// Put this on an empty "CameraRig" object that sits on the ground. The camera is
+    /// placed above and behind the rig, looking down at it at a fixed angle.
+    /// Drag (one finger or left mouse) to move around, pinch or mouse wheel to zoom.
+    /// </summary>
+    [DisallowMultipleComponent]
+    public class TopDownCamera : MonoBehaviour
+    {
+        [SerializeField] private Camera targetCamera;
+
+        [Header("Angle")]
+        [Tooltip("How far the camera tilts down. 90 looks straight down.")]
+        [Range(30f, 90f)] [SerializeField] private float pitch = 55f;
+        [Tooltip("Turns the view around the colony. 45 gives a diamond-shaped grid.")]
+        [SerializeField] private float yaw = 45f;
+        [Tooltip("How far the camera sits from the point it looks at. Only matters for clipping.")]
+        [SerializeField] private float distance = 40f;
+
+        [Header("Zoom (orthographic size)")]
+        [SerializeField] private float zoom = 10f;
+        [SerializeField] private float minZoom = 5f;
+        [SerializeField] private float maxZoom = 18f;
+        [SerializeField] private float mouseWheelZoomSpeed = 0.01f;
+
+        [Header("Limits")]
+        [Tooltip("The rig can't be dragged further than this from where it started (in metres, X and Z).")]
+        [SerializeField] private Vector2 panLimit = new Vector2(15f, 15f);
+
+        private static readonly Plane Ground = new Plane(Vector3.up, Vector3.zero);
+
+        private Vector3 startPosition;
+        private bool dragging;
+        private Vector3 dragWorldPoint;
+        private float lastPinchDistance;
+
+        public float Zoom => zoom;
+
+        private void Awake()
+        {
+            if (targetCamera == null)
+            {
+                targetCamera = GetComponentInChildren<Camera>();
+            }
+
+            startPosition = transform.position;
+            ApplyView();
+        }
+
+        private void OnEnable() => EnhancedTouchSupport.Enable();
+
+        private void OnDisable() => EnhancedTouchSupport.Disable();
+
+        private void OnValidate()
+        {
+            maxZoom = Mathf.Max(minZoom, maxZoom);
+            zoom = Mathf.Clamp(zoom, minZoom, maxZoom);
+            if (targetCamera != null)
+            {
+                ApplyView();
+            }
+        }
+
+        private void LateUpdate()
+        {
+            if (targetCamera == null)
+            {
+                return;
+            }
+
+            if (Touch.activeTouches.Count > 0)
+            {
+                HandleTouch();
+            }
+            else
+            {
+                HandleMouse();
+            }
+
+            ApplyView();
+        }
+
+        private void HandleTouch()
+        {
+            var touches = Touch.activeTouches;
+
+            if (touches.Count >= 2)
+            {
+                // Pinch to zoom: fingers apart = zoom in.
+                dragging = false;
+                float pinch = Vector2.Distance(touches[0].screenPosition, touches[1].screenPosition);
+                if (lastPinchDistance > 0f && pinch > 0f)
+                {
+                    zoom = ClampZoom(zoom * (lastPinchDistance / pinch), minZoom, maxZoom);
+                }
+
+                lastPinchDistance = pinch;
+                return;
+            }
+
+            lastPinchDistance = 0f;
+            var touch = touches[0];
+            bool began = touch.phase == UnityEngine.InputSystem.TouchPhase.Began;
+            DragWithPointer(touch.screenPosition, began, IsOverUI(touch.touchId));
+        }
+
+        private void HandleMouse()
+        {
+            lastPinchDistance = 0f;
+            var mouse = Mouse.current;
+            if (mouse == null)
+            {
+                dragging = false;
+                return;
+            }
+
+            float scroll = mouse.scroll.ReadValue().y;
+            if (Mathf.Abs(scroll) > 0.01f && !IsOverUI(-1))
+            {
+                zoom = ClampZoom(zoom - scroll * mouseWheelZoomSpeed * zoom, minZoom, maxZoom);
+            }
+
+            if (!mouse.leftButton.isPressed)
+            {
+                dragging = false;
+                return;
+            }
+
+            DragWithPointer(mouse.position.ReadValue(), mouse.leftButton.wasPressedThisFrame, IsOverUI(-1));
+        }
+
+        private void DragWithPointer(Vector2 screenPosition, bool justPressed, bool overUI)
+        {
+            if (justPressed)
+            {
+                // Don't move the camera when the press starts on a button.
+                dragging = !overUI && TryGetGroundPoint(screenPosition, out dragWorldPoint);
+                return;
+            }
+
+            if (!dragging || !TryGetGroundPoint(screenPosition, out Vector3 current))
+            {
+                return;
+            }
+
+            // Keep the ground point that was under the finger under the finger.
+            Vector3 moved = transform.position + (dragWorldPoint - current);
+            transform.position = ClampPan(moved, startPosition, panLimit);
+            ApplyView();
+        }
+
+        private bool TryGetGroundPoint(Vector2 screenPosition, out Vector3 point)
+        {
+            Ray ray = targetCamera.ScreenPointToRay(screenPosition);
+            if (Ground.Raycast(ray, out float enter))
+            {
+                point = ray.GetPoint(enter);
+                return true;
+            }
+
+            point = default;
+            return false;
+        }
+
+        private static bool IsOverUI(int pointerId)
+        {
+            var eventSystem = EventSystem.current;
+            return eventSystem != null && eventSystem.IsPointerOverGameObject(pointerId);
+        }
+
+        private void ApplyView()
+        {
+            Quaternion rotation = Quaternion.Euler(pitch, yaw, 0f);
+            targetCamera.orthographic = true;
+            targetCamera.orthographicSize = zoom;
+            targetCamera.transform.SetPositionAndRotation(
+                transform.position - rotation * Vector3.forward * distance,
+                rotation);
+        }
+
+        /// <summary>Keeps the zoom between the closest and furthest allowed.</summary>
+        public static float ClampZoom(float value, float min, float max)
+        {
+            return Mathf.Clamp(value, min, Mathf.Max(min, max));
+        }
+
+        /// <summary>Keeps the rig within the limit box around where it started, on the ground.</summary>
+        public static Vector3 ClampPan(Vector3 position, Vector3 origin, Vector2 limit)
+        {
+            return new Vector3(
+                Mathf.Clamp(position.x, origin.x - limit.x, origin.x + limit.x),
+                origin.y,
+                Mathf.Clamp(position.z, origin.z - limit.y, origin.z + limit.y));
+        }
+    }
+}
