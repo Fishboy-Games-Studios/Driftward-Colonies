@@ -366,6 +366,35 @@ namespace Driftward.Economy
             }
         }
 
+        /// <summary>Raised after ResetProgress, once the fresh colony exists.</summary>
+        public event Action ProgressReset;
+
+        /// <summary>
+        /// Erases all progress and starts over from the first colony on the
+        /// first planet: buildings, credits, Crystals, past colonies, the
+        /// council, research and the daily streak. The save file is deleted
+        /// and a fresh one written. Device settings such as volume are kept,
+        /// because they're stored apart from the save.
+        /// </summary>
+        public void ResetProgress()
+        {
+            if (useSaveFile)
+            {
+                SaveSystem.Delete(SaveSystem.DefaultPath);
+            }
+
+            drift = driftSettings != null ? new DriftProgress(driftSettings) : null;
+            daily = dailySettings != null ? new DailyRewards(dailySettings) : null;
+            ObserveClock();
+            model = NewColony();
+            RefreshResearchModifiers();
+            LastOfflineEarnings = 0;
+            LastOfflineDuration = TimeSpan.Zero;
+            secondsUntilAutoSave = autoSaveInterval;
+            SaveNow();
+            ProgressReset?.Invoke();
+        }
+
         // The ⋮ menu on this component in the Inspector gets a "Delete Save File"
         // item, handy for starting over while testing.
         [ContextMenu("Delete Save File")]
