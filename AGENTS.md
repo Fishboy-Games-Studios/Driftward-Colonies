@@ -42,6 +42,8 @@ Put game code under `Assets/Scripts/`, and editor-only code in an `Editor/` fold
 
 Tickets live in LaminarFlow. When a developer asks for one, follow `.claude/skills/create-ticket/SKILL.md` (in Claude Code: `/create-ticket <what it's for>`). It shows a draft and creates nothing until the developer approves.
 
+Documents live in LaminarFlow too. To make one, follow `.claude/skills/create-document/SKILL.md` (`/create-document <what it's for>`). To change an existing ticket or document, follow `.claude/skills/edit-laminarflow/SKILL.md` (`/edit-laminarflow <ticket or document> <what to change>`). Both propose the change first and act only once the developer approves.
+
 ### Commands
 
 Use the [Unity CLI](https://docs.unity3d.com/hub/unity-cli) (`unity`). On Will's Mac it's at `~/.unity/bin/unity`, and the editor is on the external drive. Devin works on Windows, where the same commands run in PowerShell.
