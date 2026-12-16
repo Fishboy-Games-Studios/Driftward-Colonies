@@ -42,6 +42,9 @@ namespace Driftward.Tests.Balance
         /// <summary>Crystals an average minigame pays (no ad). Set from the minigame assets.</summary>
         public double CrystalsPerMinigame { get; set; } = 5;
 
+        /// <summary>Lasting changes from past colonies and the council, to simulate a colony after a drift. Null for none.</summary>
+        public ColonyModifiers Modifiers { get; set; }
+
         /// <summary>How often a crystal bot plays a minigame: the middle of the 8 to 12 minute wait.</summary>
         public int MinigameEverySeconds { get; set; } = 600;
 
@@ -100,7 +103,7 @@ namespace Driftward.Tests.Balance
 
         public Result Run(Strategy strategy, int seconds = 7200)
         {
-            var model = new ColonyEconomyModel(settings, buildings, rules);
+            var model = new ColonyEconomyModel(settings, buildings, rules, Modifiers);
             var result = new Result { Strategy = strategy, Seconds = seconds };
             var shortRun = new Dictionary<ResourceType, int>();
             foreach (ResourceType r in Resources)
@@ -481,7 +484,7 @@ namespace Driftward.Tests.Balance
         {
             var data = model.ToSaveData(DateTime.UtcNow);
             data.credits = credits;
-            var copy = new ColonyEconomyModel(settings, buildings, rules);
+            var copy = new ColonyEconomyModel(settings, buildings, rules, Modifiers);
             copy.LoadFrom(data);
             return copy;
         }

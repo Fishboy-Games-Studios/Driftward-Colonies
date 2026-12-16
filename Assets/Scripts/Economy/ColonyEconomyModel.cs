@@ -57,17 +57,32 @@ namespace Driftward.Economy
         private double creditsBonus = 1;
         private readonly double[] outputBonus = new double[AllResources.Length];
 
-        public ColonyEconomyModel(EconomySettings settings, IReadOnlyList<BuildingDefinition> buildings, BuildingRules rules = null)
+        /// <param name="modifiers">
+        /// Lasting changes from past colonies and the council (see ColonyModifiers).
+        /// Null for none, as on the first planet.
+        /// </param>
+        public ColonyEconomyModel(EconomySettings settings, IReadOnlyList<BuildingDefinition> buildings, BuildingRules rules = null,
+            ColonyModifiers modifiers = null)
         {
             this.settings = settings ?? throw new ArgumentNullException(nameof(settings));
             this.buildings = buildings ?? Array.Empty<BuildingDefinition>();
             this.rules = rules ?? BuildingRules.Default;
+            Modifiers = modifiers ?? ColonyModifiers.None;
             owned = new int[this.buildings.Count];
             efficiency = new double[this.buildings.Count];
-            Credits = settings.startingCredits;
+            Credits = settings.startingCredits + Math.Max(0, Modifiers.StartingCredits);
             ResetToStartingCounts();
             Recalculate();
         }
+
+        /// <summary>Lasting changes from past colonies and the council. Fixed for the colony's life.</summary>
+        public ColonyModifiers Modifiers { get; }
+
+        /// <summary>Seconds this colony has existed, played or away. Shown on The Road So Far.</summary>
+        public double SecondsPlayed { get; private set; }
+
+        /// <summary>Most hours of earnings collected while away, leaders included.</summary>
+        public double MaxOfflineHours => Math.Max(0, settings.maxOfflineHours + Modifiers.OfflineHours);
 
         /// <summary>Credits the player has right now.</summary>
         public double Credits { get; private set; }
@@ -150,7 +165,7 @@ namespace Driftward.Economy
         {
             BuildingDefinition b = buildings[index];
             int bought = Math.Max(0, owned[index] - b.startingCount);
-            return b.baseCost * Math.Pow(b.costGrowth, bought);
+            return b.baseCost * Math.Pow(b.costGrowth, bought) * Modifiers.CostMultiplier;
         }
 
         public bool IsPurchasable(int index) => buildings[index].purchasable;
@@ -321,7 +336,7 @@ namespace Driftward.Economy
                     rate += feed.amount * GetSpare(feed.resource);
                 }
 
-                return rate;
+                return rate * Modifiers.ProjectSpeedMultiplier;
             }
         }
 
@@ -412,10 +427,10 @@ namespace Driftward.Economy
                 bonus += ColonyGoals.AmountOf(rules.Projects[i].outputBonus, resource);
             }
 
-            return bonus;
+            return bonus * Modifiers.OutputMultiplier(resource);
         }
 
-        /// <summary>What all credits are multiplied by because of finished projects.</summary>
+        /// <summary>What all credits are multiplied by because of finished projects, past colonies and the council.</summary>
         public double CreditsBonus
         {
             get
@@ -426,7 +441,7 @@ namespace Driftward.Economy
                     bonus += rules.Projects[i].creditsBonus;
                 }
 
-                return bonus;
+                return bonus * Modifiers.CreditsMultiplier;
             }
         }
 
@@ -611,6 +626,7 @@ namespace Driftward.Economy
 
                 Credits += creditsPerSecond * EarningsMultiplier * step;
                 ProjectProgress += rate * step;
+                SecondsPlayed += step;
                 SunnySecondsLeft = Math.Max(0, SunnySecondsLeft - step);
                 seconds -= step;
                 if (finishes)
@@ -629,7 +645,7 @@ namespace Driftward.Economy
         /// </summary>
         public double ApplyOfflineEarnings(TimeSpan timeAway)
         {
-            double seconds = Math.Min(timeAway.TotalSeconds, settings.maxOfflineHours * 3600.0);
+            double seconds = Math.Min(timeAway.TotalSeconds, MaxOfflineHours * 3600.0);
             if (seconds <= 0)
             {
                 return 0;
@@ -737,6 +753,7 @@ namespace Driftward.Economy
             double value = h.start + h.cheerBonus * cheerful;
             value -= h.shortagePenalty * (1 - GetSatisfaction(ResourceType.Water));
             value -= h.shortagePenalty * (1 - GetSatisfaction(ResourceType.Harvest));
+            value += Modifiers.Happiness;
             happiness = Math.Max(0, Math.Min(HappinessCap, value));
             incomeMultiplier = h.minIncome + (h.maxIncome - h.minIncome) * happiness;
         }
@@ -788,6 +805,7 @@ namespace Driftward.Economy
                 projectProgress = ProjectProgress,
                 crystals = Crystals,
                 sunnySecondsLeft = SunnySecondsLeft,
+                secondsPlayed = SecondsPlayed,
                 savedAtUtcTicks = nowUtc.Ticks,
             };
 
@@ -814,6 +832,7 @@ namespace Driftward.Economy
             ProjectProgress = IsProjectRunning ? Math.Max(0, data.projectProgress) : 0;
             Crystals = Math.Max(0, data.crystals);
             SunnySecondsLeft = Math.Max(0, data.sunnySecondsLeft);
+            SecondsPlayed = Math.Max(0, data.secondsPlayed);
             ResetToStartingCounts();
 
             if (data.version < 2)

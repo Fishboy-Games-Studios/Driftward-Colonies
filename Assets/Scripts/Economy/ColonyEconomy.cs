@@ -1,4 +1,6 @@
 ﻿using System;
+using System.Collections.Generic;
+using Driftward.Drift;
 using Driftward.Minigames;
 using Driftward.Save;
 using UnityEngine;
@@ -23,6 +25,9 @@ namespace Driftward.Economy
         [Tooltip("The buildings the player can buy, and their prices and output.")]
         [SerializeField] private BuildingCatalog catalog;
 
+        [Tooltip("When drifting unlocks, the set order of planets, the past-colony bonus and the council.")]
+        [SerializeField] private DriftSettings driftSettings;
+
         [Tooltip("Save to the device and load on start. Turn off to always start fresh.")]
         [SerializeField] private bool useSaveFile = true;
 
@@ -30,7 +35,14 @@ namespace Driftward.Economy
         [SerializeField, Min(1f)] private float autoSaveInterval = 30f;
 
         private ColonyEconomyModel model;
+        private DriftProgress drift;
         private float secondsUntilAutoSave;
+
+        /// <summary>Planets, past colonies and the council. Null when no Drift Settings asset is set.</summary>
+        public DriftProgress Drift => drift;
+
+        /// <summary>Raised after a drift, once the new colony exists.</summary>
+        public event Action Drifted;
 
         public double Credits => model.Credits;
         public double CreditsPerSecond => model.CreditsPerSecond;
@@ -52,17 +64,12 @@ namespace Driftward.Economy
                 Debug.LogWarning("ColonyEconomy has no Building Catalog, so there is nothing to buy.", this);
             }
 
-            model = catalog != null
-                ? new ColonyEconomyModel(settings, catalog.Buildings, catalog.Rules)
-                : new ColonyEconomyModel(settings, null);
+            drift = driftSettings != null ? new DriftProgress(driftSettings) : null;
             secondsUntilAutoSave = autoSaveInterval;
+            ColonySaveData save = useSaveFile ? SaveSystem.Load(SaveSystem.DefaultPath) : null;
+            drift?.ReadFrom(save);
+            model = NewColony();
 
-            if (!useSaveFile)
-            {
-                return;
-            }
-
-            ColonySaveData save = SaveSystem.Load(SaveSystem.DefaultPath);
             if (save != null)
             {
                 model.LoadFrom(save);
@@ -74,6 +81,35 @@ namespace Driftward.Economy
                     Debug.Log($"Welcome back! Your colony earned {LastOfflineEarnings:0} credits while you were away.");
                 }
             }
+        }
+
+        private ColonyEconomyModel NewColony()
+        {
+            ColonyModifiers modifiers = drift?.Modifiers();
+            return catalog != null
+                ? new ColonyEconomyModel(settings, catalog.Buildings, catalog.Rules, modifiers)
+                : new ColonyEconomyModel(settings, null, null, modifiers);
+        }
+
+        /// <summary>
+        /// Leaves this colony behind and starts a new one on the next planet
+        /// with the chosen leaders on its council. Crystals come along;
+        /// credits, buildings, terraforming and boosts start over.
+        /// Returns false if the colony can't drift yet.
+        /// </summary>
+        public bool TryDrift(IEnumerable<Leader> chosen)
+        {
+            if (drift == null || !drift.Drift(model, chosen))
+            {
+                return false;
+            }
+
+            int crystals = model.Crystals;
+            model = NewColony();
+            model.AddCrystals(crystals);
+            SaveNow();
+            Drifted?.Invoke();
+            return true;
         }
 
         // Unity calls Update once every frame. Time.deltaTime is the seconds
@@ -136,7 +172,8 @@ namespace Driftward.Economy
         /// <summary>Adds Crystals (from a minigame) and saves.</summary>
         public void AddCrystals(int crystals, string reason)
         {
-            model.AddCrystals(crystals);
+            // Leaders such as the Explorer change what minigames pay.
+            model.AddCrystals((int)Math.Round(crystals * model.Modifiers.CrystalMultiplier));
             SaveNow();
         }
 
@@ -174,7 +211,9 @@ namespace Driftward.Economy
 
             try
             {
-                SaveSystem.Save(model.ToSaveData(DateTime.UtcNow), SaveSystem.DefaultPath);
+                ColonySaveData data = model.ToSaveData(DateTime.UtcNow);
+                drift?.WriteTo(data);
+                SaveSystem.Save(data, SaveSystem.DefaultPath);
             }
             catch (Exception e)
             {
