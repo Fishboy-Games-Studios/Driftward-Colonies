@@ -21,6 +21,8 @@ namespace Driftward.UI
         [SerializeField] private TextMeshProUGUI productionText;
         [Tooltip("One line showing each resource as made / needed, green when there's enough, red when short.")]
         [SerializeField] private TextMeshProUGUI resourceText;
+        [Tooltip("The colony level and what the next one needs.")]
+        [SerializeField] private TextMeshProUGUI levelText;
         [Tooltip("Population and Happiness, for example \"Population 24 (12 at work)   Happiness 72%\".")]
         [SerializeField] private TextMeshProUGUI populationText;
         [Tooltip("One line suggesting the next step, for example \"Goal: build your first Cozy Home.\"")]
@@ -137,6 +139,15 @@ namespace Driftward.UI
                 }
             }
 
+            if (levelText != null && economy.Model != null)
+            {
+                string line = LevelLine(economy.Model);
+                if (levelText.text != line)
+                {
+                    levelText.text = line;
+                }
+            }
+
             if (populationText != null && economy.Model != null)
             {
                 string line = PopulationLine(economy.Model);
@@ -186,6 +197,39 @@ namespace Driftward.UI
 
             return string.Join("   ", parts);
         }
+
+        /// <summary>
+        /// The colony level and what the next one needs, for example
+        /// "Outpost   Next: Village needs 60 colonists (34), 60% Happiness".
+        /// Each requirement is green when met and red when not.
+        /// </summary>
+        public static string LevelLine(ColonyEconomyModel model)
+        {
+            string line = $"<b>{model.LevelName}</b>";
+            ColonyLevelDefinition next = model.NextLevel;
+            if (next == null)
+            {
+                return line + "   Your colony is all grown up!";
+            }
+
+            var needs = new System.Collections.Generic.List<string>();
+            if (next.population > 0)
+            {
+                string color = model.HasPopulationForNextLevel ? Green : Red;
+                needs.Add($"<color={color}>{FormatNumber(next.population)} colonists ({FormatNumber(System.Math.Floor(model.Population + 1e-6))})</color>");
+            }
+
+            if (next.happiness > 0)
+            {
+                string color = model.HasHappinessForNextLevel ? Green : Red;
+                needs.Add($"<color={color}>{next.happiness * 100:0}% Happiness</color>");
+            }
+
+            return $"{line}   Next: {next.displayName} needs {string.Join(", ", needs)}";
+        }
+
+        private const string Green = "#1E8A3E";
+        private const string Red = "#C62828";
 
         /// <summary>
         /// Population and Happiness, for example

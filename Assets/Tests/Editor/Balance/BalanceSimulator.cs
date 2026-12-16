@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -30,7 +30,7 @@ namespace Driftward.Tests.Balance
         /// <summary>Every strategy, in the order the report lists them.</summary>
         public static readonly Strategy[] AllStrategies = { Strategy.Greedy, Strategy.Guided, Strategy.Cheapest };
 
-        private static readonly int[] ReportMinutes = { 1, 5, 15, 30, 60, 120 };
+        private static readonly int[] ReportMinutes = { 1, 3, 5, 15, 30, 60, 120, 180 };
         private static readonly ResourceType[] Resources = (ResourceType[])Enum.GetValues(typeof(ResourceType));
 
         private readonly IReadOnlyList<BuildingDefinition> buildings;
@@ -62,6 +62,8 @@ namespace Driftward.Tests.Balance
             public readonly Dictionary<ResourceType, int> BadShortSeconds = new Dictionary<ResourceType, int>();
             public readonly Dictionary<int, int> FirstMilestoneAt = new Dictionary<int, int>();
             public readonly Dictionary<string, int> FinalCounts = new Dictionary<string, int>();
+            /// <summary>When each colony level was reached, by level number.</summary>
+            public readonly SortedDictionary<int, int> LevelReachedAt = new SortedDictionary<int, int>();
             public int Purchases;
             public int LongestWaitSeconds;
             public int LongestWaitEndedAt;
@@ -152,8 +154,8 @@ namespace Driftward.Tests.Balance
                 if (t % 60 == 0 && ReportMinutes.Contains(t / 60))
                 {
                     result.CreditsPerSecondAtMinute[t / 60] = model.CreditsPerSecond;
-                result.PopulationAtMinute[t / 60] = model.Population;
-                result.HappinessAtMinute[t / 60] = model.Happiness;
+                    result.PopulationAtMinute[t / 60] = model.Population;
+                    result.HappinessAtMinute[t / 60] = model.Happiness;
                 }
             }
 
@@ -175,6 +177,14 @@ namespace Driftward.Tests.Balance
 
         private void Record(ColonyEconomyModel model, Result result, int t)
         {
+            for (int level = 1; level <= model.Level; level++)
+            {
+                if (!result.LevelReachedAt.ContainsKey(level))
+                {
+                    result.LevelReachedAt[level] = t;
+                }
+            }
+
             for (int i = 0; i < buildings.Count; i++)
             {
                 string id = buildings[i].id;
@@ -346,7 +356,7 @@ namespace Driftward.Tests.Balance
         {
             for (int i = 0; i < model.BuildingCount; i++)
             {
-                if (model.IsPurchasable(i) && !model.IsUnlocked(i))
+                if (model.IsPurchasable(i) && !model.IsUnlocked(i) && !model.IsWaitingForLevel(i))
                 {
                     return model.PreviousPurchasable(i);
                 }
@@ -390,6 +400,18 @@ namespace Driftward.Tests.Balance
             }
 
             s.AppendLine();
+            if (rules.Levels.Length > 1)
+            {
+                s.Append("  Colony level reached:");
+                for (int level = 1; level < rules.Levels.Length; level++)
+                {
+                    s.Append(string.Format(CultureInfo.InvariantCulture, "  {0}={1}", rules.Levels[level].displayName,
+                        r.LevelReachedAt.TryGetValue(level, out int at) ? Duration(at) : "never"));
+                }
+
+                s.AppendLine();
+            }
+
             s.Append("  Population / Happiness:");
             foreach (var kv in r.PopulationAtMinute)
             {

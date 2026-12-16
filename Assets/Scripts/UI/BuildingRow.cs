@@ -255,11 +255,8 @@ namespace Driftward.UI
 
         private void ShowLocked(ColonyEconomyModel model)
         {
-            int previousIndex = model.PreviousPurchasable(index);
-            string previous = previousIndex >= 0 ? model.GetDefinition(previousIndex).displayName : "";
             SetText(nameText, "???");
-            int needed = model.UnlockAtPreviousCount;
-            SetText(descriptionText, $"Own {needed} {previous}{(needed == 1 ? "" : "s")} to unlock");
+            SetText(descriptionText, LockedLine(model, index));
             SetText(outputText, "");
             SetText(neededByText, "");
             SetText(milestoneText, "");
@@ -273,6 +270,23 @@ namespace Driftward.UI
             {
                 buyButton.interactable = false;
             }
+        }
+
+        /// <summary>
+        /// What unlocks a locked building: "Reach Village to unlock" when it
+        /// waits on a colony level, else "Own 3 Sun Catchers to unlock".
+        /// </summary>
+        public static string LockedLine(ColonyEconomyModel model, int index)
+        {
+            if (model.IsWaitingForLevel(index))
+            {
+                return $"Reach {model.GetLevel(model.GetDefinition(index).requiredLevel).displayName} to unlock";
+            }
+
+            int previousIndex = model.PreviousPurchasable(index);
+            string previous = previousIndex >= 0 ? model.GetDefinition(previousIndex).displayName : "";
+            int needed = model.UnlockAtPreviousCount;
+            return $"Own {needed} {(needed == 1 ? previous : ColonyGoals.Plural(previous, needed))} to unlock";
         }
 
         private static void SetText(TextMeshProUGUI field, string value)

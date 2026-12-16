@@ -26,8 +26,11 @@ namespace Driftward.Economy
         [Tooltip("How cheerful colonists are, and how much that changes what they earn.")]
         [SerializeField] private HappinessSettings happiness = new HappinessSettings();
 
+        [Tooltip("The colony's levels in order, such as Outpost and Village. The first is where every colony starts.")]
+        [SerializeField] private List<ColonyLevelDefinition> levels = new List<ColonyLevelDefinition>();
+
         public IReadOnlyList<BuildingDefinition> Buildings => buildings;
 
-        public BuildingRules Rules => new BuildingRules(unlockAtPreviousCount, milestones, happiness);
+        public BuildingRules Rules => new BuildingRules(unlockAtPreviousCount, milestones, happiness, levels.ToArray());
     }
 }

@@ -267,6 +267,27 @@ namespace Driftward.Tests
         }
 
         [Test]
+        public void Colony_levels_grow_in_order_and_every_building_can_be_reached()
+        {
+            var catalog = RealCatalog();
+            var levels = catalog.Rules.Levels;
+            Assert.That(levels.Length, Is.GreaterThan(1));
+            for (int i = 2; i < levels.Length; i++)
+            {
+                Assert.That(levels[i].population, Is.GreaterThan(levels[i - 1].population), levels[i].displayName);
+                Assert.That(levels[i].happiness, Is.InRange(0, 1), levels[i].displayName);
+            }
+
+            int lastLevel = 0;
+            foreach (BuildingDefinition b in catalog.Buildings)
+            {
+                Assert.That(b.requiredLevel, Is.InRange(0, levels.Length - 1), b.displayName);
+                Assert.That(b.requiredLevel, Is.GreaterThanOrEqualTo(lastLevel), $"{b.displayName} is listed after a later-level building");
+                lastLevel = b.requiredLevel;
+            }
+        }
+
+        [Test]
         public void Every_building_earns_credits_feeds_another_or_cheers()
         {
             var catalog = RealCatalog();

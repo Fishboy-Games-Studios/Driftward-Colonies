@@ -98,7 +98,7 @@ MonoBehaviour:
     requiredLevel: 0
   - id: campfire
     displayName: Campfire
-    description: Songs, stories and roasted snacks. Everyone feels better.
+    description: Songs, stories and roasted snacks. Cheers up 12 colonists.
     purchasable: 1
     startingCount: 0
     baseCost: 400
@@ -110,7 +110,7 @@ MonoBehaviour:
     creditsPerSecond: 0
     happinessAffectsIncome: 0
     cheers: 12
-    requiredLevel: 0
+    requiredLevel: 1
   - id: pebble_quarry
     displayName: Pebble Quarry
     description: A crew of six sifts the hills for useful ore.
@@ -129,7 +129,7 @@ MonoBehaviour:
     creditsPerSecond: 0
     happinessAffectsIncome: 0
     cheers: 0
-    requiredLevel: 0
+    requiredLevel: 1
   - id: trading_post
     displayName: Trading Post
     description: Passing traders swap credits for your ore, 15 for each one.
@@ -148,7 +148,136 @@ MonoBehaviour:
     creditsPerSecond: 150
     happinessAffectsIncome: 0
     cheers: 0
-    requiredLevel: 0
+    requiredLevel: 1
+  - id: mist_tower
+    displayName: Mist Tower
+    description: A tall tower that wrings fresh water out of the morning mist.
+    purchasable: 1
+    startingCount: 0
+    baseCost: 8000
+    costGrowth: 1.14
+    uses:
+    - resource: 0
+      amount: 6
+    makes:
+    - resource: 1
+      amount: 20
+    creditsPerSecond: 0
+    happinessAffectsIncome: 0
+    cheers: 0
+    requiredLevel: 2
+  - id: orchard_terrace
+    displayName: Orchard Terrace
+    description: Step-farmed fruit trees that feed a whole village.
+    purchasable: 1
+    startingCount: 0
+    baseCost: 12000
+    costGrowth: 1.14
+    uses:
+    - resource: 0
+      amount: 6
+    - resource: 1
+      amount: 10
+    makes:
+    - resource: 2
+      amount: 20
+    creditsPerSecond: 0
+    happinessAffectsIncome: 0
+    cheers: 0
+    requiredLevel: 2
+  - id: treetop_lodge
+    displayName: Treetop Lodge
+    description: Twenty colonists live up among the leaves, with a lovely view.
+    purchasable: 1
+    startingCount: 0
+    baseCost: 30000
+    costGrowth: 1.15
+    uses:
+    - resource: 1
+      amount: 5
+    - resource: 2
+      amount: 10
+    makes:
+    - resource: 3
+      amount: 20
+    creditsPerSecond: 30
+    happinessAffectsIncome: 1
+    cheers: 0
+    requiredLevel: 2
+  - id: tea_house
+    displayName: Tea House
+    description: Warm drinks and good company. Cheers up lots of colonists.
+    purchasable: 1
+    startingCount: 0
+    baseCost: 50000
+    costGrowth: 1.15
+    uses:
+    - resource: 2
+      amount: 6
+    - resource: 1
+      amount: 4
+    makes: []
+    creditsPerSecond: 0
+    happinessAffectsIncome: 0
+    cheers: 80
+    requiredLevel: 2
+  - id: sun_spire
+    displayName: Sun Spire
+    description: Ore-crystal mirrors gather sunlight for the whole town. Needs a crew.
+    purchasable: 1
+    startingCount: 0
+    baseCost: 400000
+    costGrowth: 1.15
+    uses:
+    - resource: 4
+      amount: 5
+    - resource: 3
+      amount: 10
+    makes:
+    - resource: 0
+      amount: 150
+    creditsPerSecond: 0
+    happinessAffectsIncome: 0
+    cheers: 0
+    requiredLevel: 3
+  - id: sky_market
+    displayName: Sky Market
+    description: Traders from across the stars buy your goods for a fine price.
+    purchasable: 1
+    startingCount: 0
+    baseCost: 1500000
+    costGrowth: 1.15
+    uses:
+    - resource: 0
+      amount: 40
+    - resource: 2
+      amount: 40
+    - resource: 4
+      amount: 20
+    - resource: 3
+      amount: 20
+    makes: []
+    creditsPerSecond: 3000
+    happinessAffectsIncome: 0
+    cheers: 0
+    requiredLevel: 3
+  - id: festival_green
+    displayName: Festival Green
+    description: Music, lanterns and dancing every evening. The whole town joins in.
+    purchasable: 1
+    startingCount: 0
+    baseCost: 1000000
+    costGrowth: 1.15
+    uses:
+    - resource: 2
+      amount: 30
+    - resource: 1
+      amount: 20
+    makes: []
+    creditsPerSecond: 0
+    happinessAffectsIncome: 0
+    cheers: 600
+    requiredLevel: 3
   unlockAtPreviousCount: 3
   milestones: 190000003200000064000000c8000000i
   happiness:
@@ -158,3 +287,19 @@ MonoBehaviour:
     cap: 1
     minIncome: 0.5
     maxIncome: 1.5
+  levels:
+  - displayName: Landing Pod
+    population: 0
+    happiness: 0
+  - displayName: Outpost
+    population: 8
+    happiness: 0
+  - displayName: Village
+    population: 60
+    happiness: 0.6
+  - displayName: Town
+    population: 300
+    happiness: 0.7
+  - displayName: Thriving Colony
+    population: 1500
+    happiness: 0.9

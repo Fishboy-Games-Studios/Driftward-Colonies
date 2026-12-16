@@ -18,6 +18,8 @@ namespace Driftward.Economy
         EarnMore,
         /// <summary>Same as EarnMore, but the building is a few away from its next x2 bonus.</summary>
         Milestone,
+        /// <summary>A step toward the next colony level: more colonists or more Happiness.</summary>
+        LevelUp,
     }
 
     /// <summary>One suggested next step, and the building it points at.</summary>
@@ -81,7 +83,15 @@ namespace Driftward.Economy
                 }
             }
 
-            // 2 and 3. Something new, as long as it's only a short wait away.
+            // 2. Happiness is all that stands between the colony and its next
+            // level, and a building that cheers people up is a short wait away.
+            ColonyGoal happier = HappinessForLevelGoal(model);
+            if (happier.Kind != GoalKind.None && SecondsToAfford(model, happier.BuildingIndex) <= PatienceSeconds)
+            {
+                return happier;
+            }
+
+            // 3 and 4. Something new, as long as it's only a short wait away.
             // Further off than that, growing income comes first (step 4), so a
             // new player doesn't save for ages for a building that earns nothing.
             ColonyGoal newThing = NewBuildingGoal(model);
@@ -90,14 +100,61 @@ namespace Driftward.Economy
                 return newThing;
             }
 
-            // 4. Grow income: the credit earner that gives the most per credit.
+            // 5. Grow income: the credit earner that gives the most per credit.
+            // When that's a home and the next level needs more colonists, say so.
             ColonyGoal earn = EarnMoreGoal(model);
             if (earn.Kind != GoalKind.None)
             {
+                ColonyLevelDefinition next = model.NextLevel;
+                if (next != null && !model.HasPopulationForNextLevel &&
+                    AmountOf(model.GetDefinition(earn.BuildingIndex).makes, ResourceType.Colonists) > 0)
+                {
+                    return new ColonyGoal(GoalKind.LevelUp, earn.BuildingIndex,
+                        $"Goal: grow to {next.population:0} colonists to become {Article(next.displayName)} {next.displayName} ({Math.Floor(model.Population + 1e-6):0}/{next.population:0}). Build {Article(model.GetDefinition(earn.BuildingIndex).displayName)} {model.GetDefinition(earn.BuildingIndex).displayName}.");
+                }
+
                 return earn;
             }
 
-            return newThing;
+            return newThing.Kind != GoalKind.None ? newThing : happier;
+        }
+
+        // When the colony has the colonists for its next level but not the
+        // Happiness, the building that raises Happiness for the fewest credits.
+        private static ColonyGoal HappinessForLevelGoal(ColonyEconomyModel model)
+        {
+            ColonyLevelDefinition next = model.NextLevel;
+            if (next == null || !model.HasPopulationForNextLevel || model.HasHappinessForNextLevel)
+            {
+                return ColonyGoal.None;
+            }
+
+            int best = -1;
+            double bestPrice = double.MaxValue;
+            for (int i = 0; i < model.BuildingCount; i++)
+            {
+                BuildingDefinition b = model.GetDefinition(i);
+                if (!model.IsPurchasable(i) || !model.IsUnlocked(i) || b.cheers <= 0)
+                {
+                    continue;
+                }
+
+                double price = model.GetCost(i) / (b.cheers * model.GetMultiplier(i));
+                if (price < bestPrice)
+                {
+                    bestPrice = price;
+                    best = i;
+                }
+            }
+
+            if (best < 0)
+            {
+                return ColonyGoal.None;
+            }
+
+            string name = model.GetDefinition(best).displayName;
+            return new ColonyGoal(GoalKind.LevelUp, best,
+                $"Goal: raise Happiness to {next.happiness * 100:0}% to become {Article(next.displayName)} {next.displayName}. Build {Article(name)} {name}.");
         }
 
         /// <summary>
@@ -135,7 +192,7 @@ namespace Driftward.Economy
                 if (model.IsPurchasable(i) && !model.IsUnlocked(i))
                 {
                     int previous = model.PreviousPurchasable(i);
-                    if (previous < 0)
+                    if (previous < 0 || model.IsWaitingForLevel(i))
                     {
                         break;
                     }

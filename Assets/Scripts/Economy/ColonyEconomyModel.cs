@@ -169,9 +169,56 @@ namespace Driftward.Economy
                 return true;
             }
 
+            if (Level < buildings[index].requiredLevel)
+            {
+                return false;
+            }
+
+            // The first building of a new level opens with the level itself.
             int previous = PreviousPurchasable(index);
-            return previous < 0 || owned[previous] >= rules.UnlockAtPreviousCount;
+            return previous < 0 ||
+                   buildings[previous].requiredLevel < buildings[index].requiredLevel ||
+                   owned[previous] >= rules.UnlockAtPreviousCount;
         }
+
+        /// <summary>True when this building waits on a colony level the colony hasn't reached.</summary>
+        public bool IsWaitingForLevel(int index) =>
+            IsPurchasable(index) && owned[index] == 0 && Level < buildings[index].requiredLevel;
+
+        // ---------- Colony level ----------
+
+        /// <summary>Position in the list of levels: 0 is the first (Landing Pod).</summary>
+        public int Level { get; private set; }
+
+        public int LevelCount => rules.Levels.Length;
+
+        public ColonyLevelDefinition GetLevel(int level) => rules.Levels[Math.Max(0, Math.Min(level, rules.Levels.Length - 1))];
+
+        public string LevelName => GetLevel(Level).displayName;
+
+        /// <summary>The level after this one, or null at the top.</summary>
+        public ColonyLevelDefinition NextLevel => Level + 1 < rules.Levels.Length ? rules.Levels[Level + 1] : null;
+
+        /// <summary>True when the colony has enough colonists for the next level.</summary>
+        public bool HasPopulationForNextLevel => NextLevel != null && Population >= NextLevel.population - 1e-6;
+
+        /// <summary>True when the colony is happy enough for the next level.</summary>
+        public bool HasHappinessForNextLevel => NextLevel != null && Happiness >= NextLevel.happiness - 1e-6;
+
+        /// <summary>Raised when the colony moves up a level, with the new level.</summary>
+        public event Action<int> LevelReached;
+
+        // Moves up as many levels as the colony now qualifies for.
+        private void CheckLevelUp()
+        {
+            while (NextLevel != null && MeetsNextLevel())
+            {
+                Level++;
+                LevelReached?.Invoke(Level);
+            }
+        }
+
+        private bool MeetsNextLevel() => HasPopulationForNextLevel && HasHappinessForNextLevel;
 
         /// <summary>The buyable building just above this one, or -1 if there is none.</summary>
         public int PreviousPurchasable(int index)
@@ -198,6 +245,7 @@ namespace Driftward.Economy
             Credits -= GetCost(index);
             owned[index]++;
             Recalculate();
+            CheckLevelUp();
             return true;
         }
 
@@ -395,6 +443,7 @@ namespace Driftward.Economy
             {
                 version = ColonySaveData.CurrentVersion,
                 credits = Credits,
+                level = Level,
                 savedAtUtcTicks = nowUtc.Ticks,
             };
 
@@ -415,6 +464,7 @@ namespace Driftward.Economy
             }
 
             Credits = Math.Max(0, data.credits);
+            Level = Math.Max(0, Math.Min(data.level, rules.Levels.Length - 1));
             ResetToStartingCounts();
 
             if (data.version < 2)
@@ -440,6 +490,7 @@ namespace Driftward.Economy
             }
 
             Recalculate();
+            CheckLevelUp();
         }
 
         /// <summary>

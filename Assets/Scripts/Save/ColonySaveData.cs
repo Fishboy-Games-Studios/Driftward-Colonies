@@ -26,6 +26,9 @@ namespace Driftward.Save
         /// <summary>How many of each building, by building id (version 2 and later).</summary>
         public List<BuildingSaveEntry> buildings = new List<BuildingSaveEntry>();
 
+        /// <summary>The colony's level (0 = the first). Missing in older saves, which start at 0 and catch up on load.</summary>
+        public int level;
+
         /// <summary>When the game was saved, in UTC, as DateTime ticks.</summary>
         public long savedAtUtcTicks;
 
