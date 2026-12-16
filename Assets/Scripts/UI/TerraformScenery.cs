@@ -46,6 +46,13 @@ namespace Driftward.UI
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         private static readonly int ColorId = Shader.PropertyToID("_Color");
 
+        // CreatePrimitive's own material comes from the render pipeline's editor
+        // resources, which aren't in a player build, so built games drew the
+        // scenery pink. This material lives in Resources so builds include it
+        // and its URP Lit shader.
+        private const string ShapeMaterialPath = "SceneryLit";
+        private static Material shapeMaterial;
+
         private readonly List<Grower> growers = new List<Grower>();
         private readonly List<Transform> rain = new List<Transform>();
         private readonly List<Transform> birds = new List<Transform>();
@@ -257,6 +264,16 @@ namespace Driftward.UI
             }
 
             Renderer r = go.GetComponent<Renderer>();
+            if (shapeMaterial == null)
+            {
+                shapeMaterial = Resources.Load<Material>(ShapeMaterialPath);
+            }
+
+            if (shapeMaterial != null)
+            {
+                r.sharedMaterial = shapeMaterial;
+            }
+
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             Paint(r, color);
             return go;
