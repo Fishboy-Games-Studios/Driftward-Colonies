@@ -6,11 +6,11 @@ using UnityEngine.UI;
 namespace Driftward.UI
 {
     /// <summary>
-    /// The on-screen display for the colony: shows credits, production per
-    /// second and the next upgrade's price, and has a button to buy it.
+    /// The on-screen display for the colony: shows credits and production
+    /// per second, and a list with one row per building to buy.
     ///
-    /// Put this on the Canvas, then drag the Colony object, the three text
-    /// fields and the button into its slots in the Inspector.
+    /// Put this on the Canvas, then drag the Colony object, the two text
+    /// fields, the row template and the list's container into its slots.
     /// </summary>
     public class ColonyHUD : MonoBehaviour
     {
@@ -18,8 +18,14 @@ namespace Driftward.UI
         [SerializeField] private ColonyEconomy economy;
         [SerializeField] private TextMeshProUGUI creditsText;
         [SerializeField] private TextMeshProUGUI productionText;
-        [SerializeField] private TextMeshProUGUI upgradeCostText;
-        [SerializeField] private Button upgradeButton;
+        [Tooltip("One line showing each resource as made / needed, green when there's enough, red when short.")]
+        [SerializeField] private TextMeshProUGUI resourceText;
+
+        [Header("Building list")]
+        [Tooltip("A hidden example row. It is copied once for each building in the catalog.")]
+        [SerializeField] private BuildingRow rowTemplate;
+        [Tooltip("Where the copied rows go, usually an object with a Vertical Layout Group.")]
+        [SerializeField] private Transform rowContainer;
 
         [Header("Welcome back popup (optional)")]
         [Tooltip("The popup panel. Hidden at start; shown if the colony earned credits while the game was closed.")]
@@ -30,15 +36,10 @@ namespace Driftward.UI
         // Short names for big numbers: K = thousand, M = million, and so on.
         private static readonly string[] Suffixes = { "", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc" };
 
-        // OnEnable runs when this object switches on. We tell the button to
-        // call OnUpgradeClicked whenever it is tapped.
+        // OnEnable runs when this object switches on. We tell the popup's
+        // button to call HideWelcomeBack whenever it is tapped.
         private void OnEnable()
         {
-            if (upgradeButton != null)
-            {
-                upgradeButton.onClick.AddListener(OnUpgradeClicked);
-            }
-
             if (welcomeBackCloseButton != null)
             {
                 welcomeBackCloseButton.onClick.AddListener(HideWelcomeBack);
@@ -50,16 +51,40 @@ namespace Driftward.UI
         // offline earnings, so we know whether to show the popup.
         private void Start()
         {
+            BuildRows();
+
             if (welcomeBackPanel == null)
             {
                 return;
             }
 
-            bool earnedWhileAway = economy != null && economy.LastOfflineEarnings >= 1;
+            // Only after at least a minute away, so a quick restart doesn't show "away 0s".
+            bool earnedWhileAway = economy != null && economy.LastOfflineEarnings >= 1 &&
+                                   economy.LastOfflineDuration.TotalSeconds >= 60;
             welcomeBackPanel.SetActive(earnedWhileAway);
             if (earnedWhileAway && welcomeBackText != null)
             {
                 welcomeBackText.text = WelcomeBackMessage(economy.LastOfflineEarnings, economy.LastOfflineDuration);
+            }
+        }
+
+        // Makes one row per building by copying the template, so adding a
+        // building to the catalog adds a row with no scene changes.
+        private void BuildRows()
+        {
+            if (economy == null || economy.Model == null || rowTemplate == null)
+            {
+                return;
+            }
+
+            Transform parent = rowContainer != null ? rowContainer : rowTemplate.transform.parent;
+            rowTemplate.gameObject.SetActive(false);
+            for (int i = 0; i < economy.Model.BuildingCount; i++)
+            {
+                BuildingRow row = Instantiate(rowTemplate, parent);
+                row.name = $"Row_{economy.Model.GetDefinition(i).id}";
+                row.Bind(economy, i);
+                row.gameObject.SetActive(true);
             }
         }
 
@@ -74,11 +99,6 @@ namespace Driftward.UI
         // OnDisable runs when it switches off; we undo what OnEnable did.
         private void OnDisable()
         {
-            if (upgradeButton != null)
-            {
-                upgradeButton.onClick.RemoveListener(OnUpgradeClicked);
-            }
-
             if (welcomeBackCloseButton != null)
             {
                 welcomeBackCloseButton.onClick.RemoveListener(HideWelcomeBack);
@@ -100,27 +120,43 @@ namespace Driftward.UI
 
             if (productionText != null)
             {
-                productionText.text = $"{FormatNumber(economy.ProductionPerSecond)} / sec";
+                productionText.text = $"+{FormatNumber(economy.CreditsPerSecond)} credits / sec";
             }
 
-            if (upgradeCostText != null)
+            if (resourceText != null && economy.Model != null)
             {
-                upgradeCostText.text = $"Upgrade (Lv {economy.UpgradeLevel + 1}): {FormatNumber(economy.UpgradeCost)}";
+                string line = ResourceLine(economy.Model);
+                if (resourceText.text != line)
+                {
+                    resourceText.text = line;
+                }
             }
 
-            if (upgradeButton != null)
-            {
-                // Grey the button out when the player can't afford it.
-                upgradeButton.interactable = economy.CanAffordUpgrade;
-            }
         }
 
-        private void OnUpgradeClicked()
+        /// <summary>
+        /// The resource bar's text, for example "Power 12/8   Water 3/6".
+        /// Made / needed per second. Green when there's enough, red when
+        /// short, grey when nothing uses it yet. Colonists only show the count.
+        /// </summary>
+        public static string ResourceLine(ColonyEconomyModel model)
         {
-            if (economy != null)
+            var parts = new System.Collections.Generic.List<string>();
+            foreach (ResourceType resource in (ResourceType[])System.Enum.GetValues(typeof(ResourceType)))
             {
-                economy.TryBuyUpgrade();
+                double have = model.GetSupply(resource);
+                double need = model.GetDemand(resource);
+                if (need <= 0)
+                {
+                    parts.Add($"<color=#666666>{resource} {FormatNumber(have)}</color>");
+                    continue;
+                }
+
+                string color = model.GetSatisfaction(resource) >= 0.999 ? "#1E8A3E" : "#C62828";
+                parts.Add($"<color={color}>{resource} {FormatNumber(have)}/{FormatNumber(need)}</color>");
             }
+
+            return string.Join("   ", parts);
         }
 
         /// <summary>The popup's text, for example "Welcome back!\nYou were away 2h 5m\nand earned 7.50K credits."</summary>

@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 
 namespace Driftward.Save
 {
@@ -9,16 +10,31 @@ namespace Driftward.Save
     [Serializable]
     public class ColonySaveData
     {
-        /// <summary>Bump this when the save format changes, so old saves can be upgraded.</summary>
-        public const int CurrentVersion = 1;
+        /// <summary>
+        /// Bump this when the save format changes, so old saves can be upgraded.
+        /// 1: credits and one upgrade level. 2: credits and a count per building.
+        /// </summary>
+        public const int CurrentVersion = 2;
 
         public int version;
         public double credits;
+
+        /// <summary>Only in version 1 saves. Kept so they can be upgraded.</summary>
         public int upgradeLevel;
+
+        /// <summary>How many of each building, by building id (version 2 and later).</summary>
+        public List<BuildingSaveEntry> buildings = new List<BuildingSaveEntry>();
 
         /// <summary>When the game was saved, in UTC, as DateTime ticks.</summary>
         public long savedAtUtcTicks;
 
         public DateTime SavedAtUtc => new DateTime(savedAtUtcTicks, DateTimeKind.Utc);
+    }
+
+    [Serializable]
+    public class BuildingSaveEntry
+    {
+        public string id;
+        public int count;
     }
 }

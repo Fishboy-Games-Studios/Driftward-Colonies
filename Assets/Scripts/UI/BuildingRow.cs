@@ -1,0 +1,210 @@
+﻿using Driftward.Economy;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Driftward.UI
+{
+    /// <summary>
+    /// One line in the building list: name and count, a line of flavor text,
+    /// output, progress to the next bonus, and a Buy button with the price.
+    /// A locked building shows as "???" with what unlocks it.
+    /// ColonyHUD makes one of these per building by copying a template row.
+    /// </summary>
+    public class BuildingRow : MonoBehaviour
+    {
+        [SerializeField] private TextMeshProUGUI nameText;
+        [SerializeField] private TextMeshProUGUI descriptionText;
+        [SerializeField] private TextMeshProUGUI outputText;
+        [SerializeField] private TextMeshProUGUI milestoneText;
+        [Tooltip("The bar's background, hidden while the building is locked.")]
+        [SerializeField] private GameObject milestoneBar;
+        [Tooltip("The coloured bar inside the progress bar. It is stretched from 0 to full width to show progress to the next bonus.")]
+        [SerializeField] private RectTransform milestoneFill;
+        [SerializeField] private Button buyButton;
+        [SerializeField] private TextMeshProUGUI buyButtonText;
+
+        private ColonyEconomy economy;
+        private int index = -1;
+
+        /// <summary>Points this row at one building.</summary>
+        public void Bind(ColonyEconomy colony, int buildingIndex)
+        {
+            economy = colony;
+            index = buildingIndex;
+            Refresh();
+        }
+
+        private void OnEnable()
+        {
+            if (buyButton != null)
+            {
+                buyButton.onClick.AddListener(OnBuyClicked);
+            }
+        }
+
+        private void OnDisable()
+        {
+            if (buyButton != null)
+            {
+                buyButton.onClick.RemoveListener(OnBuyClicked);
+            }
+        }
+
+        private void Update() => Refresh();
+
+        private void Refresh()
+        {
+            if (economy == null || economy.Model == null || index < 0)
+            {
+                return;
+            }
+
+            ColonyEconomyModel model = economy.Model;
+            if (model.IsUnlocked(index))
+            {
+                ShowUnlocked(model);
+            }
+            else
+            {
+                ShowLocked(model);
+            }
+        }
+
+        private void ShowUnlocked(ColonyEconomyModel model)
+        {
+            BuildingDefinition building = model.GetDefinition(index);
+            int owned = model.GetOwned(index);
+
+            SetText(nameText, $"{building.displayName}  x{owned}");
+            SetText(descriptionText, FlowLine(building));
+
+            // Efficiency: how fast it runs, limited by its scarcest input.
+            double efficiency = model.GetEfficiency(index);
+            string effColor = efficiency >= 0.999 ? "#1E8A3E" : "#C62828";
+            double multiplier = model.GetMultiplier(index);
+            string status = owned > 0 ? $"<color={effColor}>Running at {efficiency * 100:0}%</color>" : building.description;
+            if (owned > 0 && multiplier > 1)
+            {
+                status += $"   x{multiplier:0} bonus";
+            }
+
+            if (owned > 0 && building.creditsPerSecond > 0)
+            {
+                status += $"   +{ColonyHUD.FormatNumber(model.GetCreditsPerSecond(index))}/sec";
+            }
+
+            SetText(outputText, status);
+
+            int next = model.GetNextMilestone(index);
+            SetText(milestoneText, !model.IsPurchasable(index) ? "" :
+                next > 0 ? $"Next bonus at {next}  (x2 output)" : "All bonuses earned");
+
+            if (buyButton != null)
+            {
+                // The Colony HQ can't be bought, so it has no button.
+                buyButton.gameObject.SetActive(model.IsPurchasable(index));
+            }
+
+            if (!model.IsPurchasable(index))
+            {
+                if (milestoneBar != null)
+                {
+                    milestoneBar.SetActive(false);
+                }
+
+                return;
+            }
+
+            if (milestoneBar != null)
+            {
+                milestoneBar.SetActive(true);
+            }
+
+            if (milestoneFill != null)
+            {
+                // The bar's right edge sits at this fraction of the full width.
+                milestoneFill.anchorMax = new Vector2(model.GetMilestoneProgress(index), 1f);
+            }
+
+            SetText(buyButtonText, $"Buy\n{ColonyHUD.FormatNumber(model.GetCost(index))}");
+            if (buyButton != null)
+            {
+                // Grey the button out when the player can't afford it.
+                buyButton.interactable = model.CanAfford(index);
+            }
+        }
+
+        /// <summary>What one of this building uses and makes, for example "Uses 2 Power, 2 Water  ->  Makes 3 Food".</summary>
+        public static string FlowLine(BuildingDefinition building)
+        {
+            string uses = Amounts(building.uses);
+            string makes = Amounts(building.makes);
+            if (building.creditsPerSecond > 0)
+            {
+                string credits = $"{ColonyHUD.FormatNumber(building.creditsPerSecond)} credits";
+                makes = string.IsNullOrEmpty(makes) ? credits : $"{makes}, {credits}";
+            }
+
+            if (string.IsNullOrEmpty(uses))
+            {
+                return $"Makes {makes} /sec each";
+            }
+
+            return $"Uses {uses}  ->  Makes {makes} /sec each";
+        }
+
+        private static string Amounts(System.Collections.Generic.List<ResourceAmount> list)
+        {
+            if (list == null || list.Count == 0)
+            {
+                return "";
+            }
+
+            var parts = new System.Collections.Generic.List<string>();
+            foreach (ResourceAmount a in list)
+            {
+                parts.Add($"{ColonyHUD.FormatNumber(a.amount)} {a.resource}");
+            }
+
+            return string.Join(", ", parts);
+        }
+
+        private void ShowLocked(ColonyEconomyModel model)
+        {
+            int previousIndex = model.PreviousPurchasable(index);
+            string previous = previousIndex >= 0 ? model.GetDefinition(previousIndex).displayName : "";
+            SetText(nameText, "???");
+            int needed = model.UnlockAtPreviousCount;
+            SetText(descriptionText, $"Own {needed} {previous}{(needed == 1 ? "" : "s")} to unlock");
+            SetText(outputText, "");
+            SetText(milestoneText, "");
+            if (milestoneBar != null)
+            {
+                milestoneBar.SetActive(false);
+            }
+
+            SetText(buyButtonText, "Locked");
+            if (buyButton != null)
+            {
+                buyButton.interactable = false;
+            }
+        }
+
+        private static void SetText(TextMeshProUGUI field, string value)
+        {
+            if (field != null && field.text != value)
+            {
+                field.text = value;
+            }
+        }
+
+        private void OnBuyClicked()
+        {
+            if (economy != null)
+            {
+                economy.TryBuyBuilding(index);
+            }
+        }
+    }
+}

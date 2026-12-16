@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using Driftward.Save;
 using UnityEngine;
 
@@ -10,13 +10,17 @@ namespace Driftward.Economy
     /// what the colony earned while the game was closed, and saves progress.
     ///
     /// Put this on one GameObject in the scene (for example an empty object
-    /// called "Colony"). The HUD reads its numbers and calls TryBuyUpgrade().
+    /// called "Colony") and drag the BuildingCatalog asset into its slot.
+    /// The HUD reads its numbers and calls TryBuyBuilding().
     /// </summary>
     public class ColonyEconomy : MonoBehaviour
     {
         // [SerializeField] makes a private field show up in the Inspector,
         // so the numbers can be tuned in Unity without editing code.
         [SerializeField] private EconomySettings settings = new EconomySettings();
+
+        [Tooltip("The buildings the player can buy, and their prices and output.")]
+        [SerializeField] private BuildingCatalog catalog;
 
         [Tooltip("Save to the device and load on start. Turn off to always start fresh.")]
         [SerializeField] private bool useSaveFile = true;
@@ -28,10 +32,10 @@ namespace Driftward.Economy
         private float secondsUntilAutoSave;
 
         public double Credits => model.Credits;
-        public int UpgradeLevel => model.UpgradeLevel;
-        public double ProductionPerSecond => model.ProductionPerSecond;
-        public double UpgradeCost => model.UpgradeCost;
-        public bool CanAffordUpgrade => model.CanAffordUpgrade;
+        public double CreditsPerSecond => model.CreditsPerSecond;
+
+        /// <summary>The money math, for reading building counts, prices and output.</summary>
+        public ColonyEconomyModel Model => model;
 
         /// <summary>Credits earned while the game was closed, paid out at start. 0 if none.</summary>
         public double LastOfflineEarnings { get; private set; }
@@ -42,7 +46,14 @@ namespace Driftward.Economy
         // Unity calls Awake once, when the object is created, before the first frame.
         private void Awake()
         {
-            model = new ColonyEconomyModel(settings);
+            if (catalog == null)
+            {
+                Debug.LogWarning("ColonyEconomy has no Building Catalog, so there is nothing to buy.", this);
+            }
+
+            model = catalog != null
+                ? new ColonyEconomyModel(settings, catalog.Buildings, catalog.Rules)
+                : new ColonyEconomyModel(settings, null);
             secondsUntilAutoSave = autoSaveInterval;
 
             if (!useSaveFile)
@@ -95,12 +106,12 @@ namespace Driftward.Economy
         }
 
         /// <summary>
-        /// Buys one upgrade if the player can afford it.
-        /// Returns true if it was bought, false if there weren't enough credits.
+        /// Buys one of the building at this position in the catalog, if the
+        /// player can afford it. Returns true if it was bought.
         /// </summary>
-        public bool TryBuyUpgrade()
+        public bool TryBuyBuilding(int index)
         {
-            bool bought = model.TryBuyUpgrade();
+            bool bought = model.TryBuy(index);
             if (bought)
             {
                 SaveNow();

@@ -1,0 +1,115 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 90440fa47932eca4fb0e41f3a03e4819, type: 3}
+  m_Name: BuildingCatalog
+  m_EditorClassIdentifier: Driftward::Driftward.Economy.BuildingCatalog
+  buildings:
+  - id: colony_hq
+    displayName: Colony HQ
+    description: Where it all began. Earth still sends a small stipend.
+    purchasable: 0
+    startingCount: 1
+    baseCost: 0
+    costGrowth: 1
+    uses: []
+    makes: []
+    creditsPerSecond: 3
+  - id: solar_panel
+    displayName: Solar Panel
+    description: Soaks up starlight. Cheap, quiet, everywhere.
+    purchasable: 1
+    startingCount: 0
+    baseCost: 10
+    costGrowth: 1.12
+    uses: []
+    makes:
+    - resource: 0
+      amount: 4
+    creditsPerSecond: 0
+  - id: ice_extractor
+    displayName: Ice Extractor
+    description: Melts buried ice into drinkable water.
+    purchasable: 1
+    startingCount: 0
+    baseCost: 20
+    costGrowth: 1.13
+    uses:
+    - resource: 0
+      amount: 2
+    makes:
+    - resource: 1
+      amount: 3
+    creditsPerSecond: 0
+  - id: hydroponics_farm
+    displayName: Hydroponics Farm
+    description: Rows of greens under purple lamps.
+    purchasable: 1
+    startingCount: 0
+    baseCost: 45
+    costGrowth: 1.13
+    uses:
+    - resource: 0
+      amount: 2
+    - resource: 1
+      amount: 2
+    makes:
+    - resource: 2
+      amount: 3
+    creditsPerSecond: 0
+  - id: hab_dome
+    displayName: Hab Dome
+    description: Room for four colonists, each earning their keep.
+    purchasable: 1
+    startingCount: 0
+    baseCost: 120
+    costGrowth: 1.15
+    uses:
+    - resource: 0
+      amount: 1
+    - resource: 1
+      amount: 1
+    - resource: 2
+      amount: 2
+    makes:
+    - resource: 3
+      amount: 4
+    creditsPerSecond: 4
+  - id: ore_drill
+    displayName: Ore Drill
+    description: Chews through rock for metals worth hauling.
+    purchasable: 1
+    startingCount: 0
+    baseCost: 3000
+    costGrowth: 1.14
+    uses:
+    - resource: 0
+      amount: 3
+    makes:
+    - resource: 4
+      amount: 5
+    creditsPerSecond: 0
+  - id: cargo_launcher
+    displayName: Cargo Launcher
+    description: Flings crates of ore to orbit, 15 credits each.
+    purchasable: 1
+    startingCount: 0
+    baseCost: 25000
+    costGrowth: 1.15
+    uses:
+    - resource: 0
+      amount: 5
+    - resource: 4
+      amount: 10
+    makes: []
+    creditsPerSecond: 150
+  unlockAtPreviousCount: 3
+  milestones: 190000003200000064000000c8000000i

@@ -1,0 +1,387 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Text;
+using Driftward.Economy;
+
+namespace Driftward.Tests.Balance
+{
+    /// <summary>
+    /// Plays the colony with a simple bot, using the real economy model, to
+    /// see how the numbers feel over time without anyone tapping buttons.
+    /// Pure C#, so it runs fast and gives the same answer every time.
+    /// </summary>
+    public class BalanceSimulator
+    {
+        public enum Strategy
+        {
+            /// <summary>Saves up for whatever adds the most credits/sec per credit, support buildings included.</summary>
+            Greedy,
+            /// <summary>Buys the cheapest thing it can afford, whenever it can.</summary>
+            Cheapest,
+        }
+
+        private static readonly int[] ReportMinutes = { 1, 5, 15, 30, 60, 120 };
+        private static readonly ResourceType[] Resources = (ResourceType[])Enum.GetValues(typeof(ResourceType));
+
+        private readonly IReadOnlyList<BuildingDefinition> buildings;
+        private readonly BuildingRules rules;
+        private readonly EconomySettings settings;
+
+        public BalanceSimulator(IReadOnlyList<BuildingDefinition> buildings, BuildingRules rules, EconomySettings settings)
+        {
+            this.buildings = buildings;
+            this.rules = rules;
+            this.settings = settings;
+        }
+
+        public class Result
+        {
+            public Strategy Strategy;
+            public int Seconds;
+            public readonly Dictionary<string, int> UnlockedAt = new Dictionary<string, int>();
+            public readonly Dictionary<string, int> FirstBoughtAt = new Dictionary<string, int>();
+            public readonly SortedDictionary<int, double> CreditsPerSecondAtMinute = new SortedDictionary<int, double>();
+            public readonly Dictionary<ResourceType, int> ShortSeconds = new Dictionary<ResourceType, int>();
+            public readonly Dictionary<ResourceType, int> ShortSpells = new Dictionary<ResourceType, int>();
+            public readonly Dictionary<ResourceType, int> LongestShortSpell = new Dictionary<ResourceType, int>();
+            public readonly Dictionary<int, int> FirstMilestoneAt = new Dictionary<int, int>();
+            public readonly Dictionary<string, int> FinalCounts = new Dictionary<string, int>();
+            public int Purchases;
+            public int LongestWaitSeconds;
+            public int LongestWaitEndedAt;
+            public int LongestWaitFirstHour;
+            public double FinalCreditsPerSecond;
+        }
+
+        public Result Run(Strategy strategy, int seconds = 7200)
+        {
+            var model = new ColonyEconomyModel(settings, buildings, rules);
+            var result = new Result { Strategy = strategy, Seconds = seconds };
+            var shortRun = new Dictionary<ResourceType, int>();
+            foreach (ResourceType r in Resources)
+            {
+                result.ShortSeconds[r] = 0;
+                result.ShortSpells[r] = 0;
+                result.LongestShortSpell[r] = 0;
+                shortRun[r] = 0;
+            }
+
+            int lastPurchase = 0;
+            Record(model, result, 0);
+
+            for (int t = 1; t <= seconds; t++)
+            {
+                model.Tick(1);
+
+                int guard = 0;
+                int pick;
+                while (guard++ < 50 && (pick = Choose(model, strategy)) >= 0 && model.TryBuy(pick))
+                {
+                    result.Purchases++;
+                    string id = buildings[pick].id;
+                    if (!result.FirstBoughtAt.ContainsKey(id))
+                    {
+                        result.FirstBoughtAt[id] = t;
+                    }
+
+                    int wait = t - lastPurchase;
+                    if (t <= 3600 && wait > result.LongestWaitFirstHour)
+                    {
+                        result.LongestWaitFirstHour = wait;
+                    }
+
+                    if (wait > result.LongestWaitSeconds)
+                    {
+                        result.LongestWaitSeconds = wait;
+                        result.LongestWaitEndedAt = t;
+                    }
+
+                    lastPurchase = t;
+                }
+
+                Record(model, result, t);
+
+                foreach (ResourceType r in Resources)
+                {
+                    bool isShort = model.GetDemand(r) > 0 && model.GetSatisfaction(r) < 0.999;
+                    if (isShort)
+                    {
+                        result.ShortSeconds[r]++;
+                        if (shortRun[r] == 0)
+                        {
+                            result.ShortSpells[r]++;
+                        }
+
+                        shortRun[r]++;
+                        result.LongestShortSpell[r] = Math.Max(result.LongestShortSpell[r], shortRun[r]);
+                    }
+                    else
+                    {
+                        shortRun[r] = 0;
+                    }
+                }
+
+                if (t % 60 == 0 && ReportMinutes.Contains(t / 60))
+                {
+                    result.CreditsPerSecondAtMinute[t / 60] = model.CreditsPerSecond;
+                }
+            }
+
+            int tailWait = seconds - lastPurchase;
+            if (tailWait > result.LongestWaitSeconds)
+            {
+                result.LongestWaitSeconds = tailWait;
+                result.LongestWaitEndedAt = seconds;
+            }
+
+            for (int i = 0; i < buildings.Count; i++)
+            {
+                result.FinalCounts[buildings[i].id] = model.GetOwned(i);
+            }
+
+            result.FinalCreditsPerSecond = model.CreditsPerSecond;
+            return result;
+        }
+
+        private void Record(ColonyEconomyModel model, Result result, int t)
+        {
+            for (int i = 0; i < buildings.Count; i++)
+            {
+                string id = buildings[i].id;
+                if (model.IsPurchasable(i) && model.IsUnlocked(i) && !result.UnlockedAt.ContainsKey(id))
+                {
+                    result.UnlockedAt[id] = t;
+                }
+
+                foreach (int milestone in rules.Milestones)
+                {
+                    if (model.GetOwned(i) >= milestone && !result.FirstMilestoneAt.ContainsKey(milestone))
+                    {
+                        result.FirstMilestoneAt[milestone] = t;
+                    }
+                }
+            }
+        }
+
+        // ---------- Strategies ----------
+
+        /// <summary>The building to buy now, or -1 to wait.</summary>
+        private int Choose(ColonyEconomyModel model, Strategy strategy)
+        {
+            return strategy == Strategy.Cheapest ? ChooseCheapest(model) : ChooseGreedy(model);
+        }
+
+        private static int ChooseCheapest(ColonyEconomyModel model)
+        {
+            int best = -1;
+            for (int i = 0; i < model.BuildingCount; i++)
+            {
+                if (model.CanAfford(i) && (best < 0 || model.GetCost(i) < model.GetCost(best)))
+                {
+                    best = i;
+                }
+            }
+
+            return best;
+        }
+
+        /// <summary>
+        /// For each building, plans a small "bundle": the building plus the
+        /// support buildings it would need to run at full speed. Picks the
+        /// bundle with the best credits/sec gained per credit spent, and buys
+        /// its first item when affordable (otherwise waits for it). When no
+        /// bundle earns anything yet, works toward unlocking the next building.
+        /// </summary>
+        private int ChooseGreedy(ColonyEconomyModel model)
+        {
+            double baseRate = model.CreditsPerSecond;
+            int bestFirst = -1;
+            double bestScore = 0;
+            double bestCost = 0;
+
+            for (int i = 0; i < model.BuildingCount; i++)
+            {
+                if (!model.IsPurchasable(i) || !model.IsUnlocked(i))
+                {
+                    continue;
+                }
+
+                Plan(model, i, out int first, out double cost, out double gain);
+                if (first < 0 || cost <= 0 || gain <= baseRate * 1e-9)
+                {
+                    continue;
+                }
+
+                double score = gain / cost;
+                if (score > bestScore)
+                {
+                    bestScore = score;
+                    bestFirst = first;
+                    bestCost = cost;
+                }
+            }
+
+            // Working toward the next unlock is worth it when it's cheap next
+            // to the best bundle, or when nothing else earns anything.
+            int unlockStep = NextUnlockStep(model);
+            if (unlockStep >= 0 && (bestFirst < 0 || model.GetCost(unlockStep) * 2 < bestCost))
+            {
+                return model.CanAfford(unlockStep) ? unlockStep : -1;
+            }
+
+            if (bestFirst < 0)
+            {
+                return -1;
+            }
+
+            return model.CanAfford(bestFirst) ? bestFirst : -1;
+        }
+
+        /// <summary>
+        /// Buys `target` on a copy of the colony, then keeps adding whichever
+        /// unlocked building makes the scarcest input, until the colony runs
+        /// smoothly again (or 12 steps). Returns the first item, total cost
+        /// and credits/sec gained.
+        /// </summary>
+        private void Plan(ColonyEconomyModel model, int target, out int first, out double cost, out double gain)
+        {
+            ColonyEconomyModel copy = Copy(model, double.MaxValue / 4);
+            double startRate = copy.CreditsPerSecond;
+            first = -1;
+            cost = 0;
+
+            int next = target;
+            for (int step = 0; step < 12 && next >= 0; step++)
+            {
+                double price = copy.GetCost(next);
+                if (!copy.TryBuy(next))
+                {
+                    break;
+                }
+
+                if (first < 0)
+                {
+                    first = next;
+                }
+
+                cost += price;
+                next = SupplierForWorstShortage(copy);
+            }
+
+            gain = copy.CreditsPerSecond - startRate;
+        }
+
+        /// <summary>The unlocked building that makes the most-short resource, or -1 if nothing is short.</summary>
+        private static int SupplierForWorstShortage(ColonyEconomyModel model)
+        {
+            ResourceType? worst = null;
+            double lowest = 0.999;
+            foreach (ResourceType r in Resources)
+            {
+                if (model.GetDemand(r) > 0 && model.GetSatisfaction(r) < lowest)
+                {
+                    lowest = model.GetSatisfaction(r);
+                    worst = r;
+                }
+            }
+
+            if (worst == null)
+            {
+                return -1;
+            }
+
+            int best = -1;
+            for (int i = 0; i < model.BuildingCount; i++)
+            {
+                if (!model.IsPurchasable(i) || !model.IsUnlocked(i))
+                {
+                    continue;
+                }
+
+                BuildingDefinition b = model.GetDefinition(i);
+                if (b.makes != null && b.makes.Any(m => m.resource == worst.Value && m.amount > 0) &&
+                    (best < 0 || model.GetCost(i) < model.GetCost(best)))
+                {
+                    best = i;
+                }
+            }
+
+            return best;
+        }
+
+        /// <summary>The buyable building that gets the next locked one closer to unlocking, or -1.</summary>
+        private static int NextUnlockStep(ColonyEconomyModel model)
+        {
+            for (int i = 0; i < model.BuildingCount; i++)
+            {
+                if (model.IsPurchasable(i) && !model.IsUnlocked(i))
+                {
+                    return model.PreviousPurchasable(i);
+                }
+            }
+
+            return -1;
+        }
+
+        private ColonyEconomyModel Copy(ColonyEconomyModel model, double credits)
+        {
+            var data = model.ToSaveData(DateTime.UtcNow);
+            data.credits = credits;
+            var copy = new ColonyEconomyModel(settings, buildings, rules);
+            copy.LoadFrom(data);
+            return copy;
+        }
+
+        // ---------- Report ----------
+
+        public string Describe(Result r)
+        {
+            var s = new StringBuilder();
+            s.AppendLine($"Strategy: {r.Strategy} ({r.Seconds / 60} simulated minutes, {r.Purchases} purchases)");
+            s.AppendLine("  Building           unlocked   first bought   owned at end");
+            foreach (BuildingDefinition b in buildings)
+            {
+                if (!b.purchasable)
+                {
+                    continue;
+                }
+
+                s.AppendLine(string.Format(CultureInfo.InvariantCulture, "  {0,-18} {1,8}   {2,12}   {3,6}",
+                    b.displayName, Clock(r.UnlockedAt, b.id), Clock(r.FirstBoughtAt, b.id),
+                    r.FinalCounts.TryGetValue(b.id, out int n) ? n : 0));
+            }
+
+            s.Append("  Credits/sec:");
+            foreach (var kv in r.CreditsPerSecondAtMinute)
+            {
+                s.Append(string.Format(CultureInfo.InvariantCulture, "  {0}m={1:0.#}", kv.Key, kv.Value));
+            }
+
+            s.AppendLine();
+            s.AppendLine("  Shortages (share of time short, separate spells, longest spell):");
+            foreach (ResourceType res in Resources)
+            {
+                s.AppendLine(string.Format(CultureInfo.InvariantCulture, "    {0,-10} {1,5:0.0}%  {2,4} spells  longest {3}",
+                    res, 100.0 * r.ShortSeconds[res] / r.Seconds, r.ShortSpells[res], Duration(r.LongestShortSpell[res])));
+            }
+
+            s.Append("  First milestone reached:");
+            foreach (int m in rules.Milestones)
+            {
+                s.Append($"  {m}={Clock(r.FirstMilestoneAt, m)}");
+            }
+
+            s.AppendLine();
+            s.AppendLine($"  Longest wait between purchases: {Duration(r.LongestWaitFirstHour)} in the first hour, {Duration(r.LongestWaitSeconds)} overall (ending at {Duration(r.LongestWaitEndedAt)})");
+            return s.ToString();
+        }
+
+        private static string Clock<TKey>(Dictionary<TKey, int> times, TKey key) =>
+            times.TryGetValue(key, out int t) ? Duration(t) : "never";
+
+        public static string Duration(int seconds) =>
+            seconds < 60 ? $"{seconds}s" : $"{seconds / 60}m{seconds % 60:00}s";
+    }
+}

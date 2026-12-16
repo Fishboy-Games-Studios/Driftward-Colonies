@@ -1,86 +1,215 @@
 ﻿using System;
+using System.Collections.Generic;
 using Driftward.Save;
 
 namespace Driftward.Economy
 {
     /// <summary>
-    /// The tuning numbers for the colony's economy. Shown in the Inspector
-    /// on ColonyEconomy so they can be changed without editing code.
+    /// The tuning numbers for the colony as a whole. Shown in the Inspector
+    /// on ColonyEconomy. Each building's own numbers are in the BuildingCatalog.
     /// </summary>
     [Serializable]
     public class EconomySettings
     {
-        public double startingCredits = 0;
-        public double baseProductionPerSecond = 1;
-        public double productionPerUpgrade = 1;
-        public double baseUpgradeCost = 10;
-        public double upgradeCostGrowth = 1.15;
+        /// <summary>Credits a new game starts with.</summary>
+        public double startingCredits = 50;
 
         /// <summary>Most hours of earnings the player can collect while away.</summary>
         public double maxOfflineHours = 8;
     }
 
     /// <summary>
-    /// The money math on its own, with no Unity objects involved. Keeping it
-    /// separate means the automatic tests can check it directly, and the
-    /// MonoBehaviour (ColonyEconomy) just passes time and taps to it.
+    /// The colony's math on its own, with no Unity objects involved, so the
+    /// automatic tests can check it directly.
+    ///
+    /// How the resource chain works:
+    /// - Buildings make and use resources (Power, Water, Food, Colonists, Ore)
+    ///   every second. These are never stored, only compared.
+    /// - For each resource, satisfaction = supply / demand, at most 100%.
+    /// - A building runs at the lowest satisfaction of the things it uses
+    ///   (its "efficiency"), so its output and credits shrink with it.
+    ///   A shortage of Power slows Water, which then slows Food, and so on.
+    /// - Credits are the only thing that is saved up.
+    /// The rates only change when a building is bought, so they're worked out
+    /// then and reused every frame.
     /// </summary>
     public class ColonyEconomyModel
     {
-        private readonly EconomySettings settings;
+        private static readonly ResourceType[] AllResources = (ResourceType[])Enum.GetValues(typeof(ResourceType));
 
-        public ColonyEconomyModel(EconomySettings settings)
+        private readonly EconomySettings settings;
+        private readonly IReadOnlyList<BuildingDefinition> buildings;
+        private readonly BuildingRules rules;
+        private readonly int[] owned;
+
+        private readonly double[] efficiency;
+        private readonly double[] supply = new double[AllResources.Length];
+        private readonly double[] demand = new double[AllResources.Length];
+        private double creditsPerSecond;
+
+        public ColonyEconomyModel(EconomySettings settings, IReadOnlyList<BuildingDefinition> buildings, BuildingRules rules = null)
         {
             this.settings = settings ?? throw new ArgumentNullException(nameof(settings));
+            this.buildings = buildings ?? Array.Empty<BuildingDefinition>();
+            this.rules = rules ?? BuildingRules.Default;
+            owned = new int[this.buildings.Count];
+            efficiency = new double[this.buildings.Count];
             Credits = settings.startingCredits;
+            ResetToStartingCounts();
+            Recalculate();
         }
 
         /// <summary>Credits the player has right now.</summary>
         public double Credits { get; private set; }
 
-        /// <summary>How many upgrades the player has bought.</summary>
-        public int UpgradeLevel { get; private set; }
+        /// <summary>Credits earned per second by the whole colony.</summary>
+        public double CreditsPerSecond => creditsPerSecond;
 
-        /// <summary>Credits earned per second at the current upgrade level.</summary>
-        public double ProductionPerSecond =>
-            settings.baseProductionPerSecond + settings.productionPerUpgrade * UpgradeLevel;
+        /// <summary>How many kinds of building there are.</summary>
+        public int BuildingCount => buildings.Count;
 
-        /// <summary>Price of the next upgrade: baseCost Ã— growth ^ level.</summary>
-        public double UpgradeCost =>
-            settings.baseUpgradeCost * Math.Pow(settings.upgradeCostGrowth, UpgradeLevel);
+        /// <summary>How many of the building above are needed to unlock the next one.</summary>
+        public int UnlockAtPreviousCount => rules.UnlockAtPreviousCount;
 
-        /// <summary>True when the player has enough credits for the next upgrade.</summary>
-        public bool CanAffordUpgrade => Credits >= UpgradeCost;
+        public BuildingDefinition GetDefinition(int index) => buildings[index];
+
+        /// <summary>How many of this building the player has.</summary>
+        public int GetOwned(int index) => owned[index];
+
+        // ---------- Resources ----------
+
+        /// <summary>How much of a resource all buildings make per second, after slowdowns.</summary>
+        public double GetSupply(ResourceType resource) => supply[(int)resource];
+
+        /// <summary>How much of a resource all buildings would use per second at full speed.</summary>
+        public double GetDemand(ResourceType resource) => demand[(int)resource];
+
+        /// <summary>Supply / demand, at most 1. 1 when nothing needs it.</summary>
+        public double GetSatisfaction(ResourceType resource) => Satisfaction(supply[(int)resource], demand[(int)resource]);
+
+        /// <summary>How fast this building runs, from 0 to 1: the lowest satisfaction of what it uses.</summary>
+        public double GetEfficiency(int index) => efficiency[index];
+
+        /// <summary>Credits per second from all of this building.</summary>
+        public double GetCreditsPerSecond(int index) =>
+            owned[index] * buildings[index].creditsPerSecond * efficiency[index] * GetMultiplier(index);
+
+        // ---------- Buying ----------
+
+        /// <summary>Price of the next one: baseCost x growth ^ (owned - starting count).</summary>
+        public double GetCost(int index)
+        {
+            BuildingDefinition b = buildings[index];
+            int bought = Math.Max(0, owned[index] - b.startingCount);
+            return b.baseCost * Math.Pow(b.costGrowth, bought);
+        }
+
+        public bool IsPurchasable(int index) => buildings[index].purchasable;
+
+        /// <summary>True when the player can buy this building right now.</summary>
+        public bool CanAfford(int index) => IsPurchasable(index) && IsUnlocked(index) && Credits >= GetCost(index);
+
+        /// <summary>
+        /// The first building you can buy is always unlocked. Each one after it
+        /// unlocks once the player owns enough of the buyable one above it.
+        /// Buildings you can't buy (the Colony HQ) are always shown. One the
+        /// player already owns stays unlocked, even if the rules change later.
+        /// </summary>
+        public bool IsUnlocked(int index)
+        {
+            if (!IsPurchasable(index) || owned[index] > 0)
+            {
+                return true;
+            }
+
+            int previous = PreviousPurchasable(index);
+            return previous < 0 || owned[previous] >= rules.UnlockAtPreviousCount;
+        }
+
+        /// <summary>The buyable building just above this one, or -1 if there is none.</summary>
+        public int PreviousPurchasable(int index)
+        {
+            for (int i = index - 1; i >= 0; i--)
+            {
+                if (IsPurchasable(i))
+                {
+                    return i;
+                }
+            }
+
+            return -1;
+        }
+
+        /// <summary>Buys one if it's buyable, unlocked and affordable. Returns true if it was bought.</summary>
+        public bool TryBuy(int index)
+        {
+            if (index < 0 || index >= owned.Length || !CanAfford(index))
+            {
+                return false;
+            }
+
+            Credits -= GetCost(index);
+            owned[index]++;
+            Recalculate();
+            return true;
+        }
+
+        // ---------- Milestones ----------
+
+        /// <summary>How many milestones this building has reached.</summary>
+        public int GetMilestonesReached(int index)
+        {
+            int reached = 0;
+            foreach (int milestone in rules.Milestones)
+            {
+                if (owned[index] >= milestone)
+                {
+                    reached++;
+                }
+            }
+
+            return reached;
+        }
+
+        /// <summary>Milestone bonus: x1 at first, then doubled at each milestone (x2, x4, x8, x16).</summary>
+        public double GetMultiplier(int index) => Math.Pow(2, GetMilestonesReached(index));
+
+        /// <summary>The count where this building's output doubles next, or -1 after the last milestone.</summary>
+        public int GetNextMilestone(int index)
+        {
+            int reached = GetMilestonesReached(index);
+            return reached < rules.Milestones.Length ? rules.Milestones[reached] : -1;
+        }
+
+        /// <summary>How far from the last milestone to the next one, from 0 to 1 (1 after the last).</summary>
+        public float GetMilestoneProgress(int index)
+        {
+            int reached = GetMilestonesReached(index);
+            if (reached >= rules.Milestones.Length)
+            {
+                return 1f;
+            }
+
+            int from = reached > 0 ? rules.Milestones[reached - 1] : 0;
+            int to = rules.Milestones[reached];
+            return (owned[index] - from) / (float)(to - from);
+        }
+
+        // ---------- Time ----------
 
         /// <summary>Adds the earnings for the given number of seconds.</summary>
         public void Tick(double seconds)
         {
             if (seconds > 0)
             {
-                Credits += ProductionPerSecond * seconds;
+                Credits += creditsPerSecond * seconds;
             }
-        }
-
-        /// <summary>
-        /// Buys one upgrade if the player can afford it.
-        /// Returns true if it was bought, false if there weren't enough credits.
-        /// </summary>
-        public bool TryBuyUpgrade()
-        {
-            double cost = UpgradeCost;
-            if (Credits < cost)
-            {
-                return false;
-            }
-
-            Credits -= cost;
-            UpgradeLevel++;
-            return true;
         }
 
         /// <summary>
         /// Gives the player what the colony earned while the game was closed,
-        /// capped at maxOfflineHours. Returns the credits added.
+        /// capped at maxOfflineHours. Returns the credits added. Rates don't
+        /// change while the game is closed, so this is exact.
         /// A negative time (the phone's clock was moved back) earns nothing.
         /// </summary>
         public double ApplyOfflineEarnings(TimeSpan timeAway)
@@ -91,24 +220,113 @@ namespace Driftward.Economy
                 return 0;
             }
 
-            double earned = ProductionPerSecond * seconds;
+            double earned = creditsPerSecond * seconds;
             Credits += earned;
             return earned;
         }
 
+        // ---------- The resource chain ----------
+
+        /// <summary>
+        /// Works out every building's efficiency, the supply and demand of each
+        /// resource, and credits per second.
+        ///
+        /// It starts by assuming everything runs at 100%, then repeats: work
+        /// out supply from the current efficiencies, then efficiencies from the
+        /// new supply. Each pass settles one more step of the chain (Power,
+        /// then Water, then Food...), so a few passes give the exact answer
+        /// for any chain without loops.
+        /// </summary>
+        private void Recalculate()
+        {
+            for (int i = 0; i < efficiency.Length; i++)
+            {
+                efficiency[i] = 1;
+            }
+
+            // Demand is what buildings would use at full speed, so it doesn't change between passes.
+            Array.Clear(demand, 0, demand.Length);
+            for (int i = 0; i < buildings.Count; i++)
+            {
+                foreach (ResourceAmount use in Uses(i))
+                {
+                    demand[(int)use.resource] += owned[i] * use.amount;
+                }
+            }
+
+            int passes = AllResources.Length + 2;
+            for (int pass = 0; pass < passes; pass++)
+            {
+                Array.Clear(supply, 0, supply.Length);
+                for (int i = 0; i < buildings.Count; i++)
+                {
+                    double rate = owned[i] * efficiency[i] * GetMultiplier(i);
+                    foreach (ResourceAmount make in Makes(i))
+                    {
+                        supply[(int)make.resource] += rate * make.amount;
+                    }
+                }
+
+                for (int i = 0; i < buildings.Count; i++)
+                {
+                    double lowest = 1;
+                    foreach (ResourceAmount use in Uses(i))
+                    {
+                        if (use.amount > 0)
+                        {
+                            lowest = Math.Min(lowest, GetSatisfaction(use.resource));
+                        }
+                    }
+
+                    efficiency[i] = lowest;
+                }
+            }
+
+            creditsPerSecond = 0;
+            for (int i = 0; i < buildings.Count; i++)
+            {
+                creditsPerSecond += GetCreditsPerSecond(i);
+            }
+        }
+
+        private static double Satisfaction(double have, double need) =>
+            need <= 0 ? 1 : Math.Min(1, have / need);
+
+        private IEnumerable<ResourceAmount> Uses(int index) =>
+            (IEnumerable<ResourceAmount>)buildings[index].uses ?? Array.Empty<ResourceAmount>();
+
+        private IEnumerable<ResourceAmount> Makes(int index) =>
+            (IEnumerable<ResourceAmount>)buildings[index].makes ?? Array.Empty<ResourceAmount>();
+
+        private void ResetToStartingCounts()
+        {
+            for (int i = 0; i < owned.Length; i++)
+            {
+                owned[i] = Math.Max(0, buildings[i].startingCount);
+            }
+        }
+
+        // ---------- Saving ----------
+
         /// <summary>Copies the current progress into a save file record.</summary>
         public ColonySaveData ToSaveData(DateTime nowUtc)
         {
-            return new ColonySaveData
+            var data = new ColonySaveData
             {
                 version = ColonySaveData.CurrentVersion,
                 credits = Credits,
-                upgradeLevel = UpgradeLevel,
                 savedAtUtcTicks = nowUtc.Ticks,
             };
+
+            for (int i = 0; i < owned.Length; i++)
+            {
+                data.buildings.Add(new BuildingSaveEntry { id = buildings[i].id, count = owned[i] });
+            }
+
+            return data;
         }
 
-        /// <summary>Restores progress from a save file record.</summary>
+        /// <summary>Restores progress from a save file record, upgrading old saves.</summary>
         public void LoadFrom(ColonySaveData data)
         {
             if (data == null)
@@ -117,7 +335,55 @@ namespace Driftward.Economy
             }
 
             Credits = Math.Max(0, data.credits);
-            UpgradeLevel = Math.Max(0, data.upgradeLevel);
+            ResetToStartingCounts();
+
+            if (data.version < 2)
+            {
+                // Version 1 had one upgrade instead of buildings. Upgrades don't
+                // map onto the new chain (a Solar Panel alone earns nothing), so
+                // the player gets back every credit they spent on them instead.
+                Credits += Version1UpgradeRefund(data.upgradeLevel);
+            }
+            else if (data.buildings != null)
+            {
+                // Match by id, not by position, so reordering the catalog is safe.
+                // Buildings that no longer exist are skipped.
+                foreach (BuildingSaveEntry entry in data.buildings)
+                {
+                    int index = IndexOf(entry.id);
+                    if (index >= 0 && IsPurchasable(index))
+                    {
+                        owned[index] = Math.Max(0, entry.count);
+                    }
+                }
+            }
+
+            Recalculate();
+        }
+
+        /// <summary>What a version 1 player spent on upgrades: 10 x 1.15^level for each level bought.</summary>
+        public static double Version1UpgradeRefund(int upgradeLevel)
+        {
+            double total = 0;
+            for (int level = 0; level < upgradeLevel; level++)
+            {
+                total += 10 * Math.Pow(1.15, level);
+            }
+
+            return total;
+        }
+
+        private int IndexOf(string id)
+        {
+            for (int i = 0; i < buildings.Count; i++)
+            {
+                if (buildings[i].id == id)
+                {
+                    return i;
+                }
+            }
+
+            return -1;
         }
     }
 }
