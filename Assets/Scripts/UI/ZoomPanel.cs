@@ -19,24 +19,19 @@ namespace Driftward.UI
     /// </summary>
     public sealed class ZoomPanel : MonoBehaviour
     {
-        private static readonly Color Space = new Color(0.04f, 0.05f, 0.11f, 1f);
-        private static readonly Color Starlight = new Color(0.86f, 0.9f, 1f);
-        private static readonly Color Faint = new Color(0.62f, 0.66f, 0.78f);
-        private static readonly Color PathColor = new Color(0.55f, 0.6f, 0.8f, 0.55f);
-        private static readonly Color Unknown = new Color(0.3f, 0.32f, 0.42f);
-        private static readonly Color ZoomBlue = new Color(0.2f, 0.3f, 0.55f);
+        private static readonly Color Space = new Color(0.03f, 0.1f, 0.13f, 1f);
+        private static readonly Color Starlight = Theme.Cream;
+        private static readonly Color Faint = Theme.SoftText;
+        private static readonly Color PathColor = Theme.WithAlpha(Theme.Sky, 0.45f);
+        private static readonly Color Unknown = Theme.Disabled;
 
         [SerializeField] private ColonyEconomy economy;
 
-        [Tooltip("The canvas to put the button and the zoomed-out views on.")]
+        [Tooltip("The canvas the game's UI is built on.")]
         [SerializeField] private RectTransform canvas;
-
-        [Tooltip("Where the Zoom out button sits on the canvas.")]
-        [SerializeField] private Vector2 position = new Vector2(250, 250);
 
         private static Sprite circle;
 
-        private Button zoomButton;
         private RectTransform view;
         private TextMeshProUGUI details;
         private string shownState = "";
@@ -52,7 +47,29 @@ namespace Driftward.UI
                 return;
             }
 
-            zoomButton = UiKit.Button(UiKit.Box(canvas, "ZoomOutButton", new Vector2(480, 70), position), "Zoom out: Planet", 30, ZoomBlue, ZoomOut);
+            // A "Look around" card on the Drift tab, with a button for each view.
+            UiShell shell = UiShell.For(canvas);
+            RectTransform section = shell.Section(UiTab.Drift, 10, "LookAround");
+            RectTransform card = UiKit.Child(section, "LookAround", 250);
+            UiKit.Card(card, Theme.Card, 36f);
+            UiKit.Label(UiKit.Anchored(card, "Title", new Vector2(0, 1), new Vector2(1, 1), 30, -76, 30, 24), "Look around", Theme.Heading,
+                Theme.Cream, TextAlignmentOptions.MidlineLeft, heading: true, wrap: false);
+            RectTransform buttons = UiKit.Anchored(card, "Buttons", Vector2.zero, new Vector2(1, 0), 30, 30, 30, -(30 + Theme.ButtonHeight));
+            HorizontalLayoutGroup row = UiKit.Row(buttons, Theme.Gap);
+            row.childForceExpandWidth = true;
+            row.childForceExpandHeight = true;
+            ViewButton(buttons, "PlanetButton", "The planet", Icon.Planet, () => Show(ZoomLevel.Planet));
+            ViewButton(buttons, "GalaxyButton", "Galaxy map", Icon.Star, () => Show(ZoomLevel.Galaxy));
+        }
+
+        private static void ViewButton(RectTransform parent, string name, string label, Icon icon, System.Action onClick)
+        {
+            RectTransform rt = UiKit.Child(parent, name);
+            UiKit.Secondary(rt, null, onClick);
+            UiKit.IconImage(UiKit.Pinned(rt, "Icon", new Vector2(0, 0.5f), new Vector2(60, 60), new Vector2(22, 0)), icon);
+            UiKit.Label(UiKit.Anchored(rt, "Label", Vector2.zero, Vector2.one, 94, 8, 16, 8), label, Theme.Body, Theme.Cream,
+                TextAlignmentOptions.MidlineLeft, heading: true, wrap: false);
+            rt.GetComponent<ButtonLook>().Refresh();
         }
 
         private void Update()
@@ -87,6 +104,7 @@ namespace Driftward.UI
 
             view = UiKit.Fill(canvas, "ZoomView");
             UiKit.Panel(view, Space);
+            view.gameObject.AddComponent<SafeAreaFit>();
             Stars(view);
             if (level == ZoomLevel.Planet)
             {
@@ -124,9 +142,7 @@ namespace Driftward.UI
             string planet = economy.Drift != null ? economy.Drift.PlanetName : "Your planet";
             float terraformed = m.ProjectCount <= 0 ? 0 : (float)m.ProjectsDone / m.ProjectCount;
 
-            UiKit.Text(UiKit.Box(root, "Title", new Vector2(1000, 90), new Vector2(0, 820)), planet, 60, Starlight).fontStyle = FontStyles.Bold;
-            UiKit.Text(UiKit.Box(root, "Stage", new Vector2(1000, 60), new Vector2(0, 750)),
-                $"{m.LevelName}  ·  {GalaxyMap.StageName(m.ProjectsDone, m.ProjectCount)}", 34, Faint);
+            Title(root, planet, $"{m.LevelName}  ·  {GalaxyMap.StageName(m.ProjectsDone, m.ProjectCount)}");
 
             // The planet, with patches of green and water that grow as terraforming goes on.
             Vector2 center = new Vector2(0, 320);
@@ -151,15 +167,18 @@ namespace Driftward.UI
             }
 
             Random.state = saved;
-            Circle(root, "Colony", 46, center + new Vector2(-40, 60), UiKit.Sun);
-            UiKit.Text(UiKit.Box(root, "ColonyLabel", new Vector2(300, 50), center + new Vector2(-40, 115)), "Your colony", 26, Color.white)
-                .fontStyle = FontStyles.Bold;
+            Circle(root, "Colony", 46, center + new Vector2(-40, 60), Theme.Sun);
+            UiKit.Label(UiKit.Box(root, "ColonyLabel", new Vector2(300, 50), center + new Vector2(-40, 115)), "Your colony", Theme.Small, Theme.Cream,
+                TextAlignmentOptions.Center, heading: true, wrap: false);
 
-            UiKit.Text(UiKit.Box(root, "ProjectsTitle", new Vector2(900, 60), new Vector2(0, -60)), "Terraforming", 38, Starlight).fontStyle = FontStyles.Bold;
-            UiKit.Text(UiKit.Box(root, "Projects", new Vector2(900, 520), new Vector2(0, -360)), ProjectList(m), 30, Starlight, TextAlignmentOptions.Top);
+            RectTransform list = UiKit.Box(root, "ProjectsCard", new Vector2(960, 600), new Vector2(0, -330));
+            UiKit.Card(list, Theme.WithAlpha(Theme.Card, 0.92f), 36f);
+            UiKit.Label(UiKit.Anchored(list, "ProjectsTitle", new Vector2(0, 1), new Vector2(1, 1), 30, -86, 30, 24), "Terraforming", Theme.Heading,
+                Theme.Cream, TextAlignmentOptions.MidlineLeft, heading: true, wrap: false);
+            UiKit.Label(UiKit.Anchored(list, "Projects", Vector2.zero, Vector2.one, 30, 24, 30, 100), ProjectList(m), Theme.Body, Starlight,
+                TextAlignmentOptions.TopLeft);
 
-            UiKit.Button(UiKit.Box(root, "ZoomIn", new Vector2(460, 110), new Vector2(-250, -800)), "Zoom in: Colony", 32, UiKit.Green, ZoomIn);
-            UiKit.Button(UiKit.Box(root, "ZoomOut", new Vector2(460, 110), new Vector2(250, -800)), "Zoom out: Galaxy", 32, ZoomBlue, ZoomOut);
+            Buttons(root, "Back to colony", ZoomIn, "Galaxy map", ZoomOut);
         }
 
         /// <summary>Each terraform project and how far it has got, for the planet view.</summary>
@@ -171,11 +190,11 @@ namespace Driftward.UI
                 TerraformProjectDefinition p = m.GetProject(i);
                 if (i < m.ProjectsDone)
                 {
-                    sb.Append($"<color=#8FE08F>Done: {p.displayName}</color>");
+                    sb.Append($"<color=#7FDCB5>Done: {p.displayName}</color>");
                 }
                 else if (i == m.ProjectsDone && m.IsProjectRunning)
                 {
-                    sb.Append($"<color=#FFD166>Under way: {p.displayName} {(int)(m.ProjectFraction * 100)}%</color>");
+                    sb.Append($"<color=#FFD27A>Under way: {p.displayName} {(int)(m.ProjectFraction * 100)}%</color>");
                 }
                 else if (i == m.ProjectsDone)
                 {
@@ -183,7 +202,7 @@ namespace Driftward.UI
                 }
                 else
                 {
-                    sb.Append($"<color=#8890A8>Later: {p.displayName}</color>");
+                    sb.Append($"<color=#7FA0A3>Later: {p.displayName}</color>");
                 }
 
                 sb.Append('\n');
@@ -198,10 +217,8 @@ namespace Driftward.UI
         {
             DriftProgress drift = economy.Drift;
             ColonyEconomyModel m = economy.Model;
-            UiKit.Text(UiKit.Box(root, "Title", new Vector2(1000, 90), new Vector2(0, 820)), "The Drift", 60, Starlight).fontStyle = FontStyles.Bold;
             int colony = drift != null ? drift.ColonyNumber : 1;
-            UiKit.Text(UiKit.Box(root, "Subtitle", new Vector2(1000, 60), new Vector2(0, 750)),
-                $"Colony {colony}. The path of planets goes on forever.", 30, Faint);
+            Title(root, "The Drift", $"Colony {colony}. The path of planets goes on forever.");
 
             List<GalaxyStop> stops = GalaxyMap.Build(drift, m, HasCharts());
             List<Vector2> points = GalaxyMap.Layout(stops.Count, new Vector2(760, 1000));
@@ -219,7 +236,7 @@ namespace Driftward.UI
                 float size = stop.Kind == StopKind.Current ? 130 : 96;
                 if (stop.Kind == StopKind.Current)
                 {
-                    Circle(root, "Here", size + 34, at, UiKit.Sun);
+                    Circle(root, "Here", size + 34, at, Theme.Sun);
                 }
 
                 Color color = stop.Kind == StopKind.Ahead ? (stop.Known ? GalaxyMap.PlanetColor(0) * 0.8f : Unknown) : GalaxyMap.PlanetColor(stop.Terraformed);
@@ -232,23 +249,23 @@ namespace Driftward.UI
 
                 bool labelRight = at.x <= offset.x + 120;
                 float gap = (stop.Kind == StopKind.Current ? size + 34 : size) / 2 + 24 + 190;
-                UiKit.Text(UiKit.Box(root, $"Label{i}", new Vector2(380, 90), at + new Vector2(labelRight ? gap : -gap, 0)),
-                    GalaxyMap.StopLabel(stop), 26, stop.Kind == StopKind.Ahead && !stop.Known ? Faint : Starlight,
+                UiKit.Label(UiKit.Box(root, $"Label{i}", new Vector2(380, 90), at + new Vector2(labelRight ? gap : -gap, 0)),
+                    GalaxyMap.StopLabel(stop), Theme.Small, stop.Kind == StopKind.Ahead && !stop.Known ? Faint : Starlight,
                     labelRight ? TextAlignmentOptions.Left : TextAlignmentOptions.Right);
             }
 
             int hidden = GalaxyMap.HiddenPast(drift);
             if (hidden > 0)
             {
-                UiKit.Text(UiKit.Box(root, "Earlier", new Vector2(900, 40), new Vector2(0, -540)), $"+{hidden} earlier colonies further back", 24, Faint);
+                UiKit.Label(UiKit.Box(root, "Earlier", new Vector2(900, 40), new Vector2(0, -540)), $"+{hidden} earlier colonies further back", Theme.Small,
+                    Faint, TextAlignmentOptions.Center, wrap: false);
             }
 
-            RectTransform card = UiKit.Box(root, "Details", new Vector2(980, 140), new Vector2(0, -640));
-            UiKit.Panel(card, new Color(0.16f, 0.2f, 0.36f, 0.9f), false);
-            details = UiKit.Text(UiKit.Fill(card, "Text", 16), "Tap a planet to see its story.", 28, Starlight);
+            RectTransform card = UiKit.Box(root, "Details", new Vector2(980, 150), new Vector2(0, -650));
+            UiKit.Card(card, Theme.WithAlpha(Theme.Card, 0.92f), 32f);
+            details = UiKit.Label(UiKit.Fill(card, "Text", 22), "Tap a planet to see its story.", Theme.Body, Starlight, TextAlignmentOptions.Center);
 
-            UiKit.Button(UiKit.Box(root, "ZoomIn", new Vector2(460, 110), new Vector2(-250, -800)), "Zoom in: Planet", 32, UiKit.Green, ZoomIn);
-            UiKit.Button(UiKit.Box(root, "Home", new Vector2(460, 110), new Vector2(250, -800)), "Back to colony", 32, ZoomBlue, () => Show(ZoomLevel.Colony));
+            Buttons(root, "The planet", ZoomIn, "Back to colony", () => Show(ZoomLevel.Colony));
         }
 
         private void ShowDetails(GalaxyStop stop)
@@ -271,6 +288,25 @@ namespace Driftward.UI
             }
 
             details.text = GalaxyMap.StopDetails(stop, past);
+        }
+
+        // ---------- Pieces ----------
+
+        private void Title(RectTransform root, string title, string subtitle)
+        {
+            UiKit.Label(UiKit.Box(root, "Title", new Vector2(860, 90), new Vector2(0, 820)), title, Theme.Display, Theme.Cream,
+                TextAlignmentOptions.Center, heading: true, wrap: false);
+            UiKit.Label(UiKit.Box(root, "Stage", new Vector2(960, 56), new Vector2(0, 750)), subtitle, Theme.Body, Faint,
+                TextAlignmentOptions.Center, wrap: false);
+            RectTransform close = UiKit.Box(root, "Close", new Vector2(Theme.ButtonHeight, Theme.ButtonHeight), new Vector2(460, 840));
+            UiKit.Secondary(close, null, () => Show(ZoomLevel.Colony));
+            UiKit.IconImage(UiKit.Fill(close, "Icon", 30), Icon.Close, true, Theme.Cream);
+        }
+
+        private static void Buttons(RectTransform root, string left, System.Action onLeft, string right, System.Action onRight)
+        {
+            UiKit.Secondary(UiKit.Box(root, "Left", new Vector2(470, Theme.ButtonHeight + 8), new Vector2(-250, -810)), left, onLeft, Theme.Heading);
+            UiKit.Primary(UiKit.Box(root, "Right", new Vector2(470, Theme.ButtonHeight + 8), new Vector2(250, -810)), right, onRight);
         }
 
         // ---------- Shapes ----------

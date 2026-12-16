@@ -8,27 +8,19 @@ using UnityEngine.UI;
 namespace Driftward.UI
 {
     /// <summary>
-    /// The Settings button and popup, built from code (UiKit) like the other
-    /// panels: music and sound volume, the game and save versions, and a
-    /// "Reset progress" button that asks before erasing anything.
+    /// The Settings tab, built from code: music and sound volume with big
+    /// minus and plus buttons, the game and save versions, and a "Reset
+    /// progress" button that asks in a popup before erasing anything.
     /// </summary>
     public sealed class SettingsPanel : MonoBehaviour
     {
-        private static readonly Color Slate = new Color(0.33f, 0.36f, 0.42f);
-        private static readonly Color Danger = new Color(0.8f, 0.25f, 0.22f);
-        private static readonly Color Dim = new Color(0f, 0f, 0f, 0.6f);
-
         [SerializeField] private ColonyEconomy economy;
 
-        [Tooltip("The canvas to put the button and popup on.")]
+        [Tooltip("The canvas the game's UI is built on.")]
         [SerializeField] private RectTransform canvas;
 
-        [Tooltip("Where the Settings button sits on the canvas.")]
-        [SerializeField] private Vector2 position = new Vector2(0, 340);
-
+        private UiShell shell;
         private RectTransform popup;
-        private TextMeshProUGUI musicText;
-        private TextMeshProUGUI soundText;
 
         /// <summary>True while the "are you sure?" step of a reset is showing.</summary>
         public bool IsConfirmingReset { get; private set; }
@@ -41,7 +33,31 @@ namespace Driftward.UI
                 return;
             }
 
-            UiKit.Button(UiKit.Box(canvas, "SettingsButton", new Vector2(300, 60), position), "Settings", 28, Slate, Open);
+            shell = UiShell.For(canvas);
+            RectTransform section = shell.Section(UiTab.Settings, 0, "Settings");
+            ResearchPanel.Header(section, "Settings", Icon.Gear);
+
+            RectTransform audio = UiKit.Child(section, "Audio", 330);
+            UiKit.Card(audio, Theme.Card, 36f);
+            RectTransform rows = UiKit.Fill(audio, "Rows", 24);
+            UiKit.Column(rows, 18f, null, fitHeight: false);
+            new VolumeRow(rows, AudioChannel.Music);
+            new VolumeRow(rows, AudioChannel.Sound);
+
+            RectTransform about = UiKit.Child(section, "About", 150);
+            UiKit.Card(about, Theme.Card, 36f);
+            UiKit.IconImage(UiKit.Pinned(about, "Icon", new Vector2(0, 0.5f), new Vector2(84, 84), new Vector2(28, 0)), Icon.Planet);
+            UiKit.Label(UiKit.Anchored(about, "Version", Vector2.zero, Vector2.one, 136, 16, 28, 16),
+                VersionText(Application.version, ColonySaveData.CurrentVersion), Theme.Body, Theme.SoftText, TextAlignmentOptions.MidlineLeft);
+
+            RectTransform danger = UiKit.Child(section, "Danger", 250);
+            UiKit.Card(danger, Theme.Card, 36f, Theme.WithAlpha(Theme.Rose, 0.5f));
+            UiKit.Label(UiKit.Anchored(danger, "Title", new Vector2(0, 1), new Vector2(1, 1), 30, -76, 30, 24), "Start over", Theme.Heading,
+                Theme.Cream, TextAlignmentOptions.MidlineLeft, heading: true, wrap: false);
+            UiKit.Label(UiKit.Anchored(danger, "Body", new Vector2(0, 1), new Vector2(1, 1), 30, -118, 30, 76), "Erase this save and begin again.",
+                Theme.Small, Theme.SoftText, TextAlignmentOptions.MidlineLeft, wrap: false);
+            RectTransform reset = UiKit.Anchored(danger, "Reset", Vector2.zero, new Vector2(1, 0), 30, 28, 30, -132);
+            UiKit.Secondary(reset, "Reset progress", ConfirmReset, Theme.Body, Theme.Rose);
         }
 
         // ---------- Text ----------
@@ -56,73 +72,60 @@ namespace Driftward.UI
             "This erases everything: this colony, every past colony, your council, research, Crystals and daily streak. " +
             "It can't be undone.\n\nYour volume settings are kept.";
 
-        // ---------- Popup ----------
+        // ---------- Showing ----------
 
+        /// <summary>Shows the Settings tab.</summary>
         public void Open()
         {
             Close();
-            IsConfirmingReset = false;
-            popup = UiKit.Fill(canvas, "SettingsPopup");
-            UiKit.Panel(popup, Dim);
-            RectTransform box = UiKit.Box(popup, "Box", new Vector2(900, 1000), Vector2.zero);
-            UiKit.Panel(box, UiKit.Paper);
-            UiKit.Text(UiKit.Box(box, "Title", new Vector2(800, 80), new Vector2(0, 420)), "Settings", 52, UiKit.Ink).fontStyle = FontStyles.Bold;
-
-            musicText = VolumeRow(box, AudioChannel.Music, 260);
-            soundText = VolumeRow(box, AudioChannel.Sound, 120);
-
-            UiKit.Text(UiKit.Box(box, "Version", new Vector2(800, 100), new Vector2(0, -40)),
-                VersionText(Application.version, ColonySaveData.CurrentVersion), 28, new Color(0.4f, 0.4f, 0.45f));
-
-            UiKit.Button(UiKit.Box(box, "Reset", new Vector2(500, 90), new Vector2(0, -200)), "Reset progress", 32, Danger, ConfirmReset);
-            UiKit.Button(UiKit.Box(box, "Close", new Vector2(400, 100), new Vector2(0, -400)), "Close", 34, UiKit.Green, Close);
+            if (shell != null)
+            {
+                shell.ShowTab(UiTab.Settings);
+            }
         }
 
+        /// <summary>Closes the reset popup, if it's open.</summary>
         public void Close()
         {
             if (popup != null)
             {
-                Destroy(popup.gameObject);
+                if (shell != null)
+                {
+                    shell.ClosePopup(popup);
+                }
+                else
+                {
+                    Destroy(popup.gameObject);
+                }
+
                 popup = null;
             }
 
             IsConfirmingReset = false;
         }
 
-        private TextMeshProUGUI VolumeRow(RectTransform box, AudioChannel channel, float y)
-        {
-            DeviceSettings device = DeviceSettings.Current;
-            TextMeshProUGUI label = UiKit.Text(UiKit.Box(box, $"{channel}Volume", new Vector2(400, 90), new Vector2(0, y)),
-                VolumeText(channel, device.Volume(channel)), 36, UiKit.Ink);
-            UiKit.Button(UiKit.Box(box, $"{channel}Down", new Vector2(130, 100), new Vector2(-300, y)), "-", 52, Slate, () => Nudge(channel, -1));
-            UiKit.Button(UiKit.Box(box, $"{channel}Up", new Vector2(130, 100), new Vector2(300, y)), "+", 52, Slate, () => Nudge(channel, 1));
-            return label;
-        }
-
-        private void Nudge(AudioChannel channel, int steps)
-        {
-            DeviceSettings device = DeviceSettings.Current;
-            device.Nudge(channel, steps);
-            TextMeshProUGUI label = channel == AudioChannel.Music ? musicText : soundText;
-            if (label != null)
-            {
-                label.text = VolumeText(channel, device.Volume(channel));
-            }
-        }
-
         /// <summary>Shows the "are you sure?" step. Nothing is erased until it's confirmed.</summary>
         public void ConfirmReset()
         {
             Close();
+            if (shell == null)
+            {
+                return;
+            }
+
             IsConfirmingReset = true;
-            popup = UiKit.Fill(canvas, "ResetConfirm");
-            UiKit.Panel(popup, Dim);
-            RectTransform box = UiKit.Box(popup, "Box", new Vector2(900, 760), Vector2.zero);
-            UiKit.Panel(box, UiKit.Paper);
-            UiKit.Text(UiKit.Box(box, "Title", new Vector2(800, 80), new Vector2(0, 290)), "Start over?", 52, Danger).fontStyle = FontStyles.Bold;
-            UiKit.Text(UiKit.Box(box, "Warning", new Vector2(800, 320), new Vector2(0, 70)), ResetWarning, 32, UiKit.Ink);
-            UiKit.Button(UiKit.Box(box, "Keep", new Vector2(380, 110), new Vector2(-200, -260)), "Keep playing", 32, UiKit.Green, Open);
-            UiKit.Button(UiKit.Box(box, "Erase", new Vector2(380, 110), new Vector2(200, -260)), "Erase everything", 32, Danger, DoReset);
+            (RectTransform root, RectTransform card) = shell.Popup("ResetConfirm", 900f, tapOutsideCloses: false);
+            popup = root;
+            RectTransform icon = UiKit.Child(card, "Icon", 120);
+            UiKit.IconImage(UiKit.Pinned(icon, "Image", new Vector2(0.5f, 0.5f), new Vector2(110, 110), Vector2.zero), Icon.Flame);
+            UiKit.Label(UiKit.Child(card, "Title", 70), "Start over?", Theme.Title, Theme.Rose, TextAlignmentOptions.Center, heading: true);
+            UiKit.Label(UiKit.Child(card, "Warning", 290), ResetWarning, Theme.Body, Theme.Cream, TextAlignmentOptions.Center);
+            RectTransform buttons = UiKit.Child(card, "Buttons", Theme.ButtonHeight);
+            HorizontalLayoutGroup row = UiKit.Row(buttons, Theme.Gap);
+            row.childForceExpandWidth = true;
+            row.childForceExpandHeight = true;
+            UiKit.Primary(UiKit.Child(buttons, "Keep"), "Keep playing", Close, Theme.Body, Theme.Mint);
+            UiKit.Secondary(UiKit.Child(buttons, "Erase"), "Erase all", DoReset, Theme.Body, Theme.Rose);
         }
 
         private void DoReset()
@@ -134,6 +137,55 @@ namespace Driftward.UI
 
             economy.ResetProgress();
             Close();
+            shell.ShowTab(UiTab.Colony);
+            shell.Toast("A fresh start. Welcome to your new colony!", Icon.Home);
+        }
+
+        // One volume line: icon, name and value, a bar, and big minus and plus buttons.
+        private sealed class VolumeRow
+        {
+            private readonly AudioChannel channel;
+            private readonly TextMeshProUGUI label;
+            private readonly ProgressBar bar;
+            private readonly Button down;
+            private readonly Button up;
+
+            public VolumeRow(RectTransform parent, AudioChannel channel)
+            {
+                this.channel = channel;
+                RectTransform rt = UiKit.Child(parent, $"{channel}Volume", 132);
+                UiKit.IconImage(UiKit.Pinned(rt, "Icon", new Vector2(0, 0.5f), new Vector2(64, 64), new Vector2(6, 0)),
+                    channel == AudioChannel.Music ? Icon.Star : Icon.Sparkle);
+                label = UiKit.Label(UiKit.Anchored(rt, "Label", new Vector2(0, 0.45f), Vector2.one, 90, 0, 260, 0), "", Theme.Body, Theme.Cream,
+                    TextAlignmentOptions.MidlineLeft, heading: true, wrap: false);
+                bar = UiKit.Bar(UiKit.Anchored(rt, "Bar", Vector2.zero, new Vector2(1, 0.45f), 90, 20, 260, 14), Theme.Mint, null, 10f);
+                down = UiKit.Secondary(UiKit.Pinned(rt, "Down", new Vector2(1, 0.5f), new Vector2(112, 112), new Vector2(-128, 0)), null, () => Nudge(-1));
+                up = UiKit.Secondary(UiKit.Pinned(rt, "Up", new Vector2(1, 0.5f), new Vector2(112, 112), new Vector2(0, 0)), null, () => Nudge(1));
+                UiKit.IconImage(UiKit.Fill(down.transform, "Icon", 30), Icon.Minus, true, Theme.Cream);
+                UiKit.IconImage(UiKit.Fill(up.transform, "Icon", 30), Icon.Plus, true, Theme.Cream);
+                down.GetComponent<ButtonLook>().Refresh();
+                up.GetComponent<ButtonLook>().Refresh();
+                Refresh(false);
+            }
+
+            private void Nudge(int steps)
+            {
+                DeviceSettings.Current.Nudge(channel, steps);
+                Refresh(true);
+            }
+
+            private void Refresh(bool pop)
+            {
+                float volume = DeviceSettings.Current.Volume(channel);
+                UiKit.Set(label, VolumeText(channel, volume));
+                bar.Value = volume;
+                down.interactable = volume > 0.001f;
+                up.interactable = volume < 0.999f;
+                if (pop)
+                {
+                    Juice.Pop(label.rectTransform, 0.1f);
+                }
+            }
         }
     }
 }
