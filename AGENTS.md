@@ -50,6 +50,10 @@ unity test                                                          # EditMode a
 
 Mobile builds need the build profiles in `Assets/Settings/Build Profiles/`; `--target Android` or `--target iOS` alone fails. Never write build output inside the repo. iOS builds only work on a Mac. Close the editor before running a command-line build on the same project.
 
+### Tool setup
+
+If `unity`, `gh`, Git LFS or LaminarFlow is missing or failing, follow `.claude/skills/tools-setup/SKILL.md` (in Claude Code: `/tools-setup`). It checks all three tools, reports the gaps, and gives the steps to fix them. Never put LaminarFlow's address or a token in the repo.
+
 ### Ticket artifacts
 
 When a developer asks for a ticket artifact, follow `.claude/skills/ticket-artifact/SKILL.md` (in Claude Code: `/ticket-artifact <ticket>`). The look is fixed in its template, with a light/dark toggle on the page, so never restyle it or ask which theme to use.
