@@ -500,6 +500,79 @@ namespace Driftward.Economy
             return (owned[index] - from) / (float)(to - from);
         }
 
+        // ---------- Crystals and boosts ----------
+
+        /// <summary>Crystals, the bonus currency minigames pay out. Spent on boosts.</summary>
+        public int Crystals { get; private set; }
+
+        /// <summary>Adds Crystals. Ignores zero and negative amounts.</summary>
+        public void AddCrystals(int amount)
+        {
+            if (amount > 0)
+            {
+                Crystals += amount;
+            }
+        }
+
+        /// <summary>Takes Crystals if the player has enough. Returns true if it did.</summary>
+        public bool TrySpendCrystals(int amount)
+        {
+            if (amount < 0 || Crystals < amount)
+            {
+                return false;
+            }
+
+            Crystals -= amount;
+            return true;
+        }
+
+        public BoostSettings Boosts => rules.Boosts;
+
+        /// <summary>Seconds left on the Sunny Spell, 0 when none is running.</summary>
+        public double SunnySecondsLeft { get; private set; }
+
+        public bool IsSunny => SunnySecondsLeft > 0;
+
+        /// <summary>What credits are multiplied by right now: x2 during a Sunny Spell, otherwise x1.</summary>
+        public double EarningsMultiplier => IsSunny ? Math.Max(1, rules.Boosts.sunnySpellMultiplier) : 1;
+
+        /// <summary>Credits per second being earned right now, boosts included.</summary>
+        public double BoostedCreditsPerSecond => creditsPerSecond * EarningsMultiplier;
+
+        /// <summary>
+        /// Spends Crystals on a Sunny Spell: more credits for a while. Buying
+        /// one while another runs adds its time on. Returns true if bought.
+        /// </summary>
+        public bool TryBuySunnySpell()
+        {
+            if (!TrySpendCrystals(rules.Boosts.sunnySpellCost))
+            {
+                return false;
+            }
+
+            SunnySecondsLeft += Math.Max(0, rules.Boosts.sunnySpellMinutes) * 60;
+            return true;
+        }
+
+        /// <summary>Credits a Time Skip would pay right now (its minutes of earnings at today's rate, boosts not counted).</summary>
+        public double TimeSkipCredits => creditsPerSecond * Math.Max(0, rules.Boosts.timeSkipMinutes) * 60;
+
+        /// <summary>
+        /// Spends Crystals on a Time Skip: collects its minutes of credits
+        /// right away. Returns the credits added, or 0 if it couldn't buy it.
+        /// </summary>
+        public double TryBuyTimeSkip()
+        {
+            double credits = TimeSkipCredits;
+            if (!TrySpendCrystals(rules.Boosts.timeSkipCost))
+            {
+                return 0;
+            }
+
+            Credits += credits;
+            return credits;
+        }
+
         // ---------- Time ----------
 
         /// <summary>Adds the earnings and project progress for the given number of seconds.</summary>
@@ -508,9 +581,10 @@ namespace Driftward.Economy
             Advance(seconds);
         }
 
-        // Moves time forward. Rates only change when a project finishes, so
-        // this stops at that moment, applies the bonus, and carries on with
-        // the new rates. That keeps a long time away exact.
+        // Moves time forward. Rates only change when a project finishes or a
+        // Sunny Spell runs out, so this stops at those moments, applies the
+        // change, and carries on with the new rates. That keeps a long time
+        // away exact.
         private void Advance(double seconds)
         {
             int guard = 0;
@@ -529,8 +603,15 @@ namespace Driftward.Economy
                     }
                 }
 
-                Credits += creditsPerSecond * step;
+                if (SunnySecondsLeft > 0 && SunnySecondsLeft < step)
+                {
+                    step = SunnySecondsLeft;
+                    finishes = false;
+                }
+
+                Credits += creditsPerSecond * EarningsMultiplier * step;
                 ProjectProgress += rate * step;
+                SunnySecondsLeft = Math.Max(0, SunnySecondsLeft - step);
                 seconds -= step;
                 if (finishes)
                 {
@@ -705,6 +786,8 @@ namespace Driftward.Economy
                 projectsDone = ProjectsDone,
                 projectRunning = IsProjectRunning,
                 projectProgress = ProjectProgress,
+                crystals = Crystals,
+                sunnySecondsLeft = SunnySecondsLeft,
                 savedAtUtcTicks = nowUtc.Ticks,
             };
 
@@ -729,6 +812,8 @@ namespace Driftward.Economy
             ProjectsDone = Math.Max(0, Math.Min(data.projectsDone, rules.Projects.Length));
             IsProjectRunning = data.projectRunning && CurrentProject != null;
             ProjectProgress = IsProjectRunning ? Math.Max(0, data.projectProgress) : 0;
+            Crystals = Math.Max(0, data.crystals);
+            SunnySecondsLeft = Math.Max(0, data.sunnySecondsLeft);
             ResetToStartingCounts();
 
             if (data.version < 2)

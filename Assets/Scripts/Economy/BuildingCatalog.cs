@@ -32,8 +32,11 @@ namespace Driftward.Economy
         [Tooltip("Terraforming projects, done one at a time in this order (Fresh Air first).")]
         [SerializeField] private List<TerraformProjectDefinition> projects = new List<TerraformProjectDefinition>();
 
+        [Tooltip("What the Crystal boosts (Sunny Spell, Time Skip) cost and do.")]
+        [SerializeField] private BoostSettings boosts = new BoostSettings();
+
         public IReadOnlyList<BuildingDefinition> Buildings => buildings;
 
-        public BuildingRules Rules => new BuildingRules(unlockAtPreviousCount, milestones, happiness, levels.ToArray(), projects.ToArray());
+        public BuildingRules Rules => new BuildingRules(unlockAtPreviousCount, milestones, happiness, levels.ToArray(), projects.ToArray(), boosts);
     }
 }

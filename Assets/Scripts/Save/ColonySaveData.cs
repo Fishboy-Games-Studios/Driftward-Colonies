@@ -14,8 +14,9 @@ namespace Driftward.Save
         /// Bump this when the save format changes, so old saves can be upgraded.
         /// 1: credits and one upgrade level. 2: credits and a count per building.
         /// 3: the cozy roster (buildings renamed, e.g. solar_panel became sun_catcher).
+        /// 4: Crystals and the Sunny Spell boost. Older saves start with none.
         /// </summary>
-        public const int CurrentVersion = 3;
+        public const int CurrentVersion = 4;
 
         public int version;
         public double credits;
@@ -37,6 +38,12 @@ namespace Driftward.Save
 
         /// <summary>Progress on the current project.</summary>
         public double projectProgress;
+
+        /// <summary>Crystals, the bonus currency from minigames (version 4 and later).</summary>
+        public int crystals;
+
+        /// <summary>Seconds left on a running Sunny Spell, 0 if none (version 4 and later).</summary>
+        public double sunnySecondsLeft;
 
         /// <summary>When the game was saved, in UTC, as DateTime ticks.</summary>
         public long savedAtUtcTicks;

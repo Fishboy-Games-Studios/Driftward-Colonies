@@ -189,12 +189,12 @@ namespace Driftward.UI
 
             if (creditsText != null)
             {
-                creditsText.text = $"Credits: {FormatNumber(economy.Credits)}";
+                creditsText.text = CreditsLine(economy.Model);
             }
 
             if (productionText != null)
             {
-                productionText.text = $"+{FormatNumber(economy.CreditsPerSecond)} credits / sec";
+                productionText.text = ProductionLine(economy.Model);
             }
 
             if (resourceText != null && economy.Model != null)
@@ -278,6 +278,19 @@ namespace Driftward.UI
                     }
                 }
             }
+        }
+
+        /// <summary>Credits with Crystals beside them, for example "Credits: 1.2K   Crystals: 14".</summary>
+        public static string CreditsLine(ColonyEconomyModel model) =>
+            $"Credits: {FormatNumber(model.Credits)}   <color=#7359D9>Crystals: {model.Crystals}</color>";
+
+        /// <summary>Credits per second, with the Sunny Spell when one is running.</summary>
+        public static string ProductionLine(ColonyEconomyModel model)
+        {
+            string line = $"+{FormatNumber(model.BoostedCreditsPerSecond)} credits / sec";
+            return model.IsSunny
+                ? $"{line}   <color=#C77700>Sunny Spell x{model.EarningsMultiplier:0.#}, {FormatDuration(System.TimeSpan.FromSeconds(model.SunnySecondsLeft))} left</color>"
+                : line;
         }
 
         /// <summary>

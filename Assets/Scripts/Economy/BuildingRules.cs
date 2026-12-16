@@ -14,8 +14,9 @@ namespace Driftward.Economy
         public static BuildingRules Default => new BuildingRules(3, new[] { 25, 50, 100, 200 });
 
         public BuildingRules(int unlockAtPreviousCount, int[] milestones, HappinessSettings happiness = null,
-            ColonyLevelDefinition[] levels = null, TerraformProjectDefinition[] projects = null)
+            ColonyLevelDefinition[] levels = null, TerraformProjectDefinition[] projects = null, BoostSettings boosts = null)
         {
+            Boosts = boosts ?? new BoostSettings();
             Projects = (projects ?? Array.Empty<TerraformProjectDefinition>()).Where(p => p != null).ToArray();
             UnlockAtPreviousCount = Math.Max(0, unlockAtPreviousCount);
             // Sorted and without zeros or repeats, so a typo in the Inspector can't break the math.
@@ -29,6 +30,9 @@ namespace Driftward.Economy
         /// <summary>The colony's levels in order. The first is where every colony starts.</summary>
         public ColonyLevelDefinition[] Levels { get; }
 
+        /// <summary>What the Crystal boosts cost and do.</summary>
+        public BoostSettings Boosts { get; }
+
         /// <summary>Terraforming projects, in the order they're done.</summary>
         public TerraformProjectDefinition[] Projects { get; }
 
@@ -39,6 +43,29 @@ namespace Driftward.Economy
         public int[] Milestones { get; }
 
         public HappinessSettings Happiness { get; }
+    }
+
+    /// <summary>
+    /// The boosts players buy with Crystals, the bonus currency that
+    /// minigames pay out. The numbers are a starting point to tune.
+    /// </summary>
+    [Serializable]
+    public class BoostSettings
+    {
+        /// <summary>Crystals for a Sunny Spell.</summary>
+        public int sunnySpellCost = 20;
+
+        /// <summary>How long a Sunny Spell lasts. Buying another while one runs adds this much more.</summary>
+        public double sunnySpellMinutes = 10;
+
+        /// <summary>What credits are multiplied by during a Sunny Spell.</summary>
+        public double sunnySpellMultiplier = 2;
+
+        /// <summary>Crystals for a Time Skip.</summary>
+        public int timeSkipCost = 45;
+
+        /// <summary>A Time Skip pays this many minutes of credits at today's rate, right away.</summary>
+        public double timeSkipMinutes = 30;
     }
 
     /// <summary>

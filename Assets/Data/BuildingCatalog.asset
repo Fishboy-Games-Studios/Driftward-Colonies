@@ -377,3 +377,9 @@ MonoBehaviour:
     - resource: 3
       amount: 0.25
     creditsBonus: 0.25
+  boosts:
+    sunnySpellCost: 20
+    sunnySpellMinutes: 10
+    sunnySpellMultiplier: 2
+    timeSkipCost: 45
+    timeSkipMinutes: 30

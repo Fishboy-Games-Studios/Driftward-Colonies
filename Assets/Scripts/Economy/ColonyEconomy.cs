@@ -1,4 +1,5 @@
 ﻿using System;
+using Driftward.Minigames;
 using Driftward.Save;
 using UnityEngine;
 
@@ -13,7 +14,7 @@ namespace Driftward.Economy
     /// called "Colony") and drag the BuildingCatalog asset into its slot.
     /// The HUD reads its numbers and calls TryBuyBuilding().
     /// </summary>
-    public class ColonyEconomy : MonoBehaviour
+    public class ColonyEconomy : MonoBehaviour, ICrystalWallet
     {
         // [SerializeField] makes a private field show up in the Inspector,
         // so the numbers can be tuned in Unity without editing code.
@@ -130,6 +131,37 @@ namespace Driftward.Economy
             }
 
             return started;
+        }
+
+        /// <summary>Adds Crystals (from a minigame) and saves.</summary>
+        public void AddCrystals(int crystals, string reason)
+        {
+            model.AddCrystals(crystals);
+            SaveNow();
+        }
+
+        /// <summary>Spends Crystals on a Sunny Spell. Returns true if bought.</summary>
+        public bool TryBuySunnySpell()
+        {
+            bool bought = model.TryBuySunnySpell();
+            if (bought)
+            {
+                SaveNow();
+            }
+
+            return bought;
+        }
+
+        /// <summary>Spends Crystals on a Time Skip. Returns the credits it paid, 0 if not bought.</summary>
+        public double TryBuyTimeSkip()
+        {
+            double credits = model.TryBuyTimeSkip();
+            if (credits > 0)
+            {
+                SaveNow();
+            }
+
+            return credits;
         }
 
         /// <summary>Writes progress to the device now.</summary>
