@@ -23,12 +23,14 @@ namespace Driftward.Economy
     /// automatic tests can check it directly.
     ///
     /// How the resource chain works:
-    /// - Buildings make and use resources (Power, Water, Food, Colonists, Ore)
-    ///   every second. These are never stored, only compared.
+    /// - Buildings make and use resources (Sunlight, Water, Harvest,
+    ///   Colonists, Ore) every second. These are never stored, only compared.
     /// - For each resource, satisfaction = supply / demand, at most 100%.
     /// - A building runs at the lowest satisfaction of the things it uses
     ///   (its "efficiency"), so its output and credits shrink with it.
-    ///   A shortage of Power slows Water, which then slows Food, and so on.
+    ///   A shortage of Sunlight slows Water, which then slows Harvest, and so on.
+    /// - Happiness (0-100%) rises with social buildings and falls with Water
+    ///   or Harvest shortages. It scales what colonists earn.
     /// - Credits are the only thing that is saved up.
     /// The rates only change when a building is bought, so they're worked out
     /// then and reused every frame.
@@ -49,6 +51,9 @@ namespace Driftward.Economy
         private readonly double[] supply = new double[AllResources.Length];
         private readonly double[] demand = new double[AllResources.Length];
         private double creditsPerSecond;
+        private double cheer;
+        private double happiness;
+        private double incomeMultiplier = 1;
 
         public ColonyEconomyModel(EconomySettings settings, IReadOnlyList<BuildingDefinition> buildings, BuildingRules rules = null)
         {
@@ -95,7 +100,46 @@ namespace Driftward.Economy
 
         /// <summary>Credits per second from all of this building.</summary>
         public double GetCreditsPerSecond(int index) =>
-            owned[index] * buildings[index].creditsPerSecond * efficiency[index] * GetMultiplier(index);
+            owned[index] * buildings[index].creditsPerSecond * efficiency[index] * GetMultiplier(index) *
+            (buildings[index].happinessAffectsIncome ? incomeMultiplier : 1);
+
+        // ---------- Colonists and Happiness ----------
+
+        /// <summary>How many colonists live in the colony: what the homes provide, after slowdowns.</summary>
+        public double Population => supply[(int)ResourceType.Colonists];
+
+        /// <summary>How many colonists buildings need as crew.</summary>
+        public double CrewNeeded => demand[(int)ResourceType.Colonists];
+
+        /// <summary>How many colonists social buildings like the Campfire keep cheerful.</summary>
+        public double Cheer => cheer;
+
+        /// <summary>From 0 to 1 (0% to 100%). See HappinessSettings for how it's worked out.</summary>
+        public double Happiness => happiness;
+
+        /// <summary>What colonist income is multiplied by because of Happiness (x0.5 to x1.5 by default).</summary>
+        public double IncomeMultiplier => incomeMultiplier;
+
+        /// <summary>
+        /// How many more credits per second the colony would earn with one
+        /// more of this building, everything else the same. Used by the goal
+        /// line to suggest the best next purchase.
+        /// </summary>
+        public double PreviewCreditsPerSecondGain(int index)
+        {
+            if (index < 0 || index >= owned.Length)
+            {
+                return 0;
+            }
+
+            double before = creditsPerSecond;
+            owned[index]++;
+            Recalculate();
+            double after = creditsPerSecond;
+            owned[index]--;
+            Recalculate();
+            return after - before;
+        }
 
         // ---------- Buying ----------
 
@@ -293,12 +337,37 @@ namespace Driftward.Economy
                 }
             }
 
+            CalculateHappiness();
+
             creditsPerSecond = 0;
             for (int i = 0; i < buildings.Count; i++)
             {
                 creditsPerSecond += GetCreditsPerSecond(i);
             }
         }
+
+        // Happiness = start + cheer bonus x share of colonists kept cheerful
+        //           - shortage penalty for Water and for Harvest, between 0 and the cap.
+        private void CalculateHappiness()
+        {
+            HappinessSettings h = rules.Happiness;
+            cheer = 0;
+            for (int i = 0; i < buildings.Count; i++)
+            {
+                cheer += owned[i] * buildings[i].cheers * efficiency[i] * GetMultiplier(i);
+            }
+
+            double population = Population;
+            double cheerful = population > 0 ? Math.Min(1, cheer / population) : 0;
+            double value = h.start + h.cheerBonus * cheerful;
+            value -= h.shortagePenalty * (1 - GetSatisfaction(ResourceType.Water));
+            value -= h.shortagePenalty * (1 - GetSatisfaction(ResourceType.Harvest));
+            happiness = Math.Max(0, Math.Min(HappinessCap, value));
+            incomeMultiplier = h.minIncome + (h.maxIncome - h.minIncome) * happiness;
+        }
+
+        /// <summary>The highest Happiness can go right now.</summary>
+        public double HappinessCap => Math.Max(0, Math.Min(1, rules.Happiness.cap));
 
         private static double Satisfaction(double have, double need) =>
             need <= 0 ? 1 : Math.Min(1, have / need);
@@ -361,7 +430,8 @@ namespace Driftward.Economy
                 // Buildings that no longer exist are skipped.
                 foreach (BuildingSaveEntry entry in data.buildings)
                 {
-                    int index = IndexOf(entry.id);
+                    string id = data.version < 3 ? Version2Id(entry.id) : entry.id;
+                    int index = IndexOf(id);
                     if (index >= 0 && IsPurchasable(index))
                     {
                         owned[index] = Math.Max(0, entry.count);
@@ -370,6 +440,26 @@ namespace Driftward.Economy
             }
 
             Recalculate();
+        }
+
+        /// <summary>
+        /// Version 3 renamed the buildings for the cozy roster. This gives
+        /// the new id for a version 2 id, so those saves keep their buildings.
+        /// Buildings that were dropped (the Fusion Reactor and Spaceport)
+        /// keep their old id, which no longer matches, so they are skipped.
+        /// </summary>
+        public static string Version2Id(string oldId)
+        {
+            switch (oldId)
+            {
+                case "solar_panel": return "sun_catcher";
+                case "ice_extractor": return "dew_collector";
+                case "hydroponics_farm": return "garden_dome";
+                case "hab_dome": return "cozy_home";
+                case "ore_drill": return "pebble_quarry";
+                case "cargo_launcher": return "trading_post";
+                default: return oldId;
+            }
         }
 
         /// <summary>What a version 1 player spent on upgrades: 10 x 1.15^level for each level bought.</summary>

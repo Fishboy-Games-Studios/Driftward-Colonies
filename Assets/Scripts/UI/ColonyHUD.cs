@@ -21,7 +21,9 @@ namespace Driftward.UI
         [SerializeField] private TextMeshProUGUI productionText;
         [Tooltip("One line showing each resource as made / needed, green when there's enough, red when short.")]
         [SerializeField] private TextMeshProUGUI resourceText;
-        [Tooltip("One line suggesting the next step, for example \"Goal: build your first Hab Dome.\"")]
+        [Tooltip("Population and Happiness, for example \"Population 24 (12 at work)   Happiness 72%\".")]
+        [SerializeField] private TextMeshProUGUI populationText;
+        [Tooltip("One line suggesting the next step, for example \"Goal: build your first Cozy Home.\"")]
         [SerializeField] private TextMeshProUGUI goalText;
 
         [Header("Building list")]
@@ -135,6 +137,15 @@ namespace Driftward.UI
                 }
             }
 
+            if (populationText != null && economy.Model != null)
+            {
+                string line = PopulationLine(economy.Model);
+                if (populationText.text != line)
+                {
+                    populationText.text = line;
+                }
+            }
+
             if (goalText != null && economy.Model != null)
             {
                 string goal = ColonyGoals.Next(economy.Model).Text;
@@ -146,15 +157,21 @@ namespace Driftward.UI
         }
 
         /// <summary>
-        /// The resource bar's text, for example "Power 12/8   Water 3/6".
+        /// The resource bar's text, for example "Sunlight 12/8   Water 3/6".
         /// Made / needed per second. Green when there's enough, red when
-        /// short, grey when nothing uses it yet. Colonists only show the count.
+        /// short, grey when nothing uses it yet. Colonists have their own
+        /// line (PopulationLine).
         /// </summary>
         public static string ResourceLine(ColonyEconomyModel model)
         {
             var parts = new System.Collections.Generic.List<string>();
             foreach (ResourceType resource in (ResourceType[])System.Enum.GetValues(typeof(ResourceType)))
             {
+                if (resource == ResourceType.Colonists)
+                {
+                    continue;
+                }
+
                 double have = model.GetSupply(resource);
                 double need = model.GetDemand(resource);
                 if (need <= 0)
@@ -168,6 +185,29 @@ namespace Driftward.UI
             }
 
             return string.Join("   ", parts);
+        }
+
+        /// <summary>
+        /// Population and Happiness, for example
+        /// "Population 24 (12 at work)   Happiness 72% (x1.22 income)".
+        /// Happiness is green from 60%, amber from 40%, red below. The crew
+        /// count turns red when there aren't enough colonists to go round.
+        /// </summary>
+        public static string PopulationLine(ColonyEconomyModel model)
+        {
+            double population = model.Population;
+            double crew = model.CrewNeeded;
+            string people = $"Population {FormatNumber(population)}";
+            if (crew > 0)
+            {
+                string crewColor = crew > population + 1e-9 ? "#C62828" : "#444444";
+                people += $" <color={crewColor}>({FormatNumber(crew)} at work)</color>";
+            }
+
+            double h = model.Happiness;
+            string color = h >= 0.6 ? "#1E8A3E" : h >= 0.4 ? "#B26A00" : "#C62828";
+            string mood = $"<color={color}>Happiness {h * 100:0}% (x{model.IncomeMultiplier.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)} income)</color>";
+            return $"{people}   {mood}";
         }
 
         /// <summary>The popup's text, for example "Welcome back!\nYou were away 2h 5m\nand earned 7.50K credits."</summary>

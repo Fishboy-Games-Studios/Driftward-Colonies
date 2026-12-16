@@ -149,9 +149,10 @@ namespace Driftward.Economy
             return ColonyGoal.None;
         }
 
-        // The credit earner that earns the most per credit spent, among those
-        // affordable within PatienceSeconds (or else the quickest to afford).
-        // When it's a few away from its next x2 bonus, the goal says so.
+        // The credit earner or social building that adds the most credits per
+        // credit spent, among those affordable within PatienceSeconds (or else
+        // the quickest to afford). When it's a few away from its next x2
+        // bonus, the goal says so.
         private static ColonyGoal EarnMoreGoal(ColonyEconomyModel model)
         {
             int best = -1;
@@ -161,7 +162,20 @@ namespace Driftward.Economy
             for (int i = 0; i < model.BuildingCount; i++)
             {
                 BuildingDefinition b = model.GetDefinition(i);
-                if (!model.IsPurchasable(i) || !model.IsUnlocked(i) || b.creditsPerSecond <= 0)
+                bool earns = b.creditsPerSecond > 0;
+                bool cheers = b.cheers > 0;
+                if (!model.IsPurchasable(i) || !model.IsUnlocked(i) || (!earns && !cheers))
+                {
+                    continue;
+                }
+
+                // A credit earner counts its full output: if it causes a
+                // shortage, step 1 suggests the fix next. A social building
+                // counts what the extra Happiness would really add.
+                double gain = earns
+                    ? b.creditsPerSecond * model.GetMultiplier(i) * (b.happinessAffectsIncome ? model.IncomeMultiplier : 1)
+                    : model.PreviewCreditsPerSecondGain(i);
+                if (gain <= 0)
                 {
                     continue;
                 }
@@ -173,7 +187,7 @@ namespace Driftward.Economy
                     quickest = i;
                 }
 
-                double value = b.creditsPerSecond * model.GetMultiplier(i) / model.GetCost(i);
+                double value = gain / model.GetCost(i);
                 if (wait <= PatienceSeconds && value > bestValue)
                 {
                     bestValue = value;
@@ -194,6 +208,12 @@ namespace Driftward.Economy
             string name = model.GetDefinition(best).displayName;
             int owned = model.GetOwned(best);
             int next = model.GetNextMilestone(best);
+            if (model.GetDefinition(best).creditsPerSecond <= 0)
+            {
+                return new ColonyGoal(GoalKind.EarnMore, best,
+                    $"Goal: build {(owned == 0 ? Article(name) : "another")} {name} to cheer up your colonists.");
+            }
+
             if (next > 0 && next - owned <= 5)
             {
                 return new ColonyGoal(GoalKind.Milestone, best,

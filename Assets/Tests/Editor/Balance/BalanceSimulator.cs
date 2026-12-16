@@ -51,6 +51,8 @@ namespace Driftward.Tests.Balance
             public readonly Dictionary<string, int> UnlockedAt = new Dictionary<string, int>();
             public readonly Dictionary<string, int> FirstBoughtAt = new Dictionary<string, int>();
             public readonly SortedDictionary<int, double> CreditsPerSecondAtMinute = new SortedDictionary<int, double>();
+            public readonly SortedDictionary<int, double> PopulationAtMinute = new SortedDictionary<int, double>();
+            public readonly SortedDictionary<int, double> HappinessAtMinute = new SortedDictionary<int, double>();
             public readonly Dictionary<ResourceType, int> ShortSeconds = new Dictionary<ResourceType, int>();
             public readonly Dictionary<ResourceType, int> ShortSpells = new Dictionary<ResourceType, int>();
             public readonly Dictionary<ResourceType, int> LongestShortSpell = new Dictionary<ResourceType, int>();
@@ -150,6 +152,8 @@ namespace Driftward.Tests.Balance
                 if (t % 60 == 0 && ReportMinutes.Contains(t / 60))
                 {
                     result.CreditsPerSecondAtMinute[t / 60] = model.CreditsPerSecond;
+                result.PopulationAtMinute[t / 60] = model.Population;
+                result.HappinessAtMinute[t / 60] = model.Happiness;
                 }
             }
 
@@ -383,6 +387,13 @@ namespace Driftward.Tests.Balance
             foreach (var kv in r.CreditsPerSecondAtMinute)
             {
                 s.Append(string.Format(CultureInfo.InvariantCulture, "  {0}m={1:0.#}", kv.Key, kv.Value));
+            }
+
+            s.AppendLine();
+            s.Append("  Population / Happiness:");
+            foreach (var kv in r.PopulationAtMinute)
+            {
+                s.Append(string.Format(CultureInfo.InvariantCulture, "  {0}m={1:0}/{2:0}%", kv.Key, kv.Value, 100 * r.HappinessAtMinute[kv.Key]));
             }
 
             s.AppendLine();

@@ -7,14 +7,18 @@ namespace Driftward.Economy
     /// Things buildings make and use every second. They are "flows": never
     /// stored up, only compared supply against demand each second.
     /// Credits are the only thing the colony saves up.
+    /// Colonists are the population: homes make them, and some buildings
+    /// need a crew of them to run.
+    /// The numbers are saved in the asset files, so add new ones at the end
+    /// and never reorder them.
     /// </summary>
     public enum ResourceType
     {
-        Power,
-        Water,
-        Food,
-        Colonists,
-        Ore,
+        Sunlight = 0,
+        Water = 1,
+        Harvest = 2,
+        Colonists = 3,
+        Ore = 4,
     }
 
     /// <summary>An amount of one resource per second, for one building.</summary>
@@ -73,5 +77,21 @@ namespace Driftward.Economy
 
         /// <summary>Credits one of these earns every second.</summary>
         public double creditsPerSecond;
+
+        /// <summary>
+        /// True when these credits are earned by colonists, so Happiness
+        /// raises or lowers them (homes). False for things like selling Ore.
+        /// </summary>
+        public bool happinessAffectsIncome;
+
+        /// <summary>How many colonists one of these keeps cheerful (social buildings like the Campfire).</summary>
+        public double cheers;
+
+        /// <summary>
+        /// Colony level needed before it can be built (0 = from the start).
+        /// Buildings at level 0 also unlock one by one: own a few of the
+        /// building above to unlock the next.
+        /// </summary>
+        public int requiredLevel;
     }
 }

@@ -27,10 +27,10 @@ namespace Driftward.Tests
         private static List<BuildingDefinition> Colony() => new List<BuildingDefinition>
         {
             Hq(),
-            B("solar", "Solar Panel", 10, L(), L(A(ResourceType.Power, 4))),
-            B("ice", "Ice Extractor", 20, L(A(ResourceType.Power, 2)), L(A(ResourceType.Water, 3))),
+            B("solar", "Solar Panel", 10, L(), L(A(ResourceType.Sunlight, 4))),
+            B("ice", "Ice Extractor", 20, L(A(ResourceType.Sunlight, 2)), L(A(ResourceType.Water, 3))),
             B("hab", "Hab Dome", 100, L(A(ResourceType.Water, 1)), L(A(ResourceType.Colonists, 4)), 4),
-            B("drill", "Ore Drill", 3000, L(A(ResourceType.Power, 3), A(ResourceType.Colonists, 6)), L(A(ResourceType.Ore, 5))),
+            B("drill", "Ore Drill", 3000, L(A(ResourceType.Sunlight, 3), A(ResourceType.Colonists, 6)), L(A(ResourceType.Ore, 5))),
         };
 
         private static ColonyEconomyModel Model(List<BuildingDefinition> roster, double credits, params (string id, int count)[] counts)
@@ -71,9 +71,9 @@ namespace Driftward.Tests
         // Reactor turns Ore into Power; the drill needs Power to make Ore.
         private static List<BuildingDefinition> Loop(double reactorPower) => new List<BuildingDefinition>
         {
-            B("solar", "Solar Panel", 10, L(), L(A(ResourceType.Power, 4))),
-            B("drill", "Ore Drill", 10, L(A(ResourceType.Power, 3)), L(A(ResourceType.Ore, 5))),
-            B("reactor", "Fusion Reactor", 10, L(A(ResourceType.Ore, 5)), L(A(ResourceType.Power, reactorPower))),
+            B("solar", "Solar Panel", 10, L(), L(A(ResourceType.Sunlight, 4))),
+            B("drill", "Ore Drill", 10, L(A(ResourceType.Sunlight, 3)), L(A(ResourceType.Ore, 5))),
+            B("reactor", "Fusion Reactor", 10, L(A(ResourceType.Ore, 5)), L(A(ResourceType.Sunlight, reactorPower))),
         };
 
         [Test]
@@ -82,7 +82,7 @@ namespace Driftward.Tests
             var model = Model(Loop(150), 0, ("drill", 1), ("reactor", 1));
             Assert.That(model.GetEfficiency(1), Is.EqualTo(1).Within(1e-9));
             Assert.That(model.GetEfficiency(2), Is.EqualTo(1).Within(1e-9));
-            Assert.That(model.GetSupply(ResourceType.Power), Is.EqualTo(150).Within(1e-9));
+            Assert.That(model.GetSupply(ResourceType.Sunlight), Is.EqualTo(150).Within(1e-9));
         }
 
         [Test]
@@ -91,7 +91,7 @@ namespace Driftward.Tests
             var model = Model(Loop(150), 0, ("drill", 1), ("reactor", 2));
             Assert.That(model.GetSatisfaction(ResourceType.Ore), Is.EqualTo(0.5).Within(1e-9));
             Assert.That(model.GetEfficiency(2), Is.EqualTo(0.5).Within(1e-9));
-            Assert.That(model.GetSupply(ResourceType.Power), Is.EqualTo(150).Within(1e-9));
+            Assert.That(model.GetSupply(ResourceType.Sunlight), Is.EqualTo(150).Within(1e-9));
         }
 
         [Test]
@@ -143,12 +143,12 @@ namespace Driftward.Tests
         {
             // 1 Solar Panel makes 4 Power; 3 Ice Extractors want 6.
             ColonyGoal goal = ColonyGoals.Next(Model(Colony(), 50, ("solar", 3), ("ice", 3), ("hab", 0)));
-            Assert.That(goal.Kind, Is.Not.EqualTo(GoalKind.FixShortage), "3 panels make 12 Power, enough for 3 extractors");
+            Assert.That(goal.Kind, Is.Not.EqualTo(GoalKind.FixShortage), "3 panels make 12 Sunlight, enough for 3 extractors");
 
             goal = ColonyGoals.Next(Model(Colony(), 50, ("solar", 1), ("ice", 3)));
             Assert.That(goal.Kind, Is.EqualTo(GoalKind.FixShortage));
             Assert.That(goal.BuildingIndex, Is.EqualTo(1));
-            Assert.That(goal.Text, Is.EqualTo("Goal: Power is running short. Build a Solar Panel."));
+            Assert.That(goal.Text, Is.EqualTo("Goal: Sunlight is running short. Build a Solar Panel."));
         }
 
         [Test]
@@ -267,7 +267,7 @@ namespace Driftward.Tests
         }
 
         [Test]
-        public void Every_building_earns_credits_or_feeds_another()
+        public void Every_building_earns_credits_feeds_another_or_cheers()
         {
             var catalog = RealCatalog();
             var model = new ColonyEconomyModel(new EconomySettings(), catalog.Buildings, catalog.Rules);
@@ -283,7 +283,7 @@ namespace Driftward.Tests
                     }
                 }
 
-                Assert.That(b.creditsPerSecond > 0 || feedsAnother, Is.True, $"{b.displayName} does nothing useful");
+                Assert.That(b.creditsPerSecond > 0 || feedsAnother || b.cheers > 0, Is.True, $"{b.displayName} does nothing useful");
             }
         }
 

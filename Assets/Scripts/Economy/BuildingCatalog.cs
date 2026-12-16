@@ -4,10 +4,11 @@ using UnityEngine;
 namespace Driftward.Economy
 {
     /// <summary>
-    /// A roster of buildings the player can buy, saved as an asset file
-    /// (a "ScriptableObject"). Select the asset in the Project window to
-    /// change names, prices, output and milestones in the Inspector, no
-    /// code needed. A future planet can have its own catalog asset.
+    /// A roster of buildings the player can buy, plus the colony's rules,
+    /// saved as an asset file (a "ScriptableObject"). Select the asset in
+    /// the Project window to change names, prices, output, milestones and
+    /// Happiness in the Inspector, no code needed. A future planet can have
+    /// its own catalog asset.
     /// Make a new one with Assets > Create > Driftward > Building Catalog.
     /// </summary>
     [CreateAssetMenu(menuName = "Driftward/Building Catalog", fileName = "BuildingCatalog")]
@@ -22,8 +23,11 @@ namespace Driftward.Economy
         [Tooltip("Owning this many of one building doubles its output. Each one reached doubles it again.")]
         [SerializeField] private int[] milestones = { 25, 50, 100, 200 };
 
+        [Tooltip("How cheerful colonists are, and how much that changes what they earn.")]
+        [SerializeField] private HappinessSettings happiness = new HappinessSettings();
+
         public IReadOnlyList<BuildingDefinition> Buildings => buildings;
 
-        public BuildingRules Rules => new BuildingRules(unlockAtPreviousCount, milestones);
+        public BuildingRules Rules => new BuildingRules(unlockAtPreviousCount, milestones, happiness);
     }
 }

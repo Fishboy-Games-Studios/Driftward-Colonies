@@ -13,9 +13,9 @@ MonoBehaviour:
   m_Name: BuildingCatalog
   m_EditorClassIdentifier: Driftward::Driftward.Economy.BuildingCatalog
   buildings:
-  - id: colony_hq
-    displayName: Colony HQ
-    description: Where it all began. Earth still sends a small stipend.
+  - id: landing_pod
+    displayName: Landing Pod
+    description: Where your colonists first set foot. It still sends a little income home.
     purchasable: 0
     startingCount: 1
     baseCost: 0
@@ -23,9 +23,12 @@ MonoBehaviour:
     uses: []
     makes: []
     creditsPerSecond: 3
-  - id: solar_panel
-    displayName: Solar Panel
-    description: Soaks up starlight. Cheap, quiet, everywhere.
+    happinessAffectsIncome: 0
+    cheers: 0
+    requiredLevel: 0
+  - id: sun_catcher
+    displayName: Sun Catcher
+    description: Petal-shaped panels that turn to follow the sun.
     purchasable: 1
     startingCount: 0
     baseCost: 10
@@ -35,9 +38,12 @@ MonoBehaviour:
     - resource: 0
       amount: 4
     creditsPerSecond: 0
-  - id: ice_extractor
-    displayName: Ice Extractor
-    description: Melts buried ice into drinkable water.
+    happinessAffectsIncome: 0
+    cheers: 0
+    requiredLevel: 0
+  - id: dew_collector
+    displayName: Dew Collector
+    description: Gathers morning dew into clean, cool water.
     purchasable: 1
     startingCount: 0
     baseCost: 20
@@ -49,9 +55,12 @@ MonoBehaviour:
     - resource: 1
       amount: 3
     creditsPerSecond: 0
-  - id: hydroponics_farm
-    displayName: Hydroponics Farm
-    description: Rows of greens under purple lamps.
+    happinessAffectsIncome: 0
+    cheers: 0
+    requiredLevel: 0
+  - id: garden_dome
+    displayName: Garden Dome
+    description: A warm glass dome full of growing greens.
     purchasable: 1
     startingCount: 0
     baseCost: 45
@@ -65,16 +74,17 @@ MonoBehaviour:
     - resource: 2
       amount: 3
     creditsPerSecond: 0
-  - id: hab_dome
-    displayName: Hab Dome
-    description: Room for four colonists, each earning their keep.
+    happinessAffectsIncome: 0
+    cheers: 0
+    requiredLevel: 0
+  - id: cozy_home
+    displayName: Cozy Home
+    description: A snug little home for four colonists, who each earn their keep.
     purchasable: 1
     startingCount: 0
     baseCost: 120
     costGrowth: 1.15
     uses:
-    - resource: 0
-      amount: 1
     - resource: 1
       amount: 1
     - resource: 2
@@ -83,9 +93,27 @@ MonoBehaviour:
     - resource: 3
       amount: 4
     creditsPerSecond: 4
-  - id: ore_drill
-    displayName: Ore Drill
-    description: A crew of six chews through rock for metals worth hauling.
+    happinessAffectsIncome: 1
+    cheers: 0
+    requiredLevel: 0
+  - id: campfire
+    displayName: Campfire
+    description: Songs, stories and roasted snacks. Everyone feels better.
+    purchasable: 1
+    startingCount: 0
+    baseCost: 400
+    costGrowth: 1.15
+    uses:
+    - resource: 2
+      amount: 2
+    makes: []
+    creditsPerSecond: 0
+    happinessAffectsIncome: 0
+    cheers: 12
+    requiredLevel: 0
+  - id: pebble_quarry
+    displayName: Pebble Quarry
+    description: A crew of six sifts the hills for useful ore.
     purchasable: 1
     startingCount: 0
     baseCost: 3000
@@ -99,9 +127,12 @@ MonoBehaviour:
     - resource: 4
       amount: 5
     creditsPerSecond: 0
-  - id: cargo_launcher
-    displayName: Cargo Launcher
-    description: A crew of ten flings crates of ore to orbit, 15 credits each.
+    happinessAffectsIncome: 0
+    cheers: 0
+    requiredLevel: 0
+  - id: trading_post
+    displayName: Trading Post
+    description: Passing traders swap credits for your ore, 15 for each one.
     purchasable: 1
     startingCount: 0
     baseCost: 25000
@@ -115,37 +146,15 @@ MonoBehaviour:
       amount: 10
     makes: []
     creditsPerSecond: 150
-  - id: fusion_reactor
-    displayName: Fusion Reactor
-    description: Burns refined ore in a bottled star. Power for a whole district.
-    purchasable: 1
-    startingCount: 0
-    baseCost: 60000
-    costGrowth: 1.15
-    uses:
-    - resource: 4
-      amount: 5
-    - resource: 3
-      amount: 10
-    makes:
-    - resource: 0
-      amount: 150
-    creditsPerSecond: 0
-  - id: spaceport
-    displayName: Spaceport
-    description: Trade ships dock here at last. The colony's crowning goal.
-    purchasable: 1
-    startingCount: 0
-    baseCost: 300000
-    costGrowth: 1.15
-    uses:
-    - resource: 0
-      amount: 50
-    - resource: 2
-      amount: 40
-    - resource: 3
-      amount: 15
-    makes: []
-    creditsPerSecond: 500
+    happinessAffectsIncome: 0
+    cheers: 0
+    requiredLevel: 0
   unlockAtPreviousCount: 3
   milestones: 190000003200000064000000c8000000i
+  happiness:
+    start: 0.5
+    cheerBonus: 0.5
+    shortagePenalty: 0.5
+    cap: 1
+    minIncome: 0.5
+    maxIncome: 1.5

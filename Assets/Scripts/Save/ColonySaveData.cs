@@ -13,8 +13,9 @@ namespace Driftward.Save
         /// <summary>
         /// Bump this when the save format changes, so old saves can be upgraded.
         /// 1: credits and one upgrade level. 2: credits and a count per building.
+        /// 3: the cozy roster (buildings renamed, e.g. solar_panel became sun_catcher).
         /// </summary>
-        public const int CurrentVersion = 2;
+        public const int CurrentVersion = 3;
 
         public int version;
         public double credits;

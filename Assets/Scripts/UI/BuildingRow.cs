@@ -139,7 +139,11 @@ namespace Driftward.UI
             }
         }
 
-        /// <summary>What one of this building uses and makes, for example "Uses 2 Power, 2 Water  ->  Makes 3 Food".</summary>
+        /// <summary>
+        /// What one of this building uses and makes, for example
+        /// "Uses 2 Sunlight, 2 Water  ->  Makes 3 Harvest /sec each", or
+        /// "Uses 2 Harvest  ->  Cheers up 12 colonists each".
+        /// </summary>
         public static string FlowLine(BuildingDefinition building)
         {
             string uses = Amounts(building.uses);
@@ -150,12 +154,15 @@ namespace Driftward.UI
                 makes = string.IsNullOrEmpty(makes) ? credits : $"{makes}, {credits}";
             }
 
-            if (string.IsNullOrEmpty(uses))
+            string result = string.IsNullOrEmpty(makes) ? "" : $"Makes {makes} /sec";
+            if (building.cheers > 0)
             {
-                return $"Makes {makes} /sec each";
+                string cheers = $"Cheers up {ColonyHUD.FormatNumber(building.cheers)} colonists";
+                result = result.Length == 0 ? cheers : $"{result}, cheers up {ColonyHUD.FormatNumber(building.cheers)} colonists";
             }
 
-            return $"Uses {uses}  ->  Makes {makes} /sec each";
+            result += " each";
+            return string.IsNullOrEmpty(uses) ? result : $"Uses {uses}  ->  {result}";
         }
 
         /// <summary>
@@ -196,6 +203,11 @@ namespace Driftward.UI
             else if (hidden > 0)
             {
                 neededBy = hidden == 1 ? "Needed by a building you haven't unlocked yet" : $"Needed by {hidden} buildings you haven't unlocked yet";
+            }
+
+            if (building.cheers > 0 && neededBy.Length == 0)
+            {
+                return "Raises Happiness, so colonists earn more";
             }
 
             if (building.creditsPerSecond <= 0)

@@ -31,20 +31,20 @@ namespace Driftward.Tests
         private static List<BuildingDefinition> Colony() => new List<BuildingDefinition>
         {
             new BuildingDefinition { id = "hq", displayName = "HQ", purchasable = false, startingCount = 1, creditsPerSecond = 3 },
-            B("solar", 10, 1.12, L(), L(A(ResourceType.Power, 4))),
-            B("ice", 25, 1.13, L(A(ResourceType.Power, 2)), L(A(ResourceType.Water, 3))),
-            B("farm", 60, 1.13, L(A(ResourceType.Power, 2), A(ResourceType.Water, 2)), L(A(ResourceType.Food, 3))),
-            B("hab", 150, 1.14, L(A(ResourceType.Power, 1), A(ResourceType.Water, 1), A(ResourceType.Food, 2)), L(A(ResourceType.Colonists, 5)), 10),
+            B("solar", 10, 1.12, L(), L(A(ResourceType.Sunlight, 4))),
+            B("ice", 25, 1.13, L(A(ResourceType.Sunlight, 2)), L(A(ResourceType.Water, 3))),
+            B("farm", 60, 1.13, L(A(ResourceType.Sunlight, 2), A(ResourceType.Water, 2)), L(A(ResourceType.Harvest, 3))),
+            B("hab", 150, 1.14, L(A(ResourceType.Sunlight, 1), A(ResourceType.Water, 1), A(ResourceType.Harvest, 2)), L(A(ResourceType.Colonists, 5)), 10),
         };
 
         // A plain chain for checking slowdowns: Gen makes Power, Pump turns it
         // into Water, Grow turns that into Food, Eat turns that into credits.
         private static List<BuildingDefinition> Chain() => new List<BuildingDefinition>
         {
-            B("gen", 1, 1, L(), L(A(ResourceType.Power, 2))),
-            B("pump", 1, 1, L(A(ResourceType.Power, 2)), L(A(ResourceType.Water, 2))),
-            B("grow", 1, 1, L(A(ResourceType.Water, 2)), L(A(ResourceType.Food, 2))),
-            B("eat", 1, 1, L(A(ResourceType.Food, 2)), L(), 10),
+            B("gen", 1, 1, L(), L(A(ResourceType.Sunlight, 2))),
+            B("pump", 1, 1, L(A(ResourceType.Sunlight, 2)), L(A(ResourceType.Water, 2))),
+            B("grow", 1, 1, L(A(ResourceType.Water, 2)), L(A(ResourceType.Harvest, 2))),
+            B("eat", 1, 1, L(A(ResourceType.Harvest, 2)), L(), 10),
         };
 
         private static ColonyEconomyModel NewModel(List<BuildingDefinition> roster = null, double credits = 50) =>
@@ -109,12 +109,12 @@ namespace Driftward.Tests
         {
             var model = NewModel();
             SetCounts(model, 0, ("solar", 1), ("ice", 4)); // 4 Power made, 8 needed.
-            Assert.That(model.GetSupply(ResourceType.Power), Is.EqualTo(4).Within(1e-9));
-            Assert.That(model.GetDemand(ResourceType.Power), Is.EqualTo(8).Within(1e-9));
-            Assert.That(model.GetSatisfaction(ResourceType.Power), Is.EqualTo(0.5).Within(1e-9));
+            Assert.That(model.GetSupply(ResourceType.Sunlight), Is.EqualTo(4).Within(1e-9));
+            Assert.That(model.GetDemand(ResourceType.Sunlight), Is.EqualTo(8).Within(1e-9));
+            Assert.That(model.GetSatisfaction(ResourceType.Sunlight), Is.EqualTo(0.5).Within(1e-9));
 
             SetCounts(model, 0, ("solar", 5), ("ice", 4)); // 20 made, 8 needed.
-            Assert.That(model.GetSatisfaction(ResourceType.Power), Is.EqualTo(1).Within(1e-9));
+            Assert.That(model.GetSatisfaction(ResourceType.Sunlight), Is.EqualTo(1).Within(1e-9));
         }
 
         [Test]
@@ -145,13 +145,13 @@ namespace Driftward.Tests
             SetCounts(model, 0, ("gen", 1), ("pump", 2), ("grow", 2), ("eat", 2));
 
             // Power: 2 made, 4 needed, so pumps run at 50%.
-            Assert.That(model.GetSatisfaction(ResourceType.Power), Is.EqualTo(0.5).Within(1e-9));
+            Assert.That(model.GetSatisfaction(ResourceType.Sunlight), Is.EqualTo(0.5).Within(1e-9));
             Assert.That(model.GetEfficiency(1), Is.EqualTo(0.5).Within(1e-9));
             // Water: 2 x 2 x 50% = 2 made, 4 needed, so growers run at 50%.
             Assert.That(model.GetSupply(ResourceType.Water), Is.EqualTo(2).Within(1e-9));
             Assert.That(model.GetEfficiency(2), Is.EqualTo(0.5).Within(1e-9));
             // Food: 2 made, 4 needed, so eaters run at 50%: 2 x 10 x 50% = 10 credits/sec.
-            Assert.That(model.GetSupply(ResourceType.Food), Is.EqualTo(2).Within(1e-9));
+            Assert.That(model.GetSupply(ResourceType.Harvest), Is.EqualTo(2).Within(1e-9));
             Assert.That(model.CreditsPerSecond, Is.EqualTo(10).Within(1e-9));
 
             // One more generator fixes the whole chain.
@@ -276,7 +276,7 @@ namespace Driftward.Tests
             SetCounts(model, 0, ("gen", count));
 
             Assert.That(model.GetMultiplier(0), Is.EqualTo(expectedMultiplier).Within(1e-9));
-            Assert.That(model.GetSupply(ResourceType.Power), Is.EqualTo(count * 2 * expectedMultiplier).Within(1e-9));
+            Assert.That(model.GetSupply(ResourceType.Sunlight), Is.EqualTo(count * 2 * expectedMultiplier).Within(1e-9));
         }
 
         [Test]
@@ -436,10 +436,10 @@ namespace Driftward.Tests
         public void A_building_row_explains_what_it_uses_and_makes()
         {
             List<BuildingDefinition> colony = Colony();
-            Assert.That(BuildingRow.FlowLine(colony[1]), Is.EqualTo("Makes 4 Power /sec each"));
-            Assert.That(BuildingRow.FlowLine(colony[3]), Is.EqualTo("Uses 2 Power, 2 Water  ->  Makes 3 Food /sec each"));
+            Assert.That(BuildingRow.FlowLine(colony[1]), Is.EqualTo("Makes 4 Sunlight /sec each"));
+            Assert.That(BuildingRow.FlowLine(colony[3]), Is.EqualTo("Uses 2 Sunlight, 2 Water  ->  Makes 3 Harvest /sec each"));
             Assert.That(BuildingRow.FlowLine(colony[4]),
-                Is.EqualTo("Uses 1 Power, 1 Water, 2 Food  ->  Makes 5 Colonists, 10 credits /sec each"));
+                Is.EqualTo("Uses 1 Sunlight, 1 Water, 2 Harvest  ->  Makes 5 Colonists, 10 credits /sec each"));
         }
 
         [Test]
@@ -448,11 +448,11 @@ namespace Driftward.Tests
             var model = NewModel();
             SetCounts(model, 0, ("solar", 1), ("ice", 4));
             string line = ColonyHUD.ResourceLine(model);
-            StringAssert.Contains("<color=#C62828>Power 4/8</color>", line);
+            StringAssert.Contains("<color=#C62828>Sunlight 4/8</color>", line);
             StringAssert.Contains("<color=#666666>Water 6</color>", line);
 
             SetCounts(model, 0, ("solar", 2), ("ice", 4));
-            StringAssert.Contains("<color=#1E8A3E>Power 8/8</color>", ColonyHUD.ResourceLine(model));
+            StringAssert.Contains("<color=#1E8A3E>Sunlight 8/8</color>", ColonyHUD.ResourceLine(model));
         }
 
         [TestCase(0, "0")]
