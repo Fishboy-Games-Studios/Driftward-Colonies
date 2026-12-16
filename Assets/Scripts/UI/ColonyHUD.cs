@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Driftward.Economy;
 using TMPro;
 using UnityEngine;
@@ -6,92 +7,312 @@ using UnityEngine.UI;
 namespace Driftward.UI
 {
     /// <summary>
-    /// The on-screen display for the colony: shows credits and production
-    /// per second, the resource bar, a goal line suggesting the next step,
-    /// and a list with one row per building to buy.
+    /// The colony's own screen, built from code on the canvas: the top bar
+    /// (Credits, Crystals and a chip per resource), the goal banner, the
+    /// colony's level over the 3D view, the terraforming card and the
+    /// building cards. It also pops the "welcome back" popup and celebrates
+    /// new levels and finished terraforming.
     ///
-    /// Put this on the Canvas, then drag the Colony object, the two text
-    /// fields, the row template and the list's container into its slots.
+    /// Put this on any object and drag the Colony and the Canvas in.
     /// </summary>
     public class ColonyHUD : MonoBehaviour
     {
-        // These are the "slots" you fill in the Inspector by dragging objects in.
         [SerializeField] private ColonyEconomy economy;
-        [SerializeField] private TextMeshProUGUI creditsText;
-        [SerializeField] private TextMeshProUGUI productionText;
-        [Tooltip("One line showing each resource as made / needed, green when there's enough, red when short.")]
-        [SerializeField] private TextMeshProUGUI resourceText;
-        [Tooltip("The colony level and what the next one needs.")]
-        [SerializeField] private TextMeshProUGUI levelText;
-        [Tooltip("Population and Happiness, for example \"Population 24 (12 at work)   Happiness 72%\".")]
-        [SerializeField] private TextMeshProUGUI populationText;
-        [Tooltip("One line suggesting the next step, for example \"Goal: build your first Cozy Home.\"")]
-        [SerializeField] private TextMeshProUGUI goalText;
 
-        [Header("Terraforming (optional)")]
-        [Tooltip("One line about the current terraforming project.")]
-        [SerializeField] private TextMeshProUGUI projectText;
-        [Tooltip("Starts the next project. Hidden when there's nothing to start.")]
-        [SerializeField] private Button projectButton;
-        [SerializeField] private TextMeshProUGUI projectButtonText;
-
-        [Tooltip("Seconds a \"level reached\" or \"project done\" message stays in the goal line.")]
-        [SerializeField, Min(0f)] private float celebrationSeconds = 6f;
-
-        [Header("Building list")]
-        [Tooltip("A hidden example row. It is copied once for each building in the catalog.")]
-        [SerializeField] private BuildingRow rowTemplate;
-        [Tooltip("Where the copied rows go, usually an object with a Vertical Layout Group.")]
-        [SerializeField] private Transform rowContainer;
-
-        [Header("Welcome back popup (optional)")]
-        [Tooltip("The popup panel. Hidden at start; shown if the colony earned credits while the game was closed.")]
-        [SerializeField] private GameObject welcomeBackPanel;
-        [SerializeField] private TextMeshProUGUI welcomeBackText;
-        [SerializeField] private Button welcomeBackCloseButton;
+        [Tooltip("The canvas to build the colony screen on.")]
+        [SerializeField] private RectTransform canvas;
 
         // Short names for big numbers: K = thousand, M = million, and so on.
         private static readonly string[] Suffixes = { "", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc" };
 
-        // OnEnable runs when this object switches on. We tell the popup's
-        // button to call HideWelcomeBack whenever it is tapped.
-        private void OnEnable()
-        {
-            if (welcomeBackCloseButton != null)
-            {
-                welcomeBackCloseButton.onClick.AddListener(HideWelcomeBack);
-            }
+        private static readonly ResourceType[] ChipResources =
+            { ResourceType.Sunlight, ResourceType.Water, ResourceType.Harvest, ResourceType.Ore };
 
-            if (projectButton != null)
-            {
-                projectButton.onClick.AddListener(StartProject);
-            }
-        }
+        private UiShell shell;
+        private TextMeshProUGUI creditsText;
+        private TextMeshProUGUI rateText;
+        private TextMeshProUGUI crystalsText;
+        private RectTransform crystalsPill;
+        private RectTransform creditsIcon;
+        private readonly List<Chip> chips = new List<Chip>();
+        private TextMeshProUGUI goalText;
+        private Image goalIcon;
+        private TextMeshProUGUI levelName;
+        private TextMeshProUGUI levelNext;
+        private ProgressBar levelBar;
+        private RectTransform projectCard;
+        private Image projectIcon;
+        private TextMeshProUGUI projectTitle;
+        private TextMeshProUGUI projectStatus;
+        private ProgressBar projectBar;
+        private Button projectButton;
+        private TextMeshProUGUI moreToDiscover;
+        private readonly List<BuildingRow> rows = new List<BuildingRow>();
 
-        private void StartProject()
-        {
-            economy?.TryStartProject();
-        }
-
-        // A short message that replaces the goal line for a few seconds.
+        private ColonyEconomyModel watchedModel;
         private string celebration;
         private float celebrationUntil;
         private float nextGoalUpdate;
-        private ColonyEconomyModel watchedModel;
+        private int shownCrystals = -1;
+        private double shownCredits = -1;
+        private int builtFor = -1;
 
-        private void Celebrate(string message)
+        /// <summary>The shell this screen is built in.</summary>
+        public UiShell Shell => shell;
+
+        private void Start()
         {
-            celebration = message;
-            celebrationUntil = Time.unscaledTime + celebrationSeconds;
+            if (canvas == null)
+            {
+                Canvas c = GetComponentInParent<Canvas>();
+                canvas = c != null ? (RectTransform)c.transform : null;
+            }
+
+            if (canvas == null || economy == null)
+            {
+                enabled = false;
+                return;
+            }
+
+            shell = UiShell.For(canvas);
+            BuildTopBar();
+            BuildGoal();
+            BuildLevel();
+            BuildProject();
+            BuildRows();
+            economy.ProgressReset += OnProgressReset;
+            economy.Drifted += OnDrifted;
+            ShowWelcomeBack();
         }
 
-        private void OnLevelReached(int level) =>
-            Celebrate($"Your colony is now {ColonyGoals.Article(watchedModel.GetLevel(level).displayName)} {watchedModel.GetLevel(level).displayName}!");
+        private void OnDestroy()
+        {
+            if (economy != null)
+            {
+                economy.ProgressReset -= OnProgressReset;
+                economy.Drifted -= OnDrifted;
+            }
+
+            Watch(null);
+        }
+
+        private void OnProgressReset() => BuildRows();
+
+        private void OnDrifted()
+        {
+            BuildRows();
+            if (economy.Drift != null)
+            {
+                shell.Celebrate($"Welcome to {economy.Drift.PlanetName}!", "A fresh start, with your council and lasting bonuses.", Icon.Planet);
+            }
+        }
+
+        // ---------- Top bar ----------
+
+        private void BuildTopBar()
+        {
+            RectTransform bar = shell.TopBar;
+
+            creditsIcon = UiKit.Pinned(bar, "CreditsIcon", new Vector2(0, 1), new Vector2(92, 92), new Vector2(28, -22));
+            UiKit.IconImage(creditsIcon, Icon.Credits);
+            creditsText = UiKit.Label(UiKit.Pinned(bar, "Credits", new Vector2(0, 1), new Vector2(560, 72), new Vector2(134, -14)), "0",
+                Theme.Display, Theme.Cream, TextAlignmentOptions.MidlineLeft, heading: true, wrap: false);
+            rateText = UiKit.Label(UiKit.Pinned(bar, "Rate", new Vector2(0, 1), new Vector2(600, 38), new Vector2(136, -84)), "",
+                Theme.Small, Theme.SoftText, TextAlignmentOptions.MidlineLeft, heading: true, wrap: false);
+
+            crystalsPill = UiKit.Pinned(bar, "Crystals", new Vector2(1, 1), new Vector2(230, 84), new Vector2(-26, -26));
+            Button crystalButton = UiKit.Button(crystalsPill, null, 0, Theme.CardRaised, () =>
+                shell.Toast($"Crystals: {economy.Model.Crystals}. Win them in minigames and daily missions.", Icon.Crystal));
+            UiKit.Border(crystalsPill, Theme.WithAlpha(Theme.Sky, 0.6f), 42f);
+            crystalsPill.GetComponent<Image>().pixelsPerUnitMultiplier = UiSprites.RadiusMultiplier(42f);
+            UiKit.IconImage(UiKit.Pinned(crystalsPill, "Icon", new Vector2(0, 0.5f), new Vector2(60, 60), new Vector2(16, 0)), Icon.Crystal);
+            crystalsText = UiKit.Label(UiKit.Anchored(crystalsPill, "Count", Vector2.zero, Vector2.one, 84, 6, 20, 6), "0", Theme.Heading,
+                Theme.Cream, TextAlignmentOptions.MidlineRight, heading: true, wrap: false);
+            crystalButton.GetComponent<ButtonLook>().Refresh();
+
+            RectTransform row = UiKit.Anchored(bar, "Chips", new Vector2(0, 0), new Vector2(1, 0), Theme.Margin, 18, Theme.Margin, -92);
+            HorizontalLayoutGroup h = UiKit.Row(row, 10, null, TextAnchor.MiddleCenter);
+            h.childForceExpandWidth = true;
+            h.childForceExpandHeight = true;
+            foreach (ResourceType r in ChipResources)
+            {
+                chips.Add(new Chip(row, r.ToString(), Icons.For(r), Theme.ResourceColor(r), () => ResourceToast(r)));
+            }
+
+            chips.Add(new Chip(row, "Colonists", Icon.Colonists, Theme.ResourceColor(ResourceType.Colonists), PeopleToast));
+            chips.Add(new Chip(row, "Happiness", Icon.Happiness, Theme.Coral, PeopleToast));
+        }
+
+        private void ResourceToast(ResourceType r)
+        {
+            ColonyEconomyModel m = economy.Model;
+            double have = m.GetSupply(r), need = m.GetDemand(r);
+            string text = need <= 0
+                ? $"{r}: making {FormatNumber(have)}/sec. Nothing uses it yet."
+                : m.GetSatisfaction(r) >= 0.999
+                    ? $"{r}: making {FormatNumber(have)}/sec, using {FormatNumber(need)}. Enough to spare!"
+                    : $"{r}: making {FormatNumber(have)}/sec but needs {FormatNumber(need)}. Build more!";
+            shell.Toast(text, Icons.For(r));
+        }
+
+        private void PeopleToast()
+        {
+            ColonyEconomyModel m = economy.Model;
+            shell.Toast($"{FormatNumber(m.Population)} colonists, {FormatNumber(m.CrewNeeded)} at work. " +
+                        $"Happiness {m.Happiness * 100:0}% gives x{m.IncomeMultiplier.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)} income.",
+                Icon.Happiness);
+        }
+
+        private void UpdateTopBar(ColonyEconomyModel m)
+        {
+            double credits = m.Credits;
+            UiKit.Set(creditsText, FormatNumber(credits));
+            if (shownCredits >= 0 && (credits < shownCredits - 0.5 || credits > shownCredits * 1.05 + 10))
+            {
+                Juice.Pop(creditsText.transform, credits < shownCredits ? 0.06f : 0.12f);
+                Juice.Pop(creditsIcon, 0.18f);
+            }
+
+            shownCredits = credits;
+            string rate = $"+{FormatNumber(m.BoostedCreditsPerSecond)} credits / sec";
+            if (m.IsSunny)
+            {
+                rate += $"   <color={Theme.Tag(Theme.Sun)}>Sunny x{m.EarningsMultiplier:0.#} · {FormatDuration(System.TimeSpan.FromSeconds(m.SunnySecondsLeft))}</color>";
+            }
+
+            UiKit.Set(rateText, rate);
+
+            if (m.Crystals != shownCrystals)
+            {
+                if (shownCrystals >= 0)
+                {
+                    Juice.Pop(crystalsPill, 0.16f);
+                    if (m.Crystals > shownCrystals)
+                    {
+                        shell.Float(crystalsPill.position, $"+{m.Crystals - shownCrystals}", Theme.Sky);
+                    }
+                }
+
+                shownCrystals = m.Crystals;
+                UiKit.Set(crystalsText, m.Crystals.ToString());
+            }
+
+            for (int i = 0; i < ChipResources.Length; i++)
+            {
+                ResourceType r = ChipResources[i];
+                double need = m.GetDemand(r);
+                chips[i].Show(FormatNumber(m.GetSupply(r)), need <= 0 ? (bool?)null : m.GetSatisfaction(r) >= 0.999);
+            }
+
+            chips[4].Show(FormatNumber(System.Math.Floor(m.Population + 1e-6)), m.CrewNeeded > 0 ? m.CrewNeeded <= m.Population + 1e-9 : (bool?)null);
+            chips[5].Show($"{m.Happiness * 100:0}%", m.Happiness >= 0.6 ? true : m.Happiness < 0.4 ? false : (bool?)null);
+        }
+
+        // One resource in the top bar: icon, value and a dot that is mint
+        // when there's enough and rose when short.
+        private sealed class Chip
+        {
+            private readonly RectTransform rt;
+            private readonly TextMeshProUGUI value;
+            private readonly Image dot;
+            private readonly RectTransform dotRt;
+            private string last;
+            private bool? lastOk;
+
+            public Chip(RectTransform parent, string name, Icon icon, Color tint, System.Action onTap)
+            {
+                rt = UiKit.Child(parent, name);
+                UiKit.Button(rt, null, 0, Theme.Card, onTap);
+                rt.GetComponent<Image>().pixelsPerUnitMultiplier = UiSprites.RadiusMultiplier(30f);
+                UiKit.Border(rt, Theme.WithAlpha(tint, 0.35f), 30f);
+                UiKit.IconImage(UiKit.Pinned(rt, "Icon", new Vector2(0, 0.5f), new Vector2(46, 46), new Vector2(10, 0)), icon);
+                value = UiKit.Label(UiKit.Anchored(rt, "Value", Vector2.zero, Vector2.one, 60, 6, 12, 6), "0", Theme.Body, Theme.Cream,
+                    TextAlignmentOptions.MidlineLeft, heading: true, wrap: false);
+                dotRt = UiKit.Pinned(rt, "Dot", new Vector2(1, 1), new Vector2(14, 14), new Vector2(-14, -12));
+                dot = UiKit.Dot(dotRt, Theme.Mint);
+                rt.GetComponent<ButtonLook>().Refresh();
+            }
+
+            public void Show(string text, bool? ok)
+            {
+                if (UiKit.Set(value, text) && last != null && text.Length != last.Length)
+                {
+                    Juice.Pop(value.transform, 0.1f);
+                }
+
+                last = text;
+                if (ok != lastOk)
+                {
+                    lastOk = ok;
+                    dotRt.gameObject.SetActive(ok.HasValue);
+                    dot.color = ok == true ? Theme.Mint : Theme.Rose;
+                    if (ok.HasValue)
+                    {
+                        Juice.PopIn(dotRt, 0.3f);
+                    }
+                }
+            }
+        }
+
+        // ---------- Goal banner ----------
+
+        private void BuildGoal()
+        {
+            RectTransform slot = shell.Slot("Goal");
+            RectTransform card = UiKit.Fill(slot, "GoalBanner");
+            UiKit.Card(card, Theme.Hex("#1b4a3f"), 48f, Theme.WithAlpha(Theme.Mint, 0.55f));
+            RectTransform icon = UiKit.Pinned(card, "Icon", new Vector2(0, 0.5f), new Vector2(64, 64), new Vector2(20, 0));
+            goalIcon = UiKit.IconImage(icon, Icon.Star);
+            goalText = UiKit.Label(UiKit.Anchored(card, "Text", Vector2.zero, Vector2.one, 100, 10, 30, 10), "", Theme.Body, Theme.Cream,
+                TextAlignmentOptions.MidlineLeft);
+            goalText.fontStyle = FontStyles.Bold;
+        }
+
+        private void UpdateGoal(ColonyEconomyModel m)
+        {
+            if (Time.unscaledTime < nextGoalUpdate)
+            {
+                return;
+            }
+
+            nextGoalUpdate = Time.unscaledTime + 0.25f;
+            bool celebrating = Time.unscaledTime < celebrationUntil;
+            string goal = celebrating ? celebration : GoalDisplay(ColonyGoals.Next(m).Text);
+            if (UiKit.Set(goalText, goal))
+            {
+                Juice.Pop(goalIcon.transform, 0.3f);
+                goalIcon.sprite = Icons.Get(celebrating ? Icon.Sparkle : Icon.Star);
+            }
+        }
+
+        /// <summary>The goal line without its "Goal: " start, which the banner's star already says.</summary>
+        public static string GoalDisplay(string goal)
+        {
+            if (string.IsNullOrEmpty(goal))
+            {
+                return "Your colony is humming along. Grow it as big as you like!";
+            }
+
+            return goal.StartsWith("Goal: ") ? char.ToUpperInvariant(goal[6]) + goal.Substring(7) : goal;
+        }
+
+        private void Celebrate(string title, string message, Icon icon)
+        {
+            celebration = message;
+            celebrationUntil = Time.unscaledTime + 6f;
+            nextGoalUpdate = 0;
+            shell.Celebrate(title, message, icon);
+        }
+
+        private void OnLevelReached(int level)
+        {
+            string name = watchedModel.GetLevel(level).displayName;
+            Celebrate("Level up!", $"Your colony is now {ColonyGoals.Article(name)} {name}!", Icon.Star);
+        }
 
         private void OnProjectFinished(TerraformProjectDefinition project) =>
-            Celebrate($"{project.displayName} is done! {BonusLine(project)}");
+            Celebrate($"{project.displayName} is done!", BonusLine(project), Icon.Planet);
 
-        // Listens to the model's level and project events (once it exists).
         private void Watch(ColonyEconomyModel model)
         {
             if (watchedModel == model)
@@ -113,171 +334,263 @@ namespace Driftward.UI
             }
         }
 
-        // Start runs once, just before the first frame, after every object's
-        // Awake. By then ColonyEconomy has loaded the save and worked out the
-        // offline earnings, so we know whether to show the popup.
-        private void Start()
-        {
-            BuildRows();
+        // ---------- Level, over the colony view ----------
 
-            if (welcomeBackPanel == null)
+        private void BuildLevel()
+        {
+            RectTransform window = shell.Window;
+            RectTransform card = UiKit.Pinned(window, "Level", new Vector2(0, 0), new Vector2(640, 120), new Vector2(0, 0));
+            UiKit.Card(card, Theme.WithAlpha(Theme.NightDeep, 0.86f), 34f, Theme.WithAlpha(Theme.Sun, 0.45f));
+            levelName = UiKit.Label(UiKit.Anchored(card, "Name", new Vector2(0, 1), new Vector2(1, 1), 24, -54, 24, 8), "", Theme.Heading,
+                Theme.Sun, TextAlignmentOptions.MidlineLeft, heading: true, wrap: false);
+            levelNext = UiKit.Label(UiKit.Anchored(card, "Next", new Vector2(0, 0), new Vector2(1, 0), 24, 32, 24, -66), "", Theme.Small,
+                Theme.SoftText, TextAlignmentOptions.MidlineLeft, wrap: false);
+            RectTransform bar = UiKit.Anchored(card, "Bar", new Vector2(0, 0), new Vector2(1, 0), 24, 14, 24, -26);
+            levelBar = UiKit.Bar(bar, Theme.Sun, null, 8f);
+        }
+
+        private void UpdateLevel(ColonyEconomyModel m)
+        {
+            UiKit.Set(levelName, m.LevelName);
+            ColonyLevelDefinition next = m.NextLevel;
+            if (next == null)
+            {
+                UiKit.Set(levelNext, "All grown up! The biggest colony there is.");
+                levelBar.Value = 1;
+                return;
+            }
+
+            var needs = new List<string>();
+            float fraction = 1f;
+            if (next.population > 0)
+            {
+                needs.Add(Need(m.HasPopulationForNextLevel, $"{FormatNumber(System.Math.Floor(m.Population + 1e-6))}/{FormatNumber(next.population)} colonists"));
+                fraction = Mathf.Min(fraction, (float)(m.Population / next.population));
+            }
+
+            if (next.happiness > 0)
+            {
+                needs.Add(Need(m.HasHappinessForNextLevel, $"{next.happiness * 100:0}% happy"));
+                fraction = Mathf.Min(fraction, (float)(m.Happiness / next.happiness));
+            }
+
+            foreach (TerraformProjectDefinition project in m.ProjectsNeededForNextLevel)
+            {
+                needs.Add(Need(false, project.displayName));
+            }
+
+            UiKit.Set(levelNext, $"Next: {next.displayName}  {string.Join("  ", needs)}");
+            levelBar.Value = fraction;
+        }
+
+        private static string Need(bool met, string text) =>
+            $"<color={Theme.Tag(met ? Theme.Mint : Theme.Cream)}>{text}</color>";
+
+        // ---------- Terraforming ----------
+
+        private void BuildProject()
+        {
+            RectTransform slot = shell.Slot("Project");
+            projectCard = UiKit.Child(slot.parent, "ProjectCard", 150);
+            projectCard.SetSiblingIndex(slot.GetSiblingIndex());
+            Object.Destroy(slot.gameObject);
+            UiKit.Card(projectCard, Theme.Card, 34f, Theme.WithAlpha(Theme.Mint, 0.4f));
+            RectTransform tile = UiKit.Pinned(projectCard, "Tile", new Vector2(0, 0.5f), new Vector2(96, 96), new Vector2(18, 0));
+            projectIcon = UiKit.IconTile(tile, Icon.Planet, Theme.Mint, 24f, 14f);
+            projectTitle = UiKit.Label(UiKit.Anchored(projectCard, "Title", new Vector2(0, 1), new Vector2(1, 1), 132, -66, 280, 18), "",
+                Theme.Body, Theme.Cream, TextAlignmentOptions.MidlineLeft, heading: true, wrap: false);
+            projectStatus = UiKit.Label(UiKit.Anchored(projectCard, "Status", new Vector2(0, 0), new Vector2(1, 0), 132, 46, 280, -84), "",
+                Theme.Small, Theme.SoftText, TextAlignmentOptions.MidlineLeft);
+            projectBar = UiKit.Bar(UiKit.Anchored(projectCard, "Bar", new Vector2(0, 0), new Vector2(1, 0), 132, 22, 28, -38), Theme.Mint, null, 8f);
+            RectTransform button = UiKit.Pinned(projectCard, "Start", new Vector2(1, 0.5f), new Vector2(240, 96), new Vector2(-18, 0));
+            projectButton = UiKit.Primary(button, "Start", StartProject, Theme.Body);
+            projectButton.GetComponent<PressBounce>().OnRefused = () =>
+                shell.Toast(economy.Model.IsProjectAvailable ? "Not enough credits to start yet." : "Grow your colony to start this one.", Icon.Planet);
+        }
+
+        private void StartProject()
+        {
+            if (economy.TryStartProject())
+            {
+                Juice.Pop(projectCard, 0.06f);
+                shell.Float(projectButton.transform.position, "Terraforming!", Theme.Mint, Theme.Body);
+            }
+        }
+
+        private void UpdateProject(ColonyEconomyModel m)
+        {
+            bool show = m.ProjectCount > 0;
+            if (projectCard.gameObject.activeSelf != show)
+            {
+                projectCard.gameObject.SetActive(show);
+            }
+
+            if (!show)
             {
                 return;
             }
 
-            // Only after at least a minute away, so a quick restart doesn't show "away 0s".
-            bool earnedWhileAway = economy != null && economy.LastOfflineEarnings >= 1 &&
-                                   economy.LastOfflineDuration.TotalSeconds >= 60;
-            welcomeBackPanel.SetActive(earnedWhileAway);
-            if (earnedWhileAway && welcomeBackText != null)
+            TerraformProjectDefinition p = m.CurrentProject;
+            if (p == null)
             {
-                welcomeBackText.text = WelcomeBackMessage(economy.LastOfflineEarnings, economy.LastOfflineDuration);
+                UiKit.Set(projectTitle, "Terraforming complete!");
+                UiKit.Set(projectStatus, "The planet is alive. Every project is done.");
+                projectBar.Value = 1;
+                projectButton.gameObject.SetActive(false);
+                return;
+            }
+
+            bool running = m.IsProjectRunning;
+            projectBar.gameObject.SetActive(running);
+            projectButton.gameObject.SetActive(!running);
+            // Without the button the text can use the card's full width.
+            float right = running ? -28 : -280;
+            projectTitle.rectTransform.offsetMax = new Vector2(right, projectTitle.rectTransform.offsetMax.y);
+            projectStatus.rectTransform.offsetMax = new Vector2(right, projectStatus.rectTransform.offsetMax.y);
+            if (running)
+            {
+                int percent = (int)System.Math.Floor(m.ProjectFraction * 100);
+                UiKit.Set(projectTitle, $"{p.displayName}  <color={Theme.Tag(Theme.Mint)}>{percent}%</color>");
+                double rate = m.ProjectRate;
+                UiKit.Set(projectStatus, rate <= 0
+                    ? $"Waiting for spare {FeedNames(p)}. Build more than you use."
+                    : $"Spare {FeedNames(p)} +{FormatNumber(rate)}/sec · about {FormatDuration(System.TimeSpan.FromSeconds(m.ProjectSecondsLeft))} left");
+                projectBar.Value = (float)m.ProjectFraction;
+                return;
+            }
+
+            UiKit.Set(projectTitle, $"Terraform: {p.displayName}");
+            if (m.Level < p.requiredLevel)
+            {
+                UiKit.Set(projectStatus, $"Opens at {m.GetLevel(p.requiredLevel).displayName}");
+                projectButton.interactable = false;
+                UiKit.SetLabel(projectButton, "Locked");
+            }
+            else
+            {
+                string bonus = BonusLine(p);
+                UiKit.Set(projectStatus, string.IsNullOrEmpty(bonus) ? $"Fed by spare {FeedNames(p)}" : bonus);
+                projectButton.interactable = m.CanStartProject;
+                UiKit.SetLabel(projectButton, $"Start  {FormatNumber(p.startCost)}");
             }
         }
 
-        // Makes one row per building by copying the template, so adding a
-        // building to the catalog adds a row with no scene changes.
+        // ---------- Building list ----------
+
         private void BuildRows()
         {
-            if (economy == null || economy.Model == null || rowTemplate == null)
+            if (shell == null || economy.Model == null)
             {
                 return;
             }
 
-            Transform parent = rowContainer != null ? rowContainer : rowTemplate.transform.parent;
-            rowTemplate.gameObject.SetActive(false);
+            RectTransform list = shell.Slot("List");
+            foreach (BuildingRow row in rows)
+            {
+                if (row != null)
+                {
+                    Destroy(row.gameObject);
+                }
+            }
+
+            rows.Clear();
+            if (moreToDiscover != null)
+            {
+                Destroy(moreToDiscover.transform.parent.gameObject);
+            }
+
             for (int i = 0; i < economy.Model.BuildingCount; i++)
             {
-                BuildingRow row = Instantiate(rowTemplate, parent);
-                row.name = $"Row_{economy.Model.GetDefinition(i).id}";
-                row.Bind(economy, i);
-                row.gameObject.SetActive(true);
+                rows.Add(BuildingRow.Create(list, economy, shell, i));
             }
+
+            RectTransform more = UiKit.Child(list, "MoreToDiscover", 70);
+            moreToDiscover = UiKit.Label(UiKit.Fill(more, "Text"), "", Theme.Small, Theme.FaintText, TextAlignmentOptions.Center);
+            builtFor = economy.Model.BuildingCount;
         }
 
-        private void HideWelcomeBack()
+        // Only the next locked building shows (as a mystery card); the rest are counted.
+        private void UpdateRows(ColonyEconomyModel m)
         {
-            if (welcomeBackPanel != null)
+            if (builtFor != m.BuildingCount)
             {
-                welcomeBackPanel.SetActive(false);
-            }
-        }
-
-        // OnDisable runs when it switches off; we undo what OnEnable did.
-        private void OnDisable()
-        {
-            if (welcomeBackCloseButton != null)
-            {
-                welcomeBackCloseButton.onClick.RemoveListener(HideWelcomeBack);
+                BuildRows();
             }
 
-            if (projectButton != null)
+            bool shownLocked = false;
+            int hidden = 0;
+            for (int i = 0; i < rows.Count; i++)
             {
-                projectButton.onClick.RemoveListener(StartProject);
-            }
-
-            Watch(null);
-        }
-
-        // Every frame, copy the latest numbers onto the screen.
-        private void Update()
-        {
-            if (economy == null)
-            {
-                return;
-            }
-
-            if (creditsText != null)
-            {
-                creditsText.text = CreditsLine(economy.Model);
-            }
-
-            if (productionText != null)
-            {
-                productionText.text = ProductionLine(economy.Model);
-            }
-
-            if (resourceText != null && economy.Model != null)
-            {
-                string line = ResourceLine(economy.Model);
-                if (resourceText.text != line)
+                bool unlocked = m.IsUnlocked(i);
+                bool show = unlocked || !shownLocked;
+                if (!unlocked)
                 {
-                    resourceText.text = line;
-                }
-            }
-
-            if (levelText != null && economy.Model != null)
-            {
-                string line = LevelLine(economy.Model);
-                if (levelText.text != line)
-                {
-                    levelText.text = line;
-                }
-            }
-
-            if (populationText != null && economy.Model != null)
-            {
-                string line = PopulationLine(economy.Model);
-                if (populationText.text != line)
-                {
-                    populationText.text = line;
-                }
-            }
-
-            Watch(economy.Model);
-            UpdateProject(economy.Model);
-
-            // The goal line is worked out a few times a second, not every frame.
-            if (goalText != null && economy.Model != null && Time.unscaledTime >= nextGoalUpdate)
-            {
-                nextGoalUpdate = Time.unscaledTime + 0.25f;
-                string goal = Time.unscaledTime < celebrationUntil
-                    ? $"<color=#B26A00>{celebration}</color>"
-                    : ColonyGoals.Next(economy.Model).Text;
-                if (goalText.text != goal)
-                {
-                    goalText.text = goal;
-                }
-            }
-        }
-
-        private void UpdateProject(ColonyEconomyModel model)
-        {
-            if (model == null)
-            {
-                return;
-            }
-
-            if (projectText != null)
-            {
-                string line = ProjectLine(model);
-                if (projectText.text != line)
-                {
-                    projectText.text = line;
-                }
-            }
-
-            if (projectButton != null)
-            {
-                bool show = model.IsProjectAvailable;
-                if (projectButton.gameObject.activeSelf != show)
-                {
-                    projectButton.gameObject.SetActive(show);
-                }
-
-                if (show)
-                {
-                    projectButton.interactable = model.CanStartProject;
-                    if (projectButtonText != null)
+                    if (shownLocked)
                     {
-                        string label = $"Start\n{FormatNumber(model.CurrentProject.startCost)}";
-                        if (projectButtonText.text != label)
-                        {
-                            projectButtonText.text = label;
-                        }
+                        hidden++;
+                    }
+
+                    shownLocked = true;
+                }
+
+                if (rows[i].gameObject.activeSelf != show)
+                {
+                    rows[i].gameObject.SetActive(show);
+                    if (show)
+                    {
+                        Juice.PopIn(rows[i].transform);
                     }
                 }
             }
+
+            UiKit.Set(moreToDiscover, hidden > 0 ? $"+{hidden} more buildings to discover" : "You've found every building!");
+        }
+
+        // ---------- Welcome back ----------
+
+        private void ShowWelcomeBack()
+        {
+            // Only after at least a minute away, so a quick restart doesn't show "away 0s".
+            bool earnedWhileAway = economy.LastOfflineEarnings >= 1 && economy.LastOfflineDuration.TotalSeconds >= 60;
+            if (!earnedWhileAway)
+            {
+                return;
+            }
+
+            (RectTransform root, RectTransform card) = shell.Popup("WelcomeBack", 900f);
+            RectTransform icon = UiKit.Child(card, "Icon", 150);
+            UiKit.IconImage(UiKit.Box(icon, "Coin", new Vector2(150, 150), Vector2.zero), Icon.Credits);
+            UiKit.Label(UiKit.Child(card, "Title", 70), "Welcome back!", Theme.Title, Theme.Cream, TextAlignmentOptions.Center, heading: true);
+            UiKit.Label(UiKit.Child(card, "Away", 44), $"You were away {FormatDuration(economy.LastOfflineDuration)}. Your colony kept busy:",
+                Theme.Body, Theme.SoftText, TextAlignmentOptions.Center);
+            UiKit.Label(UiKit.Child(card, "Earned", 90), $"+{FormatNumber(economy.LastOfflineEarnings)} credits", Theme.Display, Theme.Sun,
+                TextAlignmentOptions.Center, heading: true);
+            RectTransform buttonRow = UiKit.Child(card, "Buttons", Theme.ButtonHeight);
+            RectTransform collect = UiKit.Box(buttonRow, "Collect", new Vector2(520, Theme.ButtonHeight), Vector2.zero);
+            UiKit.Primary(collect, "Collect", () =>
+            {
+                shell.Float(collect.position, $"+{FormatNumber(economy.LastOfflineEarnings)}", Theme.Sun, Theme.Title);
+                Juice.Pop(creditsText.transform, 0.2f);
+                shell.ClosePopup(root);
+            });
+        }
+
+        // ---------- Every frame ----------
+
+        private void Update()
+        {
+            ColonyEconomyModel m = economy.Model;
+            if (m == null || shell == null)
+            {
+                return;
+            }
+
+            Watch(m);
+            UpdateTopBar(m);
+            UpdateGoal(m);
+            UpdateLevel(m);
+            UpdateProject(m);
+            UpdateRows(m);
         }
 
         /// <summary>Credits with Crystals beside them, for example "Credits: 1.2K   Crystals: 14".</summary>
