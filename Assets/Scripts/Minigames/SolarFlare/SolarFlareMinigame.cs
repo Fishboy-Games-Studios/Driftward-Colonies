@@ -1,42 +1,89 @@
+/*
+╔═ SolarFlareMinigame.cs ═══════════════════════════════════════════════════════════════
+║  minigames · Solar Flare
+╠═ declares ════════════════════════════════════════════════════════════════════════════
+║      SolarFlareRules      static class
+║      SolarFlareMinigame   MinigameBase
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      MinigameRunner  →  Solar Flare asset's prefab
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using Driftward.UI;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace Driftward.Minigames
 {
-    /// <summary>The Solar Flare rules, apart from the screen, so they can be tested.</summary>
+    /*
+    ┏━ SolarFlareRules ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  holds the Solar Flare swing timing and scoring
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      static class
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Tries           const int     3
+    ┃      ZoneHalfWidth   const float   0.18 on a -1 to 1 track
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      SwingSeconds(int)               →  float
+    ┃      MarkerPosition(float, float)    →  float
+    ┃      TapScore(float, float, float)   →  float
+    ┃      Score(float)                    →  float
+    */
     public static class SolarFlareRules
     {
         public const int Tries = 3;
 
-        /// <summary>Half the width of the bright zone, on a track from -1 to 1.</summary>
         public const float ZoneHalfWidth = 0.18f;
 
-        /// <summary>Seconds for the marker to swing there and back, getting quicker each try.</summary>
+        /*
+        ┌─ SolarFlareRules ───────────────────────────────
+        │  seconds for one swing there and back, quicker each try
+        ├─ example ───────────────────────────────────────
+        │      try 0  →  1.8; try 2  →  1.2
+        */
         public static float SwingSeconds(int tryIndex) => 1.8f - 0.3f * Mathf.Clamp(tryIndex, 0, Tries - 1);
 
-        /// <summary>Where the marker is, from -1 (left) to 1 (right), after this many seconds of a try.</summary>
+        /*
+        ┌─ SolarFlareRules ───────────────────────────────
+        │  the marker's place on the track, -1 left to 1 right
+        ├─ example ───────────────────────────────────────
+        │      0 s  →  0; a quarter swing  →  1
+        */
         public static float MarkerPosition(float seconds, float swingSeconds) =>
             Mathf.Sin(seconds * 2f * Mathf.PI / swingSeconds);
 
-        /// <summary>
-        /// One tap: 1 in the middle of the bright zone, down to 0.5 at its
-        /// edges, 0 outside it.
-        /// </summary>
+        /*
+        ┌─ SolarFlareRules ───────────────────────────────
+        │  scores one tap: 1 at the zone's middle, 0.5 at its edges
+        ├─ example ───────────────────────────────────────
+        │      marker 0, zone 0  →  1; marker 0.5, zone 0  →  0
+        */
         public static float TapScore(float marker, float zoneCenter, float zoneHalfWidth = ZoneHalfWidth)
         {
             float off = Mathf.Abs(marker - zoneCenter);
             return off > zoneHalfWidth ? 0f : 1f - 0.5f * off / zoneHalfWidth;
         }
 
-        /// <summary>The round's score: the average over all tries (untried ones count as 0).</summary>
+        /*
+        ┌─ SolarFlareRules ───────────────────────────────
+        │  averages tap scores over all tries, untried as 0
+        ├─ example ───────────────────────────────────────
+        │      taps 1 and 0.5 of 3  →  0.5
+        */
         public static float Score(float totalTapScore) => Mathf.Clamp01(totalTapScore / Tries);
     }
 
-    /// <summary>
-    /// Solar Flare: a marker swings across the sun's track. Tap while it's
-    /// in the bright zone to catch the flare. Three tries.
-    /// </summary>
+    /*
+    ┏━ SolarFlareMinigame ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  swings a marker for the player to stop in the bright zone
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      MinigameBase
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      TrackWidth   const float   820
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Status   →  string, "Try 2 of 3"
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      MinigameRunner   from the minigame asset's prefab, one round
+    */
     public sealed class SolarFlareMinigame : MinigameBase
     {
         private const float TrackWidth = 820f;

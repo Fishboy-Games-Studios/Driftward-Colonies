@@ -1,3 +1,15 @@
+/*
+╔═ GalaxyMap.cs ════════════════════════════════════════════════════════════════════════
+║  game logic · zoom and galaxy map
+╠═ declares ════════════════════════════════════════════════════════════════════════════
+║      ZoomLevel    enum
+║      StopKind     enum
+║      GalaxyStop   class
+║      GalaxyMap    static class
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      ZoomPanel
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System;
 using System.Collections.Generic;
 using Driftward.Drift;
@@ -6,7 +18,14 @@ using UnityEngine;
 
 namespace Driftward.Zoom
 {
-    /// <summary>How far the player has pulled back from their colony.</summary>
+    /*
+    ┏━ ZoomLevel ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  names how far the player has pulled back
+    ┣━ cases ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Colony   overlay closed
+    ┃      Planet
+    ┃      Galaxy
+    */
     public enum ZoomLevel
     {
         Colony = 0,
@@ -14,7 +33,14 @@ namespace Driftward.Zoom
         Galaxy = 2,
     }
 
-    /// <summary>Where a planet sits on the drift path, relative to the colony being played.</summary>
+    /*
+    ┏━ StopKind ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  names where a planet sits relative to the current colony
+    ┣━ cases ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Past
+    ┃      Current
+    ┃      Ahead
+    */
     public enum StopKind
     {
         Past,
@@ -22,7 +48,20 @@ namespace Driftward.Zoom
         Ahead,
     }
 
-    /// <summary>One planet on the galaxy map.</summary>
+    /*
+    ┏━ GalaxyStop ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  holds one planet drawn on the galaxy map
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      PlanetIndex                  int
+    ┃      Name                         string
+    ┃      Kind                         StopKind
+    ┃      LevelReached                 int    0 for planets ahead
+    ┃      LevelName                    string
+    ┃      ProjectsDone, ProjectCount   int
+    ┃      Known                        bool   false shows "?"
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      GalaxyMap.Build   per redraw
+    */
     public sealed class GalaxyStop
     {
         public GalaxyStop(int planetIndex, string name, StopKind kind, int levelReached, string levelName, int projectsDone, int projectCount, bool known)
@@ -41,42 +80,46 @@ namespace Driftward.Zoom
         public string Name { get; }
         public StopKind Kind { get; }
 
-        /// <summary>The colony level reached there (past) or now (current). 0 for planets ahead.</summary>
         public int LevelReached { get; }
 
         public string LevelName { get; }
         public int ProjectsDone { get; }
         public int ProjectCount { get; }
 
-        /// <summary>False for planets ahead that the star charts haven't mapped yet: shown as "?".</summary>
         public bool Known { get; }
 
-        /// <summary>How terraformed the planet is, 0 to 1.</summary>
         public float Terraformed => ProjectCount <= 0 ? 0f : Mathf.Clamp01((float)ProjectsDone / ProjectCount);
     }
 
-    /// <summary>
-    /// The zoom steps and the galaxy map, kept free of scenes and UI so they
-    /// can be tested. Planets follow a set path (DriftSettings.PlanetName) and
-    /// the path never ends; the map shows the planets already settled, the
-    /// current one, and a few ahead. Studying Star Charts (galaxy_map) maps
-    /// more of the path ahead.
-    /// </summary>
+    /*
+    ┏━ GalaxyMap ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  works out zoom steps and the galaxy map's stops, layout and text
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      static class
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      ChartsUnlock           const string   "galaxy_map"
+    ┃      KnownAhead             const int      1 named ahead
+    ┃      KnownAheadWithCharts   const int      4 after Star Charts
+    ┃      DrawnAhead             const int      4 drawn ahead
+    ┃      MaxPastShown           const int      6, older summed up
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Build(DriftProgress, ColonyEconomyModel, bool)   →  List<GalaxyStop>
+    ┃      Layout(int, Vector2)                             →  List<Vector2>
+    ┃      StageName(int, int)                              →  string
+    ┃      PlanetColor(float)                               →  Color
+    ┃      StopLabel(GalaxyStop)                            →  string
+    ┃      StopDetails(GalaxyStop, PastColony)              →  string
+    */
     public static class GalaxyMap
     {
-        /// <summary>The research unlock that charts more planets ahead.</summary>
         public const string ChartsUnlock = "galaxy_map";
 
-        /// <summary>Planets ahead shown by name before Star Charts.</summary>
         public const int KnownAhead = 1;
 
-        /// <summary>Planets ahead shown by name once Star Charts is studied.</summary>
         public const int KnownAheadWithCharts = 4;
 
-        /// <summary>Planets ahead drawn on the map, named or not.</summary>
         public const int DrawnAhead = 4;
 
-        /// <summary>Past colonies drawn on the map; older ones are summed up in one line.</summary>
         public const int MaxPastShown = 6;
 
         public static ZoomLevel Out(ZoomLevel level) => level == ZoomLevel.Galaxy ? ZoomLevel.Galaxy : level + 1;
@@ -85,10 +128,12 @@ namespace Driftward.Zoom
 
         public static int AheadKnown(bool hasCharts) => hasCharts ? KnownAheadWithCharts : KnownAhead;
 
-        /// <summary>
-        /// The stops to draw, oldest first: up to MaxPastShown past colonies,
-        /// the current colony, then DrawnAhead planets ahead.
-        /// </summary>
+        /*
+        ┌─ GalaxyMap ─────────────────────────────────────
+        │  the stops to draw, oldest first, then current, then ahead
+        ├─ example ───────────────────────────────────────
+        │      2 past colonies, no charts  →  2 past, current, 4 ahead (1 named)
+        */
         public static List<GalaxyStop> Build(DriftProgress drift, ColonyEconomyModel model, bool hasCharts)
         {
             var stops = new List<GalaxyStop>();
@@ -120,13 +165,14 @@ namespace Driftward.Zoom
             return stops;
         }
 
-        /// <summary>Past colonies too old to draw.</summary>
         public static int HiddenPast(DriftProgress drift) => drift == null ? 0 : Math.Max(0, drift.PastColonies.Count - MaxPastShown);
 
-        /// <summary>
-        /// Where each stop sits in a box of the given size, centered on 0: a
-        /// path that winds from the bottom (oldest) to the top (furthest ahead).
-        /// </summary>
+        /*
+        ┌─ GalaxyMap ─────────────────────────────────────
+        │  places stops on a path winding up from the oldest
+        ├─ example ───────────────────────────────────────
+        │      7 stops, (800, 1200)  →  7 points, first at the bottom
+        */
         public static List<Vector2> Layout(int count, Vector2 size)
         {
             var points = new List<Vector2>(count);
@@ -146,7 +192,12 @@ namespace Driftward.Zoom
             return points;
         }
 
-        /// <summary>A short name for how far terraforming has come.</summary>
+        /*
+        ┌─ GalaxyMap ─────────────────────────────────────
+        │  names how far terraforming has come
+        ├─ example ───────────────────────────────────────
+        │      0 of 4  →  "Bare dust"; 2 of 4  →  "Turning green"; 4 of 4  →  "A living world"
+        */
         public static string StageName(int projectsDone, int projectCount)
         {
             if (projectCount <= 0 || projectsDone <= 0)
@@ -168,7 +219,12 @@ namespace Driftward.Zoom
         private static readonly Color Green = new Color(0.36f, 0.62f, 0.33f);
         private static readonly Color Ocean = new Color(0.27f, 0.56f, 0.72f);
 
-        /// <summary>The planet's color: dusty orange when bare, through soil and green, to blue-green when alive.</summary>
+        /*
+        ┌─ GalaxyMap ─────────────────────────────────────
+        │  blends a planet's color from dusty orange to blue-green
+        ├─ example ───────────────────────────────────────
+        │      0  →  dusty orange; 1  →  blue-green
+        */
         public static Color PlanetColor(float terraformed)
         {
             terraformed = Mathf.Clamp01(terraformed);
@@ -185,7 +241,12 @@ namespace Driftward.Zoom
             return Color.Lerp(Green, Ocean, (terraformed - 0.67f) / 0.33f);
         }
 
-        /// <summary>The line shown under a stop on the map.</summary>
+        /*
+        ┌─ GalaxyMap ─────────────────────────────────────
+        │  writes the label under a stop
+        ├─ example ───────────────────────────────────────
+        │      uncharted planet ahead  →  "???\nUncharted"
+        */
         public static string StopLabel(GalaxyStop stop)
         {
             switch (stop.Kind)
@@ -199,7 +260,6 @@ namespace Driftward.Zoom
             }
         }
 
-        /// <summary>The details shown when a stop is tapped.</summary>
         public static string StopDetails(GalaxyStop stop, PastColony past)
         {
             switch (stop.Kind)

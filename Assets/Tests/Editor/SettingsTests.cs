@@ -1,3 +1,10 @@
+/*
+╔═ SettingsTests.cs ════════════════════════════════════════════════════════════════════
+║  tests · settings
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      Unity Test Runner  →  EditMode
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System.Linq;
 using System.Reflection;
 using Driftward.Economy;
@@ -35,7 +42,7 @@ namespace Driftward.Tests
             }
         }
 
-        // ---------- Volume ----------
+        // ─── volume ──────────────────────────────────────────────────────
 
         [Test]
         public void Volumes_start_at_their_defaults()
@@ -134,7 +141,7 @@ namespace Driftward.Tests
             Assert.That(source.volume, Is.EqualTo(0.1f).Within(1e-5), "a disabled hook stops listening");
         }
 
-        // ---------- Text ----------
+        // ─── text ────────────────────────────────────────────────────────
 
         [Test]
         public void Volume_text_shows_percent_or_off()
@@ -167,7 +174,7 @@ namespace Driftward.Tests
             Assert.That(SettingsPanel.ResetWarning, Does.Contain("Crystals"));
         }
 
-        // ---------- Reset ----------
+        // ─── reset ───────────────────────────────────────────────────────
 
         private ColonyEconomy Economy()
         {

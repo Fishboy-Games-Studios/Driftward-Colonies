@@ -1,23 +1,42 @@
+/*
+╔═ TerraformScenery.cs ═════════════════════════════════════════════════════════════════
+║  visuals · terraforming
+╠═ declares ════════════════════════════════════════════════════════════════════════════
+║      TerraformScenery   MonoBehaviour
+║      Grower             struct
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      MoneyLoopTest scene  →  planet patch before the camera
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System.Collections.Generic;
 using Driftward.Economy;
 using UnityEngine;
 
 namespace Driftward.UI
 {
-    /// <summary>
-    /// A small low-poly patch of planet in front of the camera that changes
-    /// as terraforming goes on. Each project changes the thing it's about:
-    ///
-    /// - First Rain: rain falls while it runs, and the dry crater fills into a pond.
-    /// - Living Soil: the dusty ground darkens into rich earth with tilled rows.
-    /// - Blooming Life: grass tints the ground, trees and flowers grow, and birds circle.
-    ///
-    /// (Fresh Air changes the sky: see TerraformSky.)
-    ///
-    /// Everything is built from Unity's built-in shapes when the game starts,
-    /// so there are no models or prefabs to keep in sync. Put it on an empty
-    /// object at the spot the camera looks at, and drag in the Colony.
-    /// </summary>
+    /*
+    ┏━ TerraformScenery ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  builds a low-poly planet patch that rains, darkens and blooms
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      MonoBehaviour
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      economy                  ColonyEconomy
+    ┃      waterProject             string        "first_rain": rain, crater fills
+    ┃      soilProject              string        "living_soil": earth, tilled rows
+    ┃      lifeProject              string        "blooming_life": grass, trees, birds
+    ┃      dustColor, soilColor     Color
+    ┃      grassColor, waterColor   Color
+    ┃      craterColor              Color
+    ┃      seed                     int           7, places trees and rocks
+    ┃      fadeSpeed                float         1.5, min 0.1
+    ┃      RainDrops                const int     60
+    ┃      RainTop                  const float   9
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Show(float, bool, float, float, float)   →  void
+    ┃      Build()                                  →  void
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      empty object at the camera's focus   built from primitives at start
+    */
     public class TerraformScenery : MonoBehaviour
     {
         [SerializeField] private ColonyEconomy economy;
@@ -67,6 +86,16 @@ namespace Driftward.UI
         private bool first = true;
 
         // Something that grows in once Blooming Life gets past its own point.
+        /*
+        ┏━ Grower ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        ┃  holds one tree, rock or flower that grows in
+        ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        ┃      Item        Transform
+        ┃      FullScale   Vector3
+        ┃      StartsAt    float   life stage it starts growing
+        ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        ┃      TerraformScenery.Build   lives with the scenery
+        */
         private struct Grower
         {
             public Transform Item;
@@ -98,11 +127,16 @@ namespace Driftward.UI
             Show(shownWater, raining, shownSoil, shownLife, Time.time);
         }
 
-        /// <summary>
-        /// Shows the scenery for this much of each project (0 to 1). Raining
-        /// is true while First Rain runs. Time moves the rain and the birds.
-        /// Public so an editor tool can picture any stage without playing.
-        /// </summary>
+        /*
+        ┌─ TerraformScenery ──────────────────────────────
+        │  poses the scenery for given project stages; editor tools use it too
+        ├─ in ────────────────────────────────────────────
+        │      water, soil, life   float   0 to 1 each
+        │      raining             bool    while First Rain runs
+        │      time                float   seconds, moves rain and birds
+        ├─ example ───────────────────────────────────────
+        │      1, false, 0.5, 0, 0  →  full pond, half-dark soil, bare ground
+        */
         public void Show(float water, bool raining, float soil, float life, float time)
         {
             Build();
@@ -153,7 +187,6 @@ namespace Driftward.UI
             }
         }
 
-        /// <summary>Makes the shapes, once.</summary>
         public void Build()
         {
             if (built)

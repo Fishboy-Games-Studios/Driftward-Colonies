@@ -1,3 +1,10 @@
+/*
+╔═ WebBuild.cs ═════════════════════════════════════════════════════════════════════════
+║  editor tools · web build
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      -executeMethod …WebBuild.Run -webBuildOut folder outside the repo
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System;
 using System.IO;
 using UnityEditor;
@@ -6,24 +13,20 @@ using UnityEngine;
 
 namespace Driftward.EditorTools
 {
-    /// <summary>
-    /// Builds the FullGame sandbox scene for the browser, for a playable link
-    /// such as GitHub Pages. Scenes and options are set here in code, so
-    /// nothing in the project's build settings changes.
-    ///
-    /// Unity -batchmode -quit -buildTarget WebGL -projectPath . -logFile out/log.txt
-    ///   -executeMethod Driftward.EditorTools.WebBuild.Run -webBuildOut out/folder
-    ///
-    /// Write the output outside the repo. The build is uncompressed, because
-    /// static hosts like GitHub Pages can't send the Content-Encoding headers
-    /// that compressed builds need. It replaces Unity's index.html with a
-    /// portrait page that fits the window on the game's dark teal.
-    /// </summary>
+    /*
+    ┏━ WebBuild ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  builds FullGame for WebGL, uncompressed, with a portrait page
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      static class
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      ScenePath   const string   Sandbox/FullGame.unity
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Run()   →  void
+    */
     public static class WebBuild
     {
         private const string ScenePath = "Assets/Scenes/Sandbox/FullGame.unity";
 
-        /// <summary>Entry point for -executeMethod.</summary>
         public static void Run()
         {
             var outDir = Arg("-webBuildOut");

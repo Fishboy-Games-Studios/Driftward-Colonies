@@ -1,3 +1,10 @@
+/*
+╔═ StoryIntroPanel.cs ══════════════════════════════════════════════════════════════════
+║  ui · story intro
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      TutorialPanel  →  first launch
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using Driftward.Economy;
 using Driftward.Onboarding;
 using TMPro;
@@ -6,13 +13,22 @@ using UnityEngine.UI;
 
 namespace Driftward.UI
 {
-    /// <summary>
-    /// The first-launch story, built from code: one line of text at a time
-    /// on a plain dark screen that covers the whole game. Tapping anywhere or
-    /// pressing Next shows the next line, and Skip ends it. When it ends, the
-    /// tutorial's coach card takes over. TutorialPanel adds this at start, so
-    /// the scene needs no changes.
-    /// </summary>
+    /*
+    ┏━ StoryIntroPanel ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  covers the screen with the story, one line at a time
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      MonoBehaviour
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      economy     ColonyEconomy   set by Init
+    ┃      canvas      RectTransform   set by Init
+    ┃      IsShowing   bool            story on screen
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Init(ColonyEconomy, RectTransform)   →  void
+    ┃      Next()                               →  void
+    ┃      Skip()                               →  void
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      TutorialPanel.Start   added at runtime, scene unchanged
+    */
     public sealed class StoryIntroPanel : MonoBehaviour
     {
         private ColonyEconomy economy;
@@ -24,7 +40,6 @@ namespace Driftward.UI
         private Image[] dots;
         private bool closing;
 
-        /// <summary>True while the story covers the screen.</summary>
         public bool IsShowing => root != null;
 
         public void Init(ColonyEconomy colony, RectTransform uiCanvas)
@@ -103,7 +118,6 @@ namespace Driftward.UI
             Juice.Fade(textGroup, 1f, 0.6f);
         }
 
-        /// <summary>Shows the next line, or ends the story after the last one.</summary>
         public void Next()
         {
             StoryIntro intro = economy != null ? economy.Intro : null;
@@ -131,7 +145,6 @@ namespace Driftward.UI
             });
         }
 
-        /// <summary>Ends the story for good.</summary>
         public void Skip()
         {
             if (economy == null || economy.Intro == null || closing)

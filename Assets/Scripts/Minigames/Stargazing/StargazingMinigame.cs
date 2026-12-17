@@ -1,3 +1,13 @@
+/*
+╔═ StargazingMinigame.cs ═══════════════════════════════════════════════════════════════
+║  minigames · Stargazing
+╠═ declares ════════════════════════════════════════════════════════════════════════════
+║      StargazingRules      static class
+║      StargazingMinigame   MinigameBase
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      MinigameRunner  →  Stargazing asset's prefab
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System.Collections.Generic;
 using Driftward.UI;
 using UnityEngine;
@@ -5,32 +15,51 @@ using UnityEngine.UI;
 
 namespace Driftward.Minigames
 {
-    /// <summary>The Stargazing rules, apart from the screen, so they can be tested.</summary>
+    /*
+    ┏━ StargazingRules ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  holds the Stargazing star counts and scoring
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      static class
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Constellations   const int     4, one after another
+    ┃      StarsEach        const int     3 twinkling
+    ┃      Decoys           const int     6 plain stars each
+    ┃      MissCost         const float   0.5 of a found star
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      TotalStars        →  int, 12
+    ┃      Score(int, int)   →  float
+    */
     public static class StargazingRules
     {
-        /// <summary>Constellations shown in a round, one after another.</summary>
         public const int Constellations = 4;
 
-        /// <summary>Twinkling stars in each constellation.</summary>
         public const int StarsEach = 3;
 
-        /// <summary>Plain stars mixed in with each constellation.</summary>
         public const int Decoys = 6;
 
-        /// <summary>A wrong tap costs this much of a found star.</summary>
         public const float MissCost = 0.5f;
 
         public static int TotalStars => Constellations * StarsEach;
 
-        /// <summary>Stars found, less a little for each plain star tapped, as a share of all of them.</summary>
+        /*
+        ┌─ StargazingRules ───────────────────────────────
+        │  share of stars found, less a little per plain star tapped
+        ├─ example ───────────────────────────────────────
+        │      12 found, 2 misses  →  (12 - 1) / 12 ≈ 0.92
+        */
         public static float Score(int found, int misses) => Mathf.Clamp01((found - MissCost * misses) / TotalStars);
     }
 
-    /// <summary>
-    /// Stargazing: a night sky full of stars. A few of them twinkle gold:
-    /// that's a constellation. Tap its twinkling stars; once all are found,
-    /// the next constellation appears. Plain stars cost a little.
-    /// </summary>
+    /*
+    ┏━ StargazingMinigame ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  shows twinkling constellations for the player to find
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      MinigameBase
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Status   →  string
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      MinigameRunner   from the minigame asset's prefab, one round
+    */
     public sealed class StargazingMinigame : MinigameBase
     {
         private const float StarSize = 120f;

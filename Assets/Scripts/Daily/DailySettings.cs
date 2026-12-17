@@ -1,10 +1,31 @@
+/*
+╔═ DailySettings.cs ════════════════════════════════════════════════════════════════════
+║  data · daily rewards
+╠═ declares ════════════════════════════════════════════════════════════════════════════
+║      MissionKind         enum
+║      MissionDefinition   class
+║      DailySettings       ScriptableObject
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      ColonyEconomy  →  Daily Settings asset
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System;
 using System.Collections.Generic;
 using UnityEngine;
 
 namespace Driftward.Daily
 {
-    /// <summary>What a daily mission counts.</summary>
+    /*
+    ┏━ MissionKind ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  names what a daily mission counts
+    ┣━ cases ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      BuyBuildings
+    ┃      PlayMinigames
+    ┃      EarnCredits
+    ┃      StudyResearch
+    ┃      StartProject
+    ┃      BuyBoost
+    */
     public enum MissionKind
     {
         BuyBuildings = 0,
@@ -15,7 +36,20 @@ namespace Driftward.Daily
         BuyBoost = 5,
     }
 
-    /// <summary>One mission that can come up on a day, such as "Buy 10 buildings".</summary>
+    /*
+    ┏━ MissionDefinition ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  describes one mission that can come up, like "Buy 10 buildings"
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      id         string
+    ┃      text       string   "Buy {0} buildings", {0} = target
+    ┃      kind       MissionKind
+    ┃      target     double   1, min 1
+    ┃      crystals   int      5, min 1
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Describe()   →  string
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      DailySettings.missionPool   serialized in the asset
+    */
     [Serializable]
     public class MissionDefinition
     {
@@ -44,10 +78,24 @@ namespace Driftward.Daily
         public string Describe() => string.Format(text, Driftward.UI.ColonyHUD.FormatNumber(target));
     }
 
-    /// <summary>
-    /// Daily missions and the daily login gift. Make one with
-    /// Assets > Create > Driftward > Daily Settings. The numbers are a proposal.
-    /// </summary>
+    /*
+    ┏━ DailySettings ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  tunes daily missions and the seven-day login gift
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      ScriptableObject
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      missionsPerDay      int     3, min 1
+    ┃      missionPool         List<MissionDefinition>
+    ┃      giftByDay           int[]   3, 3, 4, 4, 5, 5, 15
+    ┃      clockSlackMinutes   float   10, min 0
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      FindMission(string)   →  MissionDefinition
+    ┃      GiftFor(int)          →  int
+    ┃      Create(…)             →  DailySettings
+    ┃      CreateDefault()       →  DailySettings
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Assets > Create > Driftward > Daily Settings   asset file
+    */
     [CreateAssetMenu(menuName = "Driftward/Daily Settings", fileName = "DailySettings")]
     public class DailySettings : ScriptableObject
     {
@@ -69,7 +117,12 @@ namespace Driftward.Daily
 
         public MissionDefinition FindMission(string id) => missionPool.Find(m => m != null && m.id == id);
 
-        /// <summary>Crystals for a day of the streak, 1 for the first day.</summary>
+        /*
+        ┌─ DailySettings ─────────────────────────────────
+        │  Crystals for a streak day; the week repeats after day 7
+        ├─ example ───────────────────────────────────────
+        │      day 1  →  3; day 7  →  15; day 8  →  3
+        */
         public int GiftFor(int streakDay)
         {
             if (giftByDay == null || giftByDay.Length == 0)

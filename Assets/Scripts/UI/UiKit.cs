@@ -1,3 +1,10 @@
+/*
+╔═ UiKit.cs ════════════════════════════════════════════════════════════════════════════
+║  ui · helpers
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      MinigameRunner, CrystalBoostBar
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System;
 using TMPro;
 using UnityEngine;
@@ -5,12 +12,22 @@ using UnityEngine.UI;
 
 namespace Driftward.UI
 {
-    /// <summary>
-    /// Helpers for building the UI from code: rects, rounded cards, labels
-    /// that always fit their box, buttons that bounce, icons, progress bars
-    /// and lists. Everything takes its look from Theme, so screens built
-    /// with these match without prefabs.
-    /// </summary>
+    /*
+    ┏━ UiKit ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  builds simple panels, text and buttons from code, no prefabs
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      static class
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Ink, Paper            Color   cozy HUD colors
+    ┃      Green, Crystal, Sun   Color
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Fill(Transform, string, float)                        →  RectTransform
+    ┃      Box(Transform, string, Vector2, Vector2)              →  RectTransform
+    ┃      Panel(RectTransform, Color, bool)                     →  Image
+    ┃      Text(RectTransform, string, float, Color, …)          →  TextMeshProUGUI
+    ┃      Button(RectTransform, string, float, Color, Action)   →  Button
+    ┃      SetLabel(Button, string)                              →  void
+    */
     public static class UiKit
     {
         // The older names, kept so the minigames read the same. They follow the theme now.
@@ -20,9 +37,8 @@ namespace Driftward.UI
         public static readonly Color Crystal = Theme.Sky;
         public static readonly Color Sun = Theme.Sun;
 
-        // ---------- Rects ----------
+        // ─── rects ───────────────────────────────────────────────────────
 
-        /// <summary>A RectTransform child stretched to fill its parent, minus a margin.</summary>
         public static RectTransform Fill(Transform parent, string name, float margin = 0)
         {
             var rt = NewRect(parent, name);
@@ -33,7 +49,6 @@ namespace Driftward.UI
             return rt;
         }
 
-        /// <summary>A RectTransform child of a set size, centered at a position in its parent.</summary>
         public static RectTransform Box(Transform parent, string name, Vector2 size, Vector2 position)
         {
             var rt = NewRect(parent, name);
@@ -43,7 +58,10 @@ namespace Driftward.UI
             return rt;
         }
 
-        /// <summary>A child with any anchors and edge offsets (left, bottom, right, top; right and top count inwards).</summary>
+        /*
+        ┌─ UiKit ─────────────────────────────────────────
+        │  adds a child by anchors and offsets; right and top count inward
+        */
         public static RectTransform Anchored(Transform parent, string name, Vector2 anchorMin, Vector2 anchorMax,
             float left = 0, float bottom = 0, float right = 0, float top = 0)
         {
@@ -55,7 +73,6 @@ namespace Driftward.UI
             return rt;
         }
 
-        /// <summary>A child pinned to a corner or edge of its parent, with a set size.</summary>
         public static RectTransform Pinned(Transform parent, string name, Vector2 anchor, Vector2 size, Vector2 offset)
         {
             var rt = NewRect(parent, name);
@@ -66,7 +83,6 @@ namespace Driftward.UI
             return rt;
         }
 
-        /// <summary>A plain child for a layout group to place.</summary>
         public static RectTransform Child(Transform parent, string name, float preferredHeight = -1, float preferredWidth = -1, float flexibleWidth = -1)
         {
             var rt = NewRect(parent, name);
@@ -86,9 +102,8 @@ namespace Driftward.UI
             return rt;
         }
 
-        // ---------- Surfaces ----------
+        // ─── surfaces ────────────────────────────────────────────────────
 
-        /// <summary>A plain colored rectangle.</summary>
         public static Image Panel(RectTransform rt, Color color, bool catchTaps = true)
         {
             var image = GetOrAdd<Image>(rt.gameObject);
@@ -97,7 +112,6 @@ namespace Driftward.UI
             return image;
         }
 
-        /// <summary>A rounded rectangle with this corner radius.</summary>
         public static Image Rounded(RectTransform rt, Color color, float radius = Theme.Radius, bool catchTaps = false)
         {
             Image image = Panel(rt, color, catchTaps);
@@ -107,10 +121,10 @@ namespace Driftward.UI
             return image;
         }
 
-        /// <summary>
-        /// A card: rounded, with a thin border and a soft lip underneath, so
-        /// it lifts off the background.
-        /// </summary>
+        /*
+        ┌─ UiKit ─────────────────────────────────────────
+        │  adds a rounded card with a border and lip, lifted off the background
+        */
         public static Image Card(RectTransform rt, Color? color = null, float radius = Theme.Radius, Color? border = null, bool lip = true)
         {
             Image image = Rounded(rt, color ?? Theme.Card, radius);
@@ -130,7 +144,6 @@ namespace Driftward.UI
             return image;
         }
 
-        /// <summary>A rounded outline over a rect.</summary>
         public static Image Border(RectTransform rt, Color color, float radius = Theme.Radius)
         {
             RectTransform b = Fill(rt, "Border");
@@ -145,7 +158,6 @@ namespace Driftward.UI
             return image;
         }
 
-        /// <summary>A disc of a color.</summary>
         public static Image Dot(RectTransform rt, Color color)
         {
             Image image = Panel(rt, color, false);
@@ -154,7 +166,6 @@ namespace Driftward.UI
             return image;
         }
 
-        /// <summary>An icon image.</summary>
         public static Image IconImage(RectTransform rt, Icon icon, bool mono = false, Color? tint = null)
         {
             Image image = Panel(rt, tint ?? Color.white, false);
@@ -163,7 +174,6 @@ namespace Driftward.UI
             return image;
         }
 
-        /// <summary>A rounded tile with an icon in it, as in the building cards.</summary>
         public static Image IconTile(RectTransform rt, Icon icon, Color tint, float radius = 26f, float inset = 16f)
         {
             Rounded(rt, Theme.WithAlpha(tint, 0.2f), radius);
@@ -172,21 +182,20 @@ namespace Driftward.UI
             return IconImage(i, icon);
         }
 
-        // ---------- Text ----------
+        // ─── text ────────────────────────────────────────────────────────
 
-        /// <summary>
-        /// Text in the theme's fonts. It shrinks to fit its box (never below
-        /// Theme.MinSize) and ends in "..." if it still can't fit.
-        /// </summary>
+        /*
+        ┌─ UiKit ─────────────────────────────────────────
+        │  adds theme-font text that shrinks to fit, never below MinSize
+        */
         public static TextMeshProUGUI Text(RectTransform rt, string text, float size, Color color,
             TextAlignmentOptions align = TextAlignmentOptions.Center) =>
             Label(rt, text, size, color, align, heading: size >= Theme.Heading);
 
-        /// <summary>
-        /// A label. heading uses the rounded heading font. fit shrinks the
-        /// text to its box; without fit the text keeps its size and a layout
-        /// group gives it the height it needs.
-        /// </summary>
+        /*
+        ┌─ UiKit ─────────────────────────────────────────
+        │  adds a label; fit shrinks it, else the layout sets its height
+        */
         public static TextMeshProUGUI Label(RectTransform rt, string text, float size, Color color,
             TextAlignmentOptions align = TextAlignmentOptions.Left, bool heading = false, bool fit = true, bool wrap = true)
         {
@@ -216,7 +225,12 @@ namespace Driftward.UI
             return tmp;
         }
 
-        /// <summary>Sets text only when it changed, so TMP doesn't rebuild every frame.</summary>
+        /*
+        ┌─ UiKit ─────────────────────────────────────────
+        │  sets text only when it changed, so TMP doesn't rebuild
+        ├─ example ───────────────────────────────────────
+        │      same text as shown  →  false
+        */
         public static bool Set(TMP_Text label, string text)
         {
             if (label == null || label.text == text)
@@ -228,13 +242,12 @@ namespace Driftward.UI
             return true;
         }
 
-        // ---------- Buttons ----------
+        // ─── buttons ─────────────────────────────────────────────────────
 
-        /// <summary>
-        /// A rounded button with a label in the heading font. It bounces when
-        /// pressed and turns muted when switched off. Returns the button; the
-        /// label is its child "Label".
-        /// </summary>
+        /*
+        ┌─ UiKit ─────────────────────────────────────────
+        │  adds a rounded button that bounces and mutes when switched off
+        */
         public static Button Button(RectTransform rt, string label, float fontSize, Color color, Action onClick)
         {
             float radius = Mathf.Min(Theme.Radius, rt.rect.height > 0 ? rt.rect.height / 2 : Theme.Radius);
@@ -269,11 +282,9 @@ namespace Driftward.UI
             return button;
         }
 
-        /// <summary>The main action color: a coral button.</summary>
         public static Button Primary(RectTransform rt, string label, Action onClick, float fontSize = Theme.Heading, Color? color = null) =>
             Button(rt, label, fontSize, color ?? Theme.Coral, onClick);
 
-        /// <summary>A quiet button: card colored with a border, optionally tinted with an accent (border and text).</summary>
         public static Button Secondary(RectTransform rt, string label, Action onClick, float fontSize = Theme.Body, Color? accent = null)
         {
             Button b = Button(rt, label, fontSize, Theme.CardRaised, onClick);
@@ -293,7 +304,10 @@ namespace Driftward.UI
 
         private static Color WithAlphaOf(Color c, float a) => new Color(c.r, c.g, c.b, a);
 
-        /// <summary>Text color that reads on this fill: dark on light colors, cream on dark ones.</summary>
+        /*
+        ┌─ UiKit ─────────────────────────────────────────
+        │  picks dark or cream text to read on this fill
+        */
         public static Color OnColor(Color fill)
         {
             if (fill.a < 0.05f)
@@ -314,9 +328,8 @@ namespace Driftward.UI
             }
         }
 
-        // ---------- Bars and lists ----------
+        // ─── bars and lists ──────────────────────────────────────────────
 
-        /// <summary>A rounded progress bar. Set its Value (0..1).</summary>
         public static ProgressBar Bar(RectTransform rt, Color fill, Color? track = null, float radius = 12f)
         {
             Rounded(rt, track ?? Theme.WithAlpha(Theme.NightDeep, 0.75f), radius);
@@ -329,7 +342,6 @@ namespace Driftward.UI
             return bar;
         }
 
-        /// <summary>Makes a rect stack its children top to bottom and grow to fit them.</summary>
         public static VerticalLayoutGroup Column(RectTransform rt, float spacing = Theme.Gap, RectOffset padding = null, bool fitHeight = true)
         {
             var v = rt.gameObject.AddComponent<VerticalLayoutGroup>();
@@ -348,7 +360,6 @@ namespace Driftward.UI
             return v;
         }
 
-        /// <summary>Makes a rect lay its children out left to right.</summary>
         public static HorizontalLayoutGroup Row(RectTransform rt, float spacing = Theme.Gap, RectOffset padding = null,
             TextAnchor align = TextAnchor.MiddleLeft)
         {
@@ -363,7 +374,10 @@ namespace Driftward.UI
             return h;
         }
 
-        /// <summary>A vertical scroll list filling a rect. Returns the content to put children in.</summary>
+        /*
+        ┌─ UiKit ─────────────────────────────────────────
+        │  fills a rect with a vertical scroll list; returns its content
+        */
         public static RectTransform Scroll(RectTransform rt, RectOffset padding = null, float spacing = Theme.Gap)
         {
             var scroll = rt.gameObject.AddComponent<ScrollRect>();
@@ -386,7 +400,10 @@ namespace Driftward.UI
             return content;
         }
 
-        /// <summary>The component on an object, added if it isn't there. (Unity's "missing" isn't C# null, so ?? can't do this.)</summary>
+        /*
+        ┌─ UiKit ─────────────────────────────────────────
+        │  gets a component or adds it; ?? misses Unity's fake null
+        */
         public static T GetOrAdd<T>(GameObject go) where T : Component
         {
             T c = go.GetComponent<T>();
@@ -403,7 +420,21 @@ namespace Driftward.UI
         }
     }
 
-    /// <summary>A rounded progress bar that eases to its value.</summary>
+    /*
+    ┏━ ProgressBar ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  eases a rounded bar toward its value
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      MonoBehaviour
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      FillRect    RectTransform
+    ┃      FillImage   Image
+    ┃      Value       float   0..1, eased
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Snap(float)       →  void, no easing
+    ┃      SetColor(Color)   →  void
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      UiKit.Bar   lives with the bar
+    */
     public sealed class ProgressBar : MonoBehaviour
     {
         public RectTransform FillRect;
@@ -411,7 +442,6 @@ namespace Driftward.UI
         private float shown = -1f;
         private float target;
 
-        /// <summary>The bar's fill, 0..1. Set it every frame if you like; it moves smoothly.</summary>
         public float Value
         {
             get => target;
@@ -425,7 +455,6 @@ namespace Driftward.UI
             }
         }
 
-        /// <summary>Jumps straight to the value with no easing.</summary>
         public void Snap(float value)
         {
             target = Mathf.Clamp01(value);
@@ -460,15 +489,24 @@ namespace Driftward.UI
         }
     }
 
-    /// <summary>
-    /// Keeps a button's look in step with whether it can be tapped: its
-    /// color when it can, a muted fill with faint text when it can't.
-    /// </summary>
+    /*
+    ┏━ ButtonLook ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  keeps a button's colors in step with whether it's tappable
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      MonoBehaviour
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Fill        Color   while tappable
+    ┃      DriveFill   bool    true, false when a minigame colors it
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      SetFill(Color)   →  void
+    ┃      Refresh()        →  void
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      UiKit.Button   lives with the button
+    */
     public sealed class ButtonLook : MonoBehaviour
     {
         public Color Fill;
 
-        /// <summary>False when something else colors the button (a minigame, say): then only its labels and icons dim.</summary>
         public bool DriveFill = true;
         private Button button;
         private Image image;
@@ -484,7 +522,6 @@ namespace Driftward.UI
             image = GetComponent<Image>();
         }
 
-        /// <summary>Changes the button's color while it is tappable.</summary>
         public void SetFill(Color c)
         {
             if (Fill != c)
@@ -494,7 +531,10 @@ namespace Driftward.UI
             }
         }
 
-        /// <summary>Call after adding labels or icons to the button later.</summary>
+        /*
+        ┌─ ButtonLook ────────────────────────────────────
+        │  picks up labels and icons added after the button was built
+        */
         public void Refresh()
         {
             if (labels != null && state == 0)

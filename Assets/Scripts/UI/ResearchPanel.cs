@@ -1,3 +1,10 @@
+/*
+╔═ ResearchPanel.cs ════════════════════════════════════════════════════════════════════
+║  ui · research
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      MoneyLoopTest scene  →  Research Lab button
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System.Collections.Generic;
 using System.Linq;
 using Driftward.Economy;
@@ -8,17 +15,37 @@ using UnityEngine.UI;
 
 namespace Driftward.UI
 {
-    /// <summary>
-    /// The Research tab, built from code. A status card says what the lab
-    /// is doing; then each branch lists its items as cards in one of four
-    /// looks, each with an icon and a word, never color alone:
-    /// Done (check), Studying (bar and time left), Ready (bright, coral Study
-    /// button with the price) and Locked (dimmed, padlock and the reason).
-    /// When Community is finished, it offers one of three community buildings.
-    /// </summary>
+    /*
+    ┏━ ResearchPanel ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  builds the Research tab: lab status, branches, item cards
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      MonoBehaviour
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      economy   ColonyEconomy
+    ┃      canvas    RectTransform    the shell is built on it
+    ┃      shell     UiShell
+    ┃      cards     List<ItemCard>   one per item
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      State(…)                                                   →  ItemState
+    ┃      LockedReason(…)                                            →  string
+    ┃      ButtonText(…)                                              →  string
+    ┃      IntroText(…)                                               →  string
+    ┃      ItemLabel(ResearchLab, ResearchItem, ColonyEconomyModel)   →  string
+    ┃      BuildingChoiceText(…)                                      →  string
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      one scene object   lives for the scene
+    */
     public sealed class ResearchPanel : MonoBehaviour
     {
-        /// <summary>How an item looks right now.</summary>
+        /*
+        ┏━ ItemState ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        ┃  names an item card's four looks, never color alone
+        ┣━ cases ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        ┃      Done       check
+        ┃      Studying   bar and time left
+        ┃      Ready      bright, coral Study button
+        ┃      Locked     dimmed, padlock and the reason
+        */
         public enum ItemState
         {
             Done,
@@ -87,7 +114,6 @@ namespace Driftward.UI
             shell.Celebrate("Research done!", $"{item.displayName}: {string.Join(", ", item.effects.Select(e => e.Describe()))}", Icon.Flask);
         }
 
-        /// <summary>A page heading: an icon and a big title.</summary>
         public static void Header(RectTransform parent, string title, Icon icon)
         {
             RectTransform row = UiKit.Child(parent, "Header", 84);
@@ -246,9 +272,8 @@ namespace Driftward.UI
             }
         }
 
-        // ---------- States ----------
+        // ─── states ──────────────────────────────────────────────────────
 
-        /// <summary>Which of the four looks an item has now.</summary>
         public static ItemState State(ResearchLab lab, ResearchItem item, ColonyEconomyModel model)
         {
             if (lab.IsDone(item.id)) return ItemState.Done;
@@ -256,10 +281,12 @@ namespace Driftward.UI
             return lab.CanStart(item, model) ? ItemState.Ready : ItemState.Locked;
         }
 
-        /// <summary>
-        /// Why a locked item can't start, in a few words: "Needs Rain Gardens
-        /// first", "Needs 240 more credits" or "Lab busy with Compost Beds".
-        /// </summary>
+        /*
+        ┌─ ResearchPanel ─────────────────────────────────
+        │  says in a few words why a locked item can't start
+        ├─ example ───────────────────────────────────────
+        │      240 credits short  →  "Needs 240 more credits"
+        */
         public static string LockedReason(ResearchLab lab, ResearchItem item, ColonyEconomyModel model)
         {
             if (!lab.IsOpen(model)) return $"Opens at {model.GetLevel(lab.Settings.RequiredLevel).displayName}";
@@ -272,6 +299,16 @@ namespace Driftward.UI
 
         // One item: state badge, name with a state tag, effects, and a bar,
         // a reason or a Study button depending on the state.
+        /*
+        ┏━ ItemCard ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        ┃  shows one research item in one of four looks
+        ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        ┃      Item   ResearchItem
+        ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        ┃      Refresh()   →  void
+        ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        ┃      ResearchPanel   one per item
+        */
         private sealed class ItemCard
         {
             public readonly ResearchItem Item;
@@ -425,7 +462,7 @@ namespace Driftward.UI
             }
         }
 
-        // ---------- Text (static so the tests can check it) ----------
+        // ─── text, static so the tests can check it ──────────────────────
 
         public static string ButtonText(ResearchLab lab, ColonyEconomyModel model)
         {
@@ -472,7 +509,12 @@ namespace Driftward.UI
             return $"{branch} {done}/{total}  <size=24><color=#555555>{reward}</color></size>";
         }
 
-        /// <summary>One item row: its state, name, effects, and cost and time when it's next.</summary>
+        /*
+        ┌─ ResearchPanel ─────────────────────────────────
+        │  writes an item row: state, name, effects, and cost when next
+        ├─ example ───────────────────────────────────────
+        │      studied item  →  a done row without cost or time
+        */
         public static string ItemLabel(ResearchLab lab, ResearchItem item, ColonyEconomyModel model)
         {
             string effects = string.Join(", ", item.effects.Select(e => e.Describe()));

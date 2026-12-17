@@ -1,3 +1,10 @@
+/*
+╔═ UpgradePopup.cs ═════════════════════════════════════════════════════════════════════
+║  ui · upgrades
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      BuildingRow  →  upgrade pill
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System.Collections.Generic;
 using System.Globalization;
 using Driftward.Economy;
@@ -7,11 +14,15 @@ using UnityEngine.UI;
 
 namespace Driftward.UI
 {
-    /// <summary>
-    /// The popup where the player picks one of a building's two upgrades,
-    /// such as Mirror Array or Sun Battery for the Sun Catcher. Each option
-    /// says what changes and what it costs. The choice lasts for this colony.
-    /// </summary>
+    /*
+    ┏━ UpgradePopup ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  opens the popup to pick one of a building's two upgrades
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      static class
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Open(UiShell, ColonyEconomy, int)   →  void
+    ┃      Summary(BuildingUpgrade)            →  string
+    */
     public static class UpgradePopup
     {
         public static void Open(UiShell shell, ColonyEconomy economy, int index)
@@ -76,10 +87,12 @@ namespace Driftward.UI
             }
         }
 
-        /// <summary>
-        /// What an upgrade changes, in short, for example
-        /// "+60% output · glows at night" or "Needs no inputs · +6 cheer each".
-        /// </summary>
+        /*
+        ┌─ UpgradePopup ──────────────────────────────────
+        │  says in short what an upgrade changes
+        ├─ example ───────────────────────────────────────
+        │      ×1.6 output  →  "+60% output"
+        */
         public static string Summary(BuildingUpgrade u)
         {
             var parts = new List<string>();
