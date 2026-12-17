@@ -27,6 +27,7 @@ namespace Driftward.Economy
     ┃      LastOfflineDuration   TimeSpan           zero if no save
     ┃      Drift                 DriftProgress      null without Drift Settings
     ┃      Drifted               event Action       after the new colony exists
+    ┃      PlanetJumped          event Action       after a playtest jump
     ┃      Research              ResearchLab        null without Research Settings
     ┃      ResearchFinished      event Action<ResearchItem>
     ┃      Daily                 DailyRewards       null without Daily Settings, lasts across drifts
@@ -224,7 +225,6 @@ namespace Driftward.Economy
             return bought;
         }
 
-        /// <summary>Pays for and applies one of a building's two upgrades. Returns true if it was chosen.</summary>
         public bool TryChooseUpgrade(int index, int choice)
         {
             bool chosen = model.TryChooseUpgrade(index, choice);
@@ -236,14 +236,14 @@ namespace Driftward.Economy
             return chosen;
         }
 
-        /// <summary>Raised after a playtest jump to another planet, once the new colony exists.</summary>
         public event Action PlanetJumped;
 
-        /// <summary>
-        /// For playtesting: starts a fresh colony on this planet in the set
-        /// order, so each planet type can be tried without drifting there.
-        /// Crystals, past colonies and the council are kept.
-        /// </summary>
+        /*
+        ┌─ ColonyEconomy ─────────────────────────────────
+        │  starts a fresh colony on that planet, for playtesting
+        ├─ example ───────────────────────────────────────
+        │      2  →  new colony; Crystals and council kept
+        */
         public void PlaytestJumpToPlanet(int planetIndex)
         {
             if (drift == null)
@@ -260,14 +260,12 @@ namespace Driftward.Economy
             PlanetJumped?.Invoke();
         }
 
-        /// <summary>For playtesting: adds credits, to reach later buildings and upgrades quickly.</summary>
         public void PlaytestGiftCredits(double credits)
         {
             model.AddCredits(credits);
             SaveNow();
         }
 
-        /// <summary>Pays for and starts the next terraforming project. Returns true if it started.</summary>
         public bool TryStartProject()
         {
             bool started = model.TryStartProject();

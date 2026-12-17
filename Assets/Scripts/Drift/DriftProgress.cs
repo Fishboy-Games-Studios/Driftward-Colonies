@@ -73,11 +73,12 @@ namespace Driftward.Drift
     ┏━ DriftProgress ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃  keeps what lasts between colonies: planet, past colonies, council, seed
     ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      settings      DriftSettings
-    ┃      past          List<PastColony>   oldest first
-    ┃      council       List<Leader>
-    ┃      PlanetIndex   int                0 = first planet
-    ┃      Seed          int                same draw when reopened
+    ┃      settings             DriftSettings
+    ┃      past                 List<PastColony>   oldest first
+    ┃      council              List<Leader>
+    ┃      PlanetIndex          int                0 = first planet
+    ┃      Planet, NextPlanet   PlanetRules        from DriftSettings.PlanetType
+    ┃      Seed                 int                same draw when reopened
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      DriftRequirement(ColonyEconomyModel)                  →  string, "" when ready
     ┃      Modifiers()                                           →  ColonyModifiers
@@ -106,13 +107,10 @@ namespace Driftward.Drift
 
         public string PlanetName => settings.PlanetName(PlanetIndex);
 
-        /// <summary>The kind of planet the colony is on now.</summary>
         public PlanetRules Planet => settings.PlanetType(PlanetIndex);
 
-        /// <summary>The kind of planet the next drift goes to.</summary>
         public PlanetRules NextPlanet => settings.PlanetType(PlanetIndex + 1);
 
-        /// <summary>1 for the first colony, 2 after one drift, and so on.</summary>
         public int ColonyNumber => past.Count + 1;
 
         public IReadOnlyList<PastColony> PastColonies => past;
@@ -153,7 +151,6 @@ namespace Driftward.Drift
             return m;
         }
 
-        /// <summary>Everything that changes the current colony: past colonies, the council and the planet's gift and hardship.</summary>
         public ColonyModifiers Modifiers()
         {
             ColonyModifiers m = LegacyBonus();
@@ -210,16 +207,16 @@ namespace Driftward.Drift
             return true;
         }
 
-        /// <summary>
-        /// For playtesting only: moves straight to a planet in the set order,
-        /// keeping past colonies and the council. The caller starts a fresh colony.
-        /// </summary>
+        /*
+        ┌─ DriftProgress ─────────────────────────────────
+        │  moves straight to a planet, for playtesting; past and council kept
+        */
         public void JumpToPlanet(int planetIndex)
         {
             PlanetIndex = Math.Max(0, planetIndex);
         }
 
-        // ---------- Saving ----------
+        // ─── saving ──────────────────────────────────────────────────────
 
         public void WriteTo(ColonySaveData data)
         {

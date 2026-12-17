@@ -23,6 +23,7 @@ namespace Driftward.Economy
     ┃      levels                  List<ColonyLevelDefinition>        first is the start
     ┃      projects                List<TerraformProjectDefinition>   done in order
     ┃      boosts                  BoostSettings                      Crystal boost prices
+    ┃      upgradeAtCount          int                                10, min 1
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      Assets > Create > Driftward > Building Catalog   asset file
     */

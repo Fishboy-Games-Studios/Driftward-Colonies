@@ -135,7 +135,12 @@ namespace Driftward.UI
             }
         }
 
-        /// <summary>What's different about a planet, in one line, for example "A Desert world: +60% Sunlight, -35% Water."</summary>
+        /*
+        ┌─ ColonyHUD ─────────────────────────────────────
+        │  sums up a planet's gift and hardship in one line
+        ├─ example ───────────────────────────────────────
+        │      no effects  →  "A fresh start, with your council…"
+        */
         public static string ArrivalLine(PlanetRules planet)
         {
             if (planet == null || planet.effects == null || planet.effects.Count == 0)
@@ -152,7 +157,7 @@ namespace Driftward.UI
             return $"{ColonyGoals.Article(planet.displayName)} {planet.displayName} world: {string.Join(", ", parts)}. Tap the planet card to see its twist.";
         }
 
-        // ---------- Planet card, over the colony view ----------
+        // ─── planet card, over the colony view ───────────────────────────
 
         private void BuildPlanet()
         {
@@ -176,10 +181,12 @@ namespace Driftward.UI
             planetIcon.color = Color.Lerp(Color.white, p.planetColor, 0.6f);
         }
 
-        /// <summary>
-        /// The planet card's second line: the twist as it stands right now,
-        /// for example "Night · sunrise in 1m", "3/5 island plots" or "4/6 oasis spots".
-        /// </summary>
+        /*
+        ┌─ ColonyHUD ─────────────────────────────────────
+        │  says how the planet's twist stands right now
+        ├─ example ───────────────────────────────────────
+        │      Archipelago  →  "3/5 island plots"
+        */
         public static string PlanetStatus(ColonyEconomyModel m)
         {
             PlanetRules p = m.Planet;
@@ -231,7 +238,10 @@ namespace Driftward.UI
             UiKit.Primary(ok, "Got it", () => shell.ClosePopup(root), Theme.Body);
         }
 
-        /// <summary>The planet popup's lines: the twist, the gift and hardship, and the signature building.</summary>
+        /*
+        ┌─ ColonyHUD ─────────────────────────────────────
+        │  lists the twist, gift, hardship and signature building
+        */
         public static List<string> PlanetLines(ColonyEconomyModel m)
         {
             PlanetRules p = m.Planet;
@@ -269,7 +279,7 @@ namespace Driftward.UI
             return lines;
         }
 
-        // ---------- Top bar ----------
+        // ─── top bar ─────────────────────────────────────────────────────
 
         private void BuildTopBar()
         {

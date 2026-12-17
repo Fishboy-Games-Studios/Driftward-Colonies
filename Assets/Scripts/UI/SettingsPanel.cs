@@ -23,6 +23,7 @@ namespace Driftward.UI
     ┃      economy             ColonyEconomy
     ┃      canvas              RectTransform   the shell is built on it
     ┃      shell               UiShell
+    ┃      showPlaytestTools   bool            true, turn off before release
     ┃      IsConfirmingReset   bool            "are you sure?" showing
     ┃      ResetWarning        const string
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -89,7 +90,7 @@ namespace Driftward.UI
             UiKit.Secondary(reset, "Reset progress", ConfirmReset, Theme.Body, Theme.Rose);
         }
 
-        // ---------- Playtest tools ----------
+        // ─── playtest tools ──────────────────────────────────────────────
 
         // One button per kind of planet: starts a fresh colony on the first
         // planet of that kind in the set order. And a credit gift, to reach
@@ -135,7 +136,7 @@ namespace Driftward.UI
             shell.ShowTab(UiTab.Colony);
         }
 
-        // ---------- Text ----------
+        // ─── text ────────────────────────────────────────────────────────
 
         public static string VolumeText(AudioChannel channel, float volume) =>
             $"{(channel == AudioChannel.Music ? "Music" : "Sound")}: {(volume <= 0 ? "Off" : $"{Mathf.RoundToInt(volume * 100)}%")}";

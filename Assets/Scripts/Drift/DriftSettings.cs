@@ -50,15 +50,17 @@ namespace Driftward.Drift
     ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      ScriptableObject
     ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      minLevelToDrift      int            2 = Village, min 0
-    ┃      planetNames          List<string>   set order, endless
+    ┃      minLevelToDrift      int                 2 = Village, min 0
+    ┃      planetNames          List<string>        set order, endless
+    ┃      planetTypes          List<PlanetRules>   used in turn, first is plain
     ┃      legacy               LegacySettings
     ┃      council              CouncilSettings
     ┃      leaders              List<LeaderArchetype>
-    ┃      DefaultPlanetNames   string[]       "Driftward Prime", "Mossmere" …
+    ┃      DefaultPlanetNames   string[]            "Driftward Prime", "Glimmerfrost" …
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      Create(int, IEnumerable<string>, IEnumerable<LeaderArchetype>, …)   →  DriftSettings
     ┃      PlanetName(int)                                                     →  string
+    ┃      PlanetType(int)                                                     →  PlanetRules, Meadow if none set
     ┃      FindLeader(string)                                                  →  LeaderArchetype
     ┃      DefaultLeaders()                                                    →  List<LeaderArchetype>
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -90,7 +92,6 @@ namespace Driftward.Drift
         public IReadOnlyList<string> PlanetNames => planetNames;
         public IReadOnlyList<PlanetRules> PlanetTypes => planetTypes;
 
-        /// <summary>The kind of planet at this place in the set order. The plain Meadow world when none are set.</summary>
         public PlanetRules PlanetType(int index)
         {
             if (planetTypes == null || planetTypes.Count == 0)
@@ -177,7 +178,6 @@ namespace Driftward.Drift
                 new[] { new ColonyEffect(EffectKind.Crystals, -0.1) }),
         };
 
-        /// <summary>Named to suit the default planet types in turn: Meadow, Frost Moon, Desert, Archipelago.</summary>
         public static readonly string[] DefaultPlanetNames =
             { "Driftward Prime", "Glimmerfrost", "Amberdune", "Tidewell", "Mossmere", "Snowhollow", "Sunscatter", "Brightreach" };
 

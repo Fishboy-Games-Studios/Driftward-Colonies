@@ -1,14 +1,30 @@
+/*
+╔═ PlanetRules.cs ══════════════════════════════════════════════════════════════════════
+║  game logic · planets
+╠═ declares ════════════════════════════════════════════════════════════════════════════
+║      BuildingLimit   class
+║      PlanetRules     class
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      DriftSettings  →  ColonyEconomyModel.Planet
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System;
 using System.Collections.Generic;
 using UnityEngine;
 
 namespace Driftward.Economy
 {
-    /// <summary>
-    /// A cap on how many of one building a planet allows, such as the
-    /// Desert's oasis spots for Dew Collectors. It grows with each
-    /// terraforming project finished.
-    /// </summary>
+    /*
+    ┏━ BuildingLimit ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  caps one building on a planet, growing with terraforming
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      buildingId   string
+    ┃      count        int      5, before terraforming
+    ┃      perProject   int      5 more a project
+    ┃      spotName     string   "spots", e.g. "oasis spots"
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      PlanetRules.limits   serialized in Drift Settings
+    */
     [Serializable]
     public class BuildingLimit
     {
@@ -34,23 +50,32 @@ namespace Driftward.Economy
         }
     }
 
-    /// <summary>
-    /// What makes one kind of planet play differently: a gift and a hardship
-    /// (lasting effects such as +60% Water), and a twist. The twists so far
-    /// are data, so a new planet type needs no new code:
-    ///
-    /// - Long nights: Sunlight drops at night, unless a building glows through it.
-    /// - Building plots: only so many kinds of building fit (Archipelago islands).
-    /// - Building limits: only so many of one building (Desert oasis spots).
-    /// - Signature buildings: catalog buildings whose onlyOnPlanet names this type.
-    ///
-    /// Lives in DriftSettings. The first planet type is the starter Meadow,
-    /// which has no twist.
-    /// </summary>
+    /*
+    ┏━ PlanetRules ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  makes a planet type play differently: gift, hardship, twist as data
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      id                                   string               signature buildings name it
+    ┃      displayName                          string
+    ┃      twist                                string               one line
+    ┃      effects                              List<ColonyEffect>   the gift and the hardship
+    ┃      plots, plotsPerLevel                 int                  0 = no plot limit
+    ┃      plotName                             string               "plots"
+    ┃      limits                               List<BuildingLimit>
+    ┃      dayMinutes, nightMinutes             float                0 = no nights
+    ┃      nightSunlight                        float                1, 0 to 1 of day Sunlight
+    ┃      groundColor, skyColor, planetColor   Color                before terraforming
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Plain                         →  PlanetRules, Meadow, no twist
+    ┃      IsNightAt(double)             →  bool
+    ┃      SecondsToNextChange(double)   →  double, infinity with no nights
+    ┃      FindLimit(string)             →  BuildingLimit
+    ┃      Defaults()                    →  List<PlanetRules>
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      DriftSettings.planetTypes   serialized in the asset
+    */
     [Serializable]
     public class PlanetRules
     {
-        /// <summary>Never shown. Signature buildings name it in BuildingDefinition.onlyOnPlanet.</summary>
         public string id;
 
         public string displayName;
@@ -101,7 +126,6 @@ namespace Driftward.Economy
             this.effects = new List<ColonyEffect>(effects ?? Array.Empty<ColonyEffect>());
         }
 
-        /// <summary>No twists, no effects: the plain Meadow world.</summary>
         public static PlanetRules Plain => new PlanetRules("meadow", "Meadow", "No twist. A gentle place to learn the ropes.");
 
         public bool HasNight => dayMinutes > 0 && nightMinutes > 0 && nightSunlight < 1f;
@@ -109,7 +133,6 @@ namespace Driftward.Economy
         public double DaySeconds => Math.Max(0, dayMinutes) * 60.0;
         public double NightSeconds => Math.Max(0, nightMinutes) * 60.0;
 
-        /// <summary>True when this many seconds into the colony's life fall in a night.</summary>
         public bool IsNightAt(double seconds)
         {
             if (!HasNight)
@@ -121,7 +144,6 @@ namespace Driftward.Economy
             return seconds % cycle >= DaySeconds;
         }
 
-        /// <summary>Seconds until day turns to night or night to day. Infinity with no nights.</summary>
         public double SecondsToNextChange(double seconds)
         {
             if (!HasNight)
@@ -152,7 +174,12 @@ namespace Driftward.Economy
             return null;
         }
 
-        /// <summary>The seed planet types: Meadow, Frost Moon, Desert and Archipelago.</summary>
+        /*
+        ┌─ PlanetRules ───────────────────────────────────
+        │  makes the seed planet types in their order
+        ├─ example ───────────────────────────────────────
+        │      ()  →  Meadow, Frost Moon, Desert, Archipelago
+        */
         public static List<PlanetRules> Defaults()
         {
             PlanetRules meadow = Plain;

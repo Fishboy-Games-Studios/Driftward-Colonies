@@ -23,6 +23,7 @@ namespace Driftward.Economy
     ┃      UnlockAtPreviousCount   int                            3 by default
     ┃      Milestones              int[]                          ×2 output each, smallest first
     ┃      Happiness               HappinessSettings
+    ┃      UpgradeAtCount          int                            10, owned before choosing an upgrade
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      BuildingCatalog.Rules, BuildingRules.Default   new copy each read
     */
@@ -60,7 +61,6 @@ namespace Driftward.Economy
 
         public HappinessSettings Happiness { get; }
 
-        /// <summary>How many of a building the player needs before choosing its upgrade.</summary>
         public int UpgradeAtCount { get; }
     }
 

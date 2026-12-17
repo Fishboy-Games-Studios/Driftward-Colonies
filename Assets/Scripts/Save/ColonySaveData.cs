@@ -7,11 +7,12 @@ namespace Driftward.Save
     ┏━ ColonySaveData ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃  holds what the save file stores, as JsonUtility text
     ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      CurrentVersion            const int                 8, bump when the format changes
-    ┃      version                   int                       1 upgrade level, 2 per building, 3 cozy roster, 4 Crystals, 5 drifting, 6 research, 7 daily, 8 tutorial
+    ┃      CurrentVersion            const int                 9, bump when the format changes
+    ┃      version                   int                       1 upgrade level, 2 per building, 3 cozy roster, 4 Crystals, 5 drifting, 6 research, 7 daily, 8 tutorial, 9 upgrades
     ┃      credits                   double
     ┃      upgradeLevel              int                       version 1 saves only
     ┃      buildings                 List<BuildingSaveEntry>   by building id, version 2+
+    ┃      upgrades                  List<UpgradeSaveEntry>    by building id, version 9+
     ┃      level                     int                       0 = first, missing in older saves
     ┃      projectsDone              int                       terraforming projects finished
     ┃      projectRunning            bool                      current project started
@@ -42,22 +43,6 @@ namespace Driftward.Save
     [Serializable]
     public class ColonySaveData
     {
-        /// <summary>
-        /// Bump this when the save format changes, so old saves can be upgraded.
-        /// 1: credits and one upgrade level. 2: credits and a count per building.
-        /// 3: the cozy roster (buildings renamed, e.g. solar_panel became sun_catcher).
-        /// 4: Crystals and the Sunny Spell boost. Older saves start with none.
-        /// 5: drifting: the planet number, time on this planet, past colonies,
-        ///    the council and the draw seed. Older saves are colony 1 on the
-        ///    first planet with no council; their time so far is unknown, so it starts at 0.
-        /// 6: the Research Lab: items studied, the one in progress, the community
-        ///    building, and research done by past colonies. Older saves have none.
-        /// 7: the daily login gift, its streak, today's missions and the clock
-        ///    guard. Older saves start with no gift claimed and no missions.
-        /// 8: the tutorial step and whether it's done. Older saves count it as done,
-        ///    because those players already know the game.
-        /// 9: building upgrades chosen in this colony. Older saves have none chosen.
-        /// </summary>
         public const int CurrentVersion = 9;
 
         public int version;
@@ -67,10 +52,8 @@ namespace Driftward.Save
 
         public List<BuildingSaveEntry> buildings = new List<BuildingSaveEntry>();
 
-        /// <summary>The upgrade chosen for each building that has one, by id (version 9 and later).</summary>
         public List<UpgradeSaveEntry> upgrades = new List<UpgradeSaveEntry>();
 
-        /// <summary>The colony's level (0 = the first). Missing in older saves, which start at 0 and catch up on load.</summary>
         public int level;
 
         public int projectsDone;
@@ -138,7 +121,15 @@ namespace Driftward.Save
         public int count;
     }
 
-    /// <summary>Which of a building's two upgrades this colony chose.</summary>
+    /*
+    ┏━ UpgradeSaveEntry ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  saves which upgrade a colony chose for a building
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      buildingId   string
+    ┃      upgradeId    string
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      ColonyEconomyModel.ToSaveData   one per chosen upgrade
+    */
     [Serializable]
     public class UpgradeSaveEntry
     {
@@ -146,7 +137,19 @@ namespace Driftward.Save
         public string upgradeId;
     }
 
-    /// <summary>A colony left behind by drifting: where it was and how far it got.</summary>
+    /*
+    ┏━ PastColonySave ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  saves a colony left behind by drifting
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      planetIndex     int
+    ┃      planetName      string
+    ┃      levelReached    int
+    ┃      projectsDone    int
+    ┃      secondsPlayed   double
+    ┃      researchDone    int   version 6+, 0 before
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      DriftProgress.WriteTo   one per past colony
+    */
     [Serializable]
     public class PastColonySave
     {
