@@ -49,6 +49,7 @@ Find the CLI: `unity` on PATH, else `~/.unity/bin/unity` (macOS) or `$HOME\.unit
 | U7 | Signed in | `unity auth status` | `loggedIn: true` |
 | U8 | License | `unity license status` | `active: true`, with Unity Personal or another license |
 | U9 | Project is sound | `unity projects verify` from the repo root | `ok: true` with no findings |
+| U10 | Smart Merge set up | `git config --get merge.unityyamlmerge.driver` | Prints a path to `UnityYAMLMerge` inside the required editor version, and that file exists |
 
 ### LaminarFlow
 
@@ -111,6 +112,8 @@ On macOS, add `ios` to the first command's modules. `--cm` brings in the Android
 **U8: license.** The developer runs `unity license activate --personal --accept-eula`. Unity Personal is free under the revenue limit Unity sets; if they're unsure, they check Unity's current terms.
 
 **U9: project problems.** Fix what `unity projects verify` reports, usually a missing `.meta` file from an incomplete pull, or conflict markers.
+
+**U10: Smart Merge.** *Agent may run:* `tools/setup-smart-merge.sh` (macOS) or `tools\setup-smart-merge.ps1` (Windows) from the repo root. It only writes this clone's git config. Re-run after upgrading Unity.
 
 **L1: Tailscale.** LaminarFlow runs on Will's home server and is reached only through Tailscale.
 
