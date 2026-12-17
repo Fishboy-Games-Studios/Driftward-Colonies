@@ -29,6 +29,7 @@ namespace Driftward.Economy
     ┃      Research              ResearchLab        null without Research Settings
     ┃      ResearchFinished      event Action<ResearchItem>
     ┃      Daily                 DailyRewards       null without Daily Settings, lasts across drifts
+    ┃      ProgressReset         event Action       after ResetProgress
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      TryBuyBuilding(int)                             →  bool
     ┃      TryStartProject()                               →  bool
@@ -374,16 +375,14 @@ namespace Driftward.Economy
             }
         }
 
-        /// <summary>Raised after ResetProgress, once the fresh colony exists.</summary>
         public event Action ProgressReset;
 
-        /// <summary>
-        /// Erases all progress and starts over from the first colony on the
-        /// first planet: buildings, credits, Crystals, past colonies, the
-        /// council, research and the daily streak. The save file is deleted
-        /// and a fresh one written. Device settings such as volume are kept,
-        /// because they're stored apart from the save.
-        /// </summary>
+        /*
+        ┌─ ColonyEconomy ─────────────────────────────────
+        │  erases all progress and the save; volume settings are kept
+        ├─ example ───────────────────────────────────────
+        │      colony 4 with council  →  colony 1, first planet, fresh save
+        */
         public void ResetProgress()
         {
             if (useSaveFile)

@@ -1,17 +1,45 @@
+/*
+╔═ DeviceSettings.cs ═══════════════════════════════════════════════════════════════════
+║  settings · device
+╠═ declares ════════════════════════════════════════════════════════════════════════════
+║      AudioChannel       enum
+║      ISettingsStore     interface
+║      PlayerPrefsStore   ISettingsStore
+║      MemoryStore        ISettingsStore
+║      DeviceSettings     class
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      SettingsPanel, AudioVolumeHook
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System;
 using System.Collections.Generic;
 using UnityEngine;
 
 namespace Driftward.Settings
 {
-    /// <summary>The two volume channels. Sounds are taps, rewards and pop-ups.</summary>
+    /*
+    ┏━ AudioChannel ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  names the two volume channels
+    ┣━ cases ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Music
+    ┃      Sound   taps, rewards and pop-ups
+    */
     public enum AudioChannel
     {
         Music,
         Sound,
     }
 
-    /// <summary>Where device settings are kept. PlayerPrefs on the phone; a dictionary in tests.</summary>
+    /*
+    ┏━ ISettingsStore ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  stores device settings: PlayerPrefs on phones, memory in tests
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      GetFloat(string, float)   →  float
+    ┃      SetFloat(string, float)   →  void
+    ┃      Save()                    →  void
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      PlayerPrefsStore, MemoryStore
+    */
     public interface ISettingsStore
     {
         float GetFloat(string key, float fallback);
@@ -19,7 +47,14 @@ namespace Driftward.Settings
         void Save();
     }
 
-    /// <summary>Stores settings in Unity's PlayerPrefs, which live on the device and outside the save file.</summary>
+    /*
+    ┏━ PlayerPrefsStore ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  keeps settings in PlayerPrefs, outside the save file
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      ISettingsStore
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      DeviceSettings.Current   lives for the app
+    */
     public sealed class PlayerPrefsStore : ISettingsStore
     {
         public float GetFloat(string key, float fallback) => PlayerPrefs.GetFloat(key, fallback);
@@ -27,7 +62,16 @@ namespace Driftward.Settings
         public void Save() => PlayerPrefs.Save();
     }
 
-    /// <summary>Keeps settings in memory only. For tests and the editor.</summary>
+    /*
+    ┏━ MemoryStore ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  keeps settings in memory only, for tests and the editor
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      ISettingsStore
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      values   Dictionary<string, float>
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      tests   lives for the test
+    */
     public sealed class MemoryStore : ISettingsStore
     {
         private readonly Dictionary<string, float> values = new Dictionary<string, float>();
@@ -37,12 +81,26 @@ namespace Driftward.Settings
         public void Save() { }
     }
 
-    /// <summary>
-    /// Settings that belong to this device rather than to the colony: music
-    /// and sound volume. They're kept apart from the save file, so resetting
-    /// progress or loading another save never changes them. Audio sources
-    /// follow them through AudioVolumeHook.
-    /// </summary>
+    /*
+    ┏━ DeviceSettings ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  holds per-device music and sound volume, apart from the save
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      MusicKey                   const string   "driftward.musicVolume"
+    ┃      SoundKey                   const string   "driftward.soundVolume"
+    ┃      DefaultMusic               const float    0.8
+    ┃      DefaultSound               const float    1
+    ┃      Step                       const float    0.1 per tap
+    ┃      store                      ISettingsStore
+    ┃      MusicVolume, SoundVolume   float          0 to 1
+    ┃      Changed                    event Action
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Current                          →  DeviceSettings, loaded on first use
+    ┃      Volume(AudioChannel)             →  float
+    ┃      SetVolume(AudioChannel, float)   →  void
+    ┃      Nudge(AudioChannel, int)         →  void
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      DeviceSettings.Current, tests   lives for the app
+    */
     public sealed class DeviceSettings
     {
         public const string MusicKey = "driftward.musicVolume";
@@ -50,7 +108,6 @@ namespace Driftward.Settings
         public const float DefaultMusic = 0.8f;
         public const float DefaultSound = 1f;
 
-        /// <summary>How much one tap of + or - changes a volume.</summary>
         public const float Step = 0.1f;
 
         private static DeviceSettings current;
@@ -64,14 +121,12 @@ namespace Driftward.Settings
             SoundVolume = Clamp(this.store.GetFloat(SoundKey, DefaultSound));
         }
 
-        /// <summary>The settings for this device, loaded from PlayerPrefs the first time they're asked for.</summary>
         public static DeviceSettings Current
         {
             get => current ??= new DeviceSettings(new PlayerPrefsStore());
             set => current = value;
         }
 
-        /// <summary>Raised when a volume changes, so audio can follow.</summary>
         public event Action Changed;
 
         public float MusicVolume { get; private set; }
@@ -79,7 +134,6 @@ namespace Driftward.Settings
 
         public float Volume(AudioChannel channel) => channel == AudioChannel.Music ? MusicVolume : SoundVolume;
 
-        /// <summary>Sets a volume from 0 to 1 and stores it on the device.</summary>
         public void SetVolume(AudioChannel channel, float volume)
         {
             volume = Clamp(volume);
@@ -103,7 +157,12 @@ namespace Driftward.Settings
             Changed?.Invoke();
         }
 
-        /// <summary>One step up or down, snapped to whole tenths.</summary>
+        /*
+        ┌─ DeviceSettings ────────────────────────────────
+        │  moves a volume by steps, snapped to tenths
+        ├─ example ───────────────────────────────────────
+        │      Music 0.75, +1  →  0.9
+        */
         public void Nudge(AudioChannel channel, int steps) =>
             SetVolume(channel, Mathf.Round((Volume(channel) + steps * Step) * 10f) / 10f);
 
