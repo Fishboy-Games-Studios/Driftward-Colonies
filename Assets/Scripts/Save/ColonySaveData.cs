@@ -17,8 +17,8 @@ namespace Driftward.Save
     ┏━ ColonySaveData ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃  holds what the save file stores, as JsonUtility text
     ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      CurrentVersion     const int                 4, bump when the format changes
-    ┃      version            int                       1 one upgrade level, 2 per building, 3 cozy roster, 4 Crystals
+    ┃      CurrentVersion     const int                 5, bump when the format changes
+    ┃      version            int                       1 one upgrade level, 2 per building, 3 cozy roster, 4 Crystals, 5 drifting
     ┃      credits            double
     ┃      upgradeLevel       int                       version 1 saves only
     ┃      buildings          List<BuildingSaveEntry>   by building id, version 2+
@@ -28,6 +28,11 @@ namespace Driftward.Save
     ┃      projectProgress    double                    on the current project
     ┃      crystals           int                       version 4+
     ┃      sunnySecondsLeft   double                    version 4+, 0 if none
+    ┃      secondsPlayed      double                    version 5+, 0 when unknown
+    ┃      planetIndex        int                       version 5+, 0 = first planet
+    ┃      pastColonies       List<PastColonySave>      version 5+, oldest first
+    ┃      council            List<LeaderSave>          version 5+
+    ┃      driftSeed          int                       version 5+, 0 until set
     ┃      savedAtUtcTicks    long                      UTC DateTime ticks
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      ColonyEconomyModel.ToSaveData   one per save
@@ -35,15 +40,6 @@ namespace Driftward.Save
     [Serializable]
     public class ColonySaveData
     {
-        /// <summary>
-        /// Bump this when the save format changes, so old saves can be upgraded.
-        /// 1: credits and one upgrade level. 2: credits and a count per building.
-        /// 3: the cozy roster (buildings renamed, e.g. solar_panel became sun_catcher).
-        /// 4: Crystals and the Sunny Spell boost. Older saves start with none.
-        /// 5: drifting: the planet number, time on this planet, past colonies,
-        ///    the council and the draw seed. Older saves are colony 1 on the
-        ///    first planet with no council; their time so far is unknown, so it starts at 0.
-        /// </summary>
         public const int CurrentVersion = 5;
 
         public int version;
@@ -65,22 +61,16 @@ namespace Driftward.Save
 
         public double sunnySecondsLeft;
 
-        /// <summary>Seconds this colony has existed (version 5 and later).</summary>
         public double secondsPlayed;
 
-        /// <summary>Which planet in the set order this colony is on, 0 for the first (version 5 and later).</summary>
         public int planetIndex;
 
-        /// <summary>Every colony left behind by drifting, oldest first (version 5 and later).</summary>
         public List<PastColonySave> pastColonies = new List<PastColonySave>();
 
-        /// <summary>The leaders on this colony's council (version 5 and later).</summary>
         public List<LeaderSave> council = new List<LeaderSave>();
 
-        /// <summary>Seeds the council draw so reopening it shows the same leaders. 0 until set (version 5 and later).</summary>
         public int driftSeed;
 
-        /// <summary>When the game was saved, in UTC, as DateTime ticks.</summary>
         public long savedAtUtcTicks;
 
         public DateTime SavedAtUtc => new DateTime(savedAtUtcTicks, DateTimeKind.Utc);
@@ -102,7 +92,18 @@ namespace Driftward.Save
         public int count;
     }
 
-    /// <summary>A colony left behind by drifting: where it was and how far it got.</summary>
+    /*
+    ┏━ PastColonySave ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  saves a colony left behind by drifting
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      planetIndex     int
+    ┃      planetName      string
+    ┃      levelReached    int
+    ┃      projectsDone    int
+    ┃      secondsPlayed   double
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      DriftProgress.WriteTo   one per past colony
+    */
     [Serializable]
     public class PastColonySave
     {
@@ -113,7 +114,15 @@ namespace Driftward.Save
         public double secondsPlayed;
     }
 
-    /// <summary>A council leader: which one and how rare.</summary>
+    /*
+    ┏━ LeaderSave ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  saves one council leader
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      id       string   LeaderArchetype.id
+    ┃      rarity   int      Rarity, Common = 0
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      DriftProgress.WriteTo   one per seat
+    */
     [Serializable]
     public class LeaderSave
     {

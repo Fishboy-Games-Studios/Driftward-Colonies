@@ -15,17 +15,20 @@ namespace Driftward.Economy
     ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      settings              EconomySettings   tuned in the Inspector
     ┃      catalog               BuildingCatalog   buildings, prices, output
+    ┃      driftSettings         DriftSettings     null turns drifting off
     ┃      useSaveFile           bool              true
     ┃      autoSaveInterval      float             30 s, min 1
     ┃      LastOfflineEarnings   double            0 if no save
     ┃      LastOfflineDuration   TimeSpan          zero if no save
+    ┃      Drift                 DriftProgress     null without Drift Settings
+    ┃      Drifted               event Action      after the new colony exists
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      TryBuyBuilding(int)        →  bool
-    ┃      TryStartProject()          →  bool
-    ┃      AddCrystals(int, string)   →  void
-    ┃      TryBuySunnySpell()         →  bool
-    ┃      TryBuyTimeSkip()           →  double
-    ┃      SaveNow()                  →  void
+    ┃      TryBuyBuilding(int)             →  bool
+    ┃      TryStartProject()               →  bool
+    ┃      AddCrystals(int, string)        →  void
+    ┃      TryBuySunnySpell()              →  bool
+    ┃      TryBuyTimeSkip()                →  double
+    ┃      TryDrift(IEnumerable<Leader>)   →  bool
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      "Colony" scene object   lives for the scene
     */
@@ -51,10 +54,8 @@ namespace Driftward.Economy
         private DriftProgress drift;
         private float secondsUntilAutoSave;
 
-        /// <summary>Planets, past colonies and the council. Null when no Drift Settings asset is set.</summary>
         public DriftProgress Drift => drift;
 
-        /// <summary>Raised after a drift, once the new colony exists.</summary>
         public event Action Drifted;
 
         public double Credits => model.Credits;
@@ -101,12 +102,12 @@ namespace Driftward.Economy
                 : new ColonyEconomyModel(settings, null, null, modifiers);
         }
 
-        /// <summary>
-        /// Leaves this colony behind and starts a new one on the next planet
-        /// with the chosen leaders on its council. Crystals come along;
-        /// credits, buildings, terraforming and boosts start over.
-        /// Returns false if the colony can't drift yet.
-        /// </summary>
+        /*
+        ┌─ ColonyEconomy ─────────────────────────────────
+        │  starts a new colony on the next planet; only Crystals carry over
+        ├─ example ───────────────────────────────────────
+        │      Village colony, 3 leaders picked  →  true, fresh colony with council
+        */
         public bool TryDrift(IEnumerable<Leader> chosen)
         {
             if (drift == null || !drift.Drift(model, chosen))

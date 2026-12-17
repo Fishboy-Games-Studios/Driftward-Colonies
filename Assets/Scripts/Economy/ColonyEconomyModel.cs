@@ -49,6 +49,8 @@ namespace Driftward.Economy
     ┃      incomeMultiplier   double              ×0.5 to ×1.5 by default
     ┃      creditsBonus       double              1, raised by finished projects
     ┃      outputBonus        double[]            per resource, from finished projects
+    ┃      Modifiers          ColonyModifiers     past colonies and council, fixed
+    ┃      SecondsPlayed      double              played or away
     ┃      Credits            double              the only thing saved up
     ┃      Crystals           int                 bonus currency from minigames
     ┃      SunnySecondsLeft   double              0 when no Sunny Spell
@@ -89,10 +91,15 @@ namespace Driftward.Economy
         private double creditsBonus = 1;
         private readonly double[] outputBonus = new double[AllResources.Length];
 
-        /// <param name="modifiers">
-        /// Lasting changes from past colonies and the council (see ColonyModifiers).
-        /// Null for none, as on the first planet.
-        /// </param>
+        /*
+        ┌─ ColonyEconomyModel ────────────────────────────
+        │  builds a fresh colony with lasting modifiers applied
+        ├─ in ────────────────────────────────────────────
+        │      settings    EconomySettings   never null
+        │      buildings   IReadOnlyList<BuildingDefinition>
+        │      rules       BuildingRules     null for Default
+        │      modifiers   ColonyModifiers   null for none, as on the first planet
+        */
         public ColonyEconomyModel(EconomySettings settings, IReadOnlyList<BuildingDefinition> buildings, BuildingRules rules = null,
             ColonyModifiers modifiers = null)
         {
@@ -107,16 +114,12 @@ namespace Driftward.Economy
             Recalculate();
         }
 
-        /// <summary>Lasting changes from past colonies and the council. Fixed for the colony's life.</summary>
         public ColonyModifiers Modifiers { get; }
 
-        /// <summary>Seconds this colony has existed, played or away. Shown on The Road So Far.</summary>
         public double SecondsPlayed { get; private set; }
 
-        /// <summary>Most hours of earnings collected while away, leaders included.</summary>
         public double MaxOfflineHours => Math.Max(0, settings.maxOfflineHours + Modifiers.OfflineHours);
 
-        /// <summary>Credits the player has right now.</summary>
         public double Credits { get; private set; }
 
         public double CreditsPerSecond => creditsPerSecond;
@@ -459,7 +462,12 @@ namespace Driftward.Economy
             return bonus * Modifiers.OutputMultiplier(resource);
         }
 
-        /// <summary>What all credits are multiplied by because of finished projects, past colonies and the council.</summary>
+        /*
+        ┌─ ColonyEconomyModel ────────────────────────────
+        │  credit multiplier from projects, past colonies and the council
+        ├─ example ───────────────────────────────────────
+        │      one project at 0.25, council +10%  →  1.25 × 1.1 = 1.375
+        */
         public double CreditsBonus
         {
             get

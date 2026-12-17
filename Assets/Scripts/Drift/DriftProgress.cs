@@ -1,3 +1,13 @@
+/*
+╔═ DriftProgress.cs ════════════════════════════════════════════════════════════════════
+║  game logic · drifting
+╠═ declares ════════════════════════════════════════════════════════════════════════════
+║      PastColony      class
+║      DriftProgress   class
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      ColonyEconomy  →  saved with the colony
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -6,7 +16,20 @@ using Driftward.Save;
 
 namespace Driftward.Drift
 {
-    /// <summary>A colony left behind by drifting, for The Road So Far and the past-colony bonus.</summary>
+    /*
+    ┏━ PastColony ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  records a colony left behind, for The Road So Far and bonuses
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      PlanetIndex     int
+    ┃      PlanetName      string
+    ┃      LevelReached    int
+    ┃      ProjectsDone    int
+    ┃      SecondsPlayed   double
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Bonus(LegacySettings)   →  ColonyModifiers
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      DriftProgress.Drift, ReadFrom   kept for every later colony
+    */
     public sealed class PastColony
     {
         public PastColony(int planetIndex, string planetName, int levelReached, int projectsDone, double secondsPlayed)
@@ -24,7 +47,12 @@ namespace Driftward.Drift
         public int ProjectsDone { get; }
         public double SecondsPlayed { get; }
 
-        /// <summary>The lasting bonus this colony gives every colony after it. Scales with how far it got.</summary>
+        /*
+        ┌─ PastColony ────────────────────────────────────
+        │  the lasting bonus this colony gives every later one
+        ├─ example ───────────────────────────────────────
+        │      Village (level 2), 1 project, 0.05 a level  →  +12.5% credits
+        */
         public ColonyModifiers Bonus(LegacySettings legacy)
         {
             var m = new ColonyModifiers();
@@ -35,16 +63,25 @@ namespace Driftward.Drift
         }
     }
 
-    /// <summary>
-    /// Everything that lasts between colonies: which planet the player is
-    /// on, the colonies left behind, the council, and the draw seed. Pure
-    /// C#; ColonyEconomy keeps one and saves it with the colony.
-    ///
-    /// A drift: the colony at Village or later is written into the past,
-    /// the player moves to the next planet in the set order, and the new
-    /// colony starts from scratch with the past-colony bonuses and the new
-    /// council applied (see Modifiers).
-    /// </summary>
+    /*
+    ┏━ DriftProgress ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  keeps what lasts between colonies: planet, past colonies, council, seed
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      settings      DriftSettings
+    ┃      past          List<PastColony>   oldest first
+    ┃      council       List<Leader>
+    ┃      PlanetIndex   int                0 = first planet
+    ┃      Seed          int                same draw when reopened
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      DriftRequirement(ColonyEconomyModel)             →  string, "" when ready
+    ┃      Modifiers()                                      →  ColonyModifiers
+    ┃      DrawFor(ColonyEconomyModel)                      →  List<Leader>
+    ┃      Drift(ColonyEconomyModel, IEnumerable<Leader>)   →  bool
+    ┃      WriteTo(ColonySaveData)                          →  void
+    ┃      ReadFrom(ColonySaveData)                         →  void
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      ColonyEconomy   saved with the colony
+    */
     public sealed class DriftProgress
     {
         private readonly DriftSettings settings;
@@ -59,12 +96,10 @@ namespace Driftward.Drift
 
         public DriftSettings Settings => settings;
 
-        /// <summary>Place in the set order of planets, 0 for the first.</summary>
         public int PlanetIndex { get; private set; }
 
         public string PlanetName => settings.PlanetName(PlanetIndex);
 
-        /// <summary>1 for the first colony, 2 after one drift, and so on.</summary>
         public int ColonyNumber => past.Count + 1;
 
         public IReadOnlyList<PastColony> PastColonies => past;
@@ -77,7 +112,12 @@ namespace Driftward.Drift
 
         public bool CanDrift(ColonyEconomyModel model) => model != null && model.Level >= settings.MinLevelToDrift;
 
-        /// <summary>What the colony still needs before it can drift, or "" when it can.</summary>
+        /*
+        ┌─ DriftProgress ─────────────────────────────────
+        │  what the colony still needs before it can drift
+        ├─ example ───────────────────────────────────────
+        │      at Outpost  →  "Reach Village to drift."; ready  →  ""
+        */
         public string DriftRequirement(ColonyEconomyModel model)
         {
             if (CanDrift(model))
@@ -89,7 +129,6 @@ namespace Driftward.Drift
             return $"Reach {level} to drift.";
         }
 
-        /// <summary>The bonus from every past colony together.</summary>
         public ColonyModifiers LegacyBonus()
         {
             var m = new ColonyModifiers();
@@ -101,7 +140,6 @@ namespace Driftward.Drift
             return m;
         }
 
-        /// <summary>Everything that changes the current colony: past colonies plus the council.</summary>
         public ColonyModifiers Modifiers()
         {
             ColonyModifiers m = LegacyBonus();
@@ -113,24 +151,27 @@ namespace Driftward.Drift
             return m;
         }
 
-        /// <summary>Progress points the next draw is based on: the colony's level and its time on the planet.</summary>
         public double ProgressPoints(ColonyEconomyModel model) =>
             model == null ? 0 : settings.Council.ProgressPoints(model.Level, model.SecondsPlayed);
 
-        /// <summary>
-        /// The leaders offered for the next colony's council. The same colony
-        /// shows the same leaders when reopened; staying longer only improves
-        /// their rarity, so closing the draw can't be used to reroll.
-        /// </summary>
+        /*
+        ┌─ DriftProgress ─────────────────────────────────
+        │  draws the next council's leaders; reopening never rerolls them
+        ├─ example ───────────────────────────────────────
+        │      same seed, more progress  →  same leaders, rarer or equal
+        */
         public List<Leader> DrawFor(ColonyEconomyModel model) =>
             CouncilDraw.Draw(settings.Leaders, settings.Council, ProgressPoints(model), unchecked(Seed * 31 + PlanetIndex));
 
-        /// <summary>
-        /// Leaves the colony behind and moves to the next planet with the
-        /// chosen leaders (extra picks beyond the seats are ignored). Returns
-        /// false and changes nothing if the colony can't drift yet.
-        /// The caller then makes a fresh ColonyEconomyModel with Modifiers().
-        /// </summary>
+        /*
+        ┌─ DriftProgress ─────────────────────────────────
+        │  records the colony, moves planet, seats the chosen leaders
+        ├─ in ────────────────────────────────────────────
+        │      model    ColonyEconomyModel    the colony left behind
+        │      chosen   IEnumerable<Leader>   extras past the seats ignored
+        ├─ out ───────────────────────────────────────────
+        │      bool   false and no change when it can't drift yet
+        */
         public bool Drift(ColonyEconomyModel model, IEnumerable<Leader> chosen)
         {
             if (!CanDrift(model))
@@ -153,7 +194,7 @@ namespace Driftward.Drift
             return true;
         }
 
-        // ---------- Saving ----------
+        // ─── saving ──────────────────────────────────────────────────────
 
         public void WriteTo(ColonySaveData data)
         {
@@ -170,11 +211,12 @@ namespace Driftward.Drift
             data.council = council.Select(l => new LeaderSave { id = l.Id, rarity = (int)l.Rarity }).ToList();
         }
 
-        /// <summary>
-        /// Restores from a save. Saves before version 5 have no drift data:
-        /// they are colony 1 on the first planet with no council, and get a new seed.
-        /// Leaders that no longer exist are dropped.
-        /// </summary>
+        /*
+        ┌─ DriftProgress ─────────────────────────────────
+        │  restores drift data; older saves become colony 1, no council
+        ├─ example ───────────────────────────────────────
+        │      version 4 save  →  first planet, no council, new seed
+        */
         public void ReadFrom(ColonySaveData data)
         {
             past.Clear();

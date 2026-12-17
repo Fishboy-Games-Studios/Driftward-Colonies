@@ -65,12 +65,6 @@ namespace Driftward.Tests.Balance
             Debug.Log(report);
         }
 
-        /// <summary>
-        /// Plays five colonies in a row with the Guided bot. Each drifts when it
-        /// reaches the top level, or after DriftAfterHours if it is at least at
-        /// the drift level by then, and takes the rarest leaders on offer.
-        /// Shows how much faster each new colony grows.
-        /// </summary>
         [Test]
         public void Report_drifting_through_five_colonies()
         {
