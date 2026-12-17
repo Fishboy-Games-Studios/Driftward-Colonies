@@ -75,6 +75,7 @@ GitHub Actions runs these on every PR. Run them locally before pushing with `pyt
 | Check | Workflow | What it catches |
 |---|---|---|
 | Repo checks | `repo-checks.yml` | Missing or orphaned `.meta` files, disallowed file names, paths that differ only by case, conflict markers, LFS files committed without LFS |
+| Naming | `naming.yml` | A branch, PR title or commit message that doesn't follow the rules below. Dev prefixes come from the developer table, so add new developers there |
 
 ## Rules that are easy to break
 
