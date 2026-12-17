@@ -1,18 +1,50 @@
+/*
+╔═ Tween.cs ════════════════════════════════════════════════════════════════════════════
+║  ui · animation
+╠═ declares ════════════════════════════════════════════════════════════════════════════
+║      Tween     MonoBehaviour
+║      Running   struct
+║      Ease      static class
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      Juice and the panels
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System;
 using System.Collections.Generic;
 using UnityEngine;
 
 namespace Driftward.UI
 {
-    /// <summary>
-    /// A tiny tween runner for UI juice: one hidden object steps every
-    /// running tween once a frame with unscaled time, so tweens keep going
-    /// in menus. A tween stops by itself when its target is destroyed. A new
-    /// tween on the same target and channel replaces the old one, so a
-    /// number that changes every frame doesn't stack pops.
-    /// </summary>
+    /*
+    ┏━ Tween ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  runs UI tweens on unscaled time, one per target and channel
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      MonoBehaviour
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      runner    Tween           hidden, kept across scenes
+    ┃      running   List<Running>   ends when the target is destroyed
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Count                                          →  int, for tests
+    ┃      Run(Object, string, float, Action<float>, …)   →  void
+    ┃      Kill(Object, string)                           →  void
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Tween.Run   on the first tween, lives for the app
+    */
     public sealed class Tween : MonoBehaviour
     {
+        /*
+        ┏━ Running ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        ┃  holds one running tween
+        ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        ┃      Target                  Object
+        ┃      Channel                 string
+        ┃      Delay, Duration, Time   float           seconds
+        ┃      Ease                    Func<float, float>
+        ┃      Step                    Action<float>   gets eased 0..1
+        ┃      Done                    Action          may be null
+        ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        ┃      Tween.Run   until it ends or is killed
+        */
         private struct Running
         {
             public UnityEngine.Object Target;
@@ -28,13 +60,14 @@ namespace Driftward.UI
         private static Tween runner;
         private readonly List<Running> running = new List<Running>();
 
-        /// <summary>How many tweens are running, for tests.</summary>
         public static int Count => runner != null ? runner.running.Count : 0;
 
-        /// <summary>
-        /// Calls step with 0..1 (eased) every frame for duration seconds, then done.
-        /// Replaces any tween already running on the same target and channel.
-        /// </summary>
+        /*
+        ┌─ Tween ─────────────────────────────────────────
+        │  steps eased 0..1 over duration, replacing this channel's tween
+        ├─ example ───────────────────────────────────────
+        │      Pop on a label twice  →  only the second runs
+        */
         public static void Run(UnityEngine.Object target, string channel, float duration, Action<float> step,
             Func<float, float> ease = null, Action done = null, float delay = 0f)
         {
@@ -60,7 +93,6 @@ namespace Driftward.UI
             });
         }
 
-        /// <summary>Stops a tween without finishing it.</summary>
         public static void Kill(UnityEngine.Object target, string channel)
         {
             if (runner != null)
@@ -140,7 +172,19 @@ namespace Driftward.UI
         }
     }
 
-    /// <summary>Easing curves: 0..1 in, 0..1 out (Back and Elastic overshoot).</summary>
+    /*
+    ┏━ Ease ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  eases 0..1 to 0..1; Back and Elastic overshoot
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      static class
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Linear(float)       →  float
+    ┃      OutCubic(float)     →  float
+    ┃      InCubic(float)      →  float
+    ┃      InOutSine(float)    →  float
+    ┃      OutBack(float)      →  float
+    ┃      OutElastic(float)   →  float
+    */
     public static class Ease
     {
         public static float Linear(float t) => t;

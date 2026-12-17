@@ -1,3 +1,10 @@
+/*
+╔═ FontSetup.cs ════════════════════════════════════════════════════════════════════════
+║  editor tools · fonts
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      -executeMethod Driftward.EditorTools.FontSetup.Run  →  after changing a TTF
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System.IO;
 using TMPro;
 using UnityEditor;
@@ -6,14 +13,16 @@ using UnityEngine.TextCore.LowLevel;
 
 namespace Driftward.EditorTools
 {
-    /// <summary>
-    /// Makes the TextMesh Pro font assets for the game's two fonts, Fredoka
-    /// (headings, numbers, buttons) and Nunito (body), from the TTF files in
-    /// Assets/Art/Fonts, and makes Nunito the default TMP font. Run it again
-    /// after changing a TTF.
-    ///
-    /// Unity -batchmode -quit -projectPath . -executeMethod Driftward.EditorTools.FontSetup.Run
-    /// </summary>
+    /*
+    ┏━ FontSetup ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  makes the Fredoka and Nunito TMP fonts; Nunito becomes default
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      static class
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Characters   const string   glyphs baked into each font
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Run()   →  void
+    */
     public static class FontSetup
     {
         private const string Characters =

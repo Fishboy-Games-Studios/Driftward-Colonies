@@ -1,14 +1,29 @@
+/*
+╔═ CameraZoomOut.cs ════════════════════════════════════════════════════════════════════
+║  ui · zoom
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      FullGame scene  →  CameraRig
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using Driftward.CameraControl;
 using Driftward.Zoom;
 using UnityEngine;
 
 namespace Driftward.UI
 {
-    /// <summary>
-    /// Links the top-down colony camera to the zoom views: pinching (or
-    /// scrolling) out past the camera's furthest zoom opens the planet view,
-    /// the next step out from the colony.
-    /// </summary>
+    /*
+    ┏━ CameraZoomOut ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  opens the planet view when pinching out past max zoom
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      MonoBehaviour
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      topDownCamera   TopDownCamera
+    ┃      zoomPanel       ZoomPanel
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      ShouldOpenPlanet(ZoomLevel)   →  bool, Colony only
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      one scene object   lives for the scene
+    */
     public sealed class CameraZoomOut : MonoBehaviour
     {
         [SerializeField] private TopDownCamera topDownCamera;
@@ -30,7 +45,6 @@ namespace Driftward.UI
             }
         }
 
-        /// <summary>Only the colony view hands over to the planet view; the zoomed-out views have their own buttons.</summary>
         public static bool ShouldOpenPlanet(ZoomLevel level) => level == ZoomLevel.Colony;
 
         private void OnPushedPastFurthest()

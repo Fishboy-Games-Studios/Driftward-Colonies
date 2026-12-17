@@ -1,3 +1,10 @@
+/*
+╔═ CatalogTerraformTests.cs ════════════════════════════════════════════════════════════
+║  tests · terraforming
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      Unity Test Runner  →  EditMode
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System.Linq;
 using Driftward.Economy;
 using Driftward.Tests.Balance;

@@ -1,3 +1,14 @@
+/*
+╔═ Juice.cs ════════════════════════════════════════════════════════════════════════════
+║  ui · animation
+╠═ declares ════════════════════════════════════════════════════════════════════════════
+║      Juice         static class
+║      PressBounce   MonoBehaviour
+║      Pulse         UnityEngine.MonoBehaviour
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      UiKit buttons and every panel
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -5,14 +16,21 @@ using UnityEngine.UI;
 
 namespace Driftward.UI
 {
-    /// <summary>
-    /// Small bits of life for the UI, built on Tween: a pop when a number
-    /// changes, a shake when something can't be afforded, floating "+N"
-    /// text, fades and slides. All light enough for a phone.
-    /// </summary>
+    /*
+    ┏━ Juice ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  adds pops, shakes, fades and floating text, built on Tween
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      static class
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Pop(Transform, float, float)              →  void
+    ┃      PopIn(Transform, float, float)            →  void
+    ┃      Shake(RectTransform, float, float)        →  void
+    ┃      Fade(CanvasGroup, float, float, Action)   →  void
+    ┃      FloatText(…)                              →  void
+    ┃      SlideOut(RectTransform, float, Action)    →  void
+    */
     public static class Juice
     {
-        /// <summary>A quick swell and settle, for a number that just changed.</summary>
         public static void Pop(Transform t, float amount = 0.12f, float seconds = 0.32f)
         {
             if (t == null)
@@ -24,7 +42,6 @@ namespace Driftward.UI
                 Ease.Linear, () => t.localScale = Vector3.one);
         }
 
-        /// <summary>Grows in from small with a little overshoot.</summary>
         public static void PopIn(Transform t, float seconds = 0.38f, float delay = 0f)
         {
             if (t == null)
@@ -37,7 +54,6 @@ namespace Driftward.UI
                 () => t.localScale = Vector3.one, delay);
         }
 
-        /// <summary>A short side-to-side wobble: "can't do that yet".</summary>
         public static void Shake(RectTransform rt, float pixels = 16f, float seconds = 0.36f)
         {
             if (rt == null)
@@ -60,7 +76,10 @@ namespace Driftward.UI
             });
         }
 
-        /// <summary>Fades a group in or out, and switches off taps while hidden.</summary>
+        /*
+        ┌─ Juice ─────────────────────────────────────────
+        │  fades a group; taps are off while it's hidden
+        */
         public static void Fade(CanvasGroup group, float to, float seconds = 0.2f, System.Action done = null)
         {
             if (group == null)
@@ -73,10 +92,6 @@ namespace Driftward.UI
             Tween.Run(group, "alpha", seconds, k => group.alpha = Mathf.Lerp(from, to, k), Ease.OutCubic, done);
         }
 
-        /// <summary>
-        /// Text that rises and fades from a point, for example "+12" over a
-        /// Buy button. The layer is a full-screen rect above the UI.
-        /// </summary>
         public static void FloatText(RectTransform layer, Vector3 worldPosition, string text, Color color, float size = Theme.Heading)
         {
             if (layer == null)
@@ -99,7 +114,10 @@ namespace Driftward.UI
             }, Ease.OutCubic, () => Object.Destroy(rt.gameObject));
         }
 
-        /// <summary>Slides a rect sideways while fading it, then calls done (for example to remove it).</summary>
+        /*
+        ┌─ Juice ─────────────────────────────────────────
+        │  slides a rect sideways while fading, then calls done
+        */
         public static void SlideOut(RectTransform rt, float seconds = 0.35f, System.Action done = null)
         {
             if (rt == null)
@@ -120,11 +138,16 @@ namespace Driftward.UI
         }
     }
 
-    /// <summary>
-    /// Makes a button squash a little while pressed and spring back on
-    /// release. Taps on a switched-off button shake it instead, and call
-    /// OnRefused so the screen can say why.
-    /// </summary>
+    /*
+    ┏━ PressBounce ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  squashes a button while pressed; shakes it when switched off
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      MonoBehaviour, IPointerDown/Up/ClickHandler
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      OnRefused   Action   tapped while switched off
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      UiKit.Button, UiShell tab buttons   lives with the button
+    */
     public sealed class PressBounce : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerClickHandler
     {
         public System.Action OnRefused;
@@ -169,7 +192,17 @@ namespace Driftward.UI
 
 namespace Driftward.UI
 {
-    /// <summary>Gently breathes an image's alpha, for a Legendary card's glow.</summary>
+    /*
+    ┏━ Pulse ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  breathes an image's alpha, for a Legendary card's glow
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      MonoBehaviour
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Target   Image
+    ┃      Speed    float   2.2
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      DriftPanel   on Legendary leader cards
+    */
     public sealed class Pulse : UnityEngine.MonoBehaviour
     {
         public UnityEngine.UI.Image Target;

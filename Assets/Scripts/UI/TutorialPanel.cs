@@ -1,3 +1,10 @@
+/*
+╔═ TutorialPanel.cs ════════════════════════════════════════════════════════════════════
+║  ui · tutorial
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      MoneyLoopTest scene  →  coach card
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using Driftward.Economy;
 using Driftward.Onboarding;
 using TMPro;
@@ -6,12 +13,21 @@ using UnityEngine.UI;
 
 namespace Driftward.UI
 {
-    /// <summary>
-    /// The tutorial's coach card, built from code. It floats over the top of
-    /// the colony view, says what to do using the goal line's own words, and
-    /// always has a Skip button. It doesn't block the rest of the screen: the
-    /// player buys from the list as normal.
-    /// </summary>
+    /*
+    ┏━ TutorialPanel ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  shows the tutorial's coach card under the goal line
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      MonoBehaviour
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      economy   ColonyEconomy
+    ┃      canvas    RectTransform   the shell is built on it
+    ┃      shell     UiShell
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Acknowledge()   →  void
+    ┃      Skip()          →  void
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      one scene object   lives for the scene
+    */
     public sealed class TutorialPanel : MonoBehaviour
     {
         [SerializeField] private ColonyEconomy economy;

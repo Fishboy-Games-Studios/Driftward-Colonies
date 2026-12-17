@@ -1,3 +1,10 @@
+/*
+╔═ ColonyTerraformTests.cs ═════════════════════════════════════════════════════════════
+║  tests · terraforming
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      Unity Test Runner  →  EditMode
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System;
 using System.Collections.Generic;
 using Driftward.Economy;

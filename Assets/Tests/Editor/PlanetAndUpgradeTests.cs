@@ -1,3 +1,10 @@
+/*
+╔═ PlanetAndUpgradeTests.cs ════════════════════════════════════════════════════════════
+║  tests · planets and upgrades
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      Unity Test Runner  →  EditMode
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -69,7 +76,7 @@ namespace Driftward.Tests
         private static int Index(ColonyEconomyModel m, string id) =>
             Enumerable.Range(0, m.BuildingCount).First(i => m.GetDefinition(i).id == id);
 
-        // ---------- Nights ----------
+        // ─── nights ──────────────────────────────────────────────────────
 
         [Test]
         public void Night_falls_after_the_day_and_dims_sunlight_except_for_glowing_buildings()
@@ -107,7 +114,7 @@ namespace Driftward.Tests
             Assert.That(double.IsPositiveInfinity(m.SecondsToDayChange), Is.True);
         }
 
-        // ---------- Signature buildings ----------
+        // ─── signature buildings ─────────────────────────────────────────
 
         [Test]
         public void A_signature_building_is_only_for_sale_on_its_own_planet()
@@ -130,7 +137,7 @@ namespace Driftward.Tests
             Assert.That(frost.IsUnlocked(Index(frost, "garden")), Is.True, "the garden follows the Dew Collector, skipping the lantern");
         }
 
-        // ---------- Plots and limits ----------
+        // ─── plots and limits ────────────────────────────────────────────
 
         [Test]
         public void Plots_limit_how_many_kinds_of_building_fit()
@@ -158,7 +165,7 @@ namespace Driftward.Tests
             Assert.That(m.GetLimitName(dew), Is.EqualTo("oasis spots"));
         }
 
-        // ---------- Upgrades ----------
+        // ─── upgrades ────────────────────────────────────────────────────
 
         [Test]
         public void An_upgrade_is_ready_at_the_count_and_changes_every_building()
@@ -261,7 +268,7 @@ namespace Driftward.Tests
             Assert.That(UpgradePopup.Summary(new BuildingUpgrade { useMultiplier = 0 }), Is.EqualTo("Needs nothing to run"));
         }
 
-        // ---------- Drifting between planet types ----------
+        // ─── drifting between planet types ───────────────────────────────
 
         [Test]
         public void Planet_types_take_turns_along_the_path_and_add_their_gift_and_hardship()
@@ -287,7 +294,7 @@ namespace Driftward.Tests
             Assert.That(settings.PlanetType(3).HasNight, Is.False);
         }
 
-        // ---------- The real data ----------
+        // ─── the real data ───────────────────────────────────────────────
 
         [Test]
         public void The_real_catalog_and_planets_fit_together()

@@ -1,3 +1,10 @@
+/*
+╔═ ZoomTests.cs ════════════════════════════════════════════════════════════════════════
+║  tests · zoom
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      Unity Test Runner  →  EditMode
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System.Linq;
 using Driftward.Drift;
 using Driftward.Economy;
@@ -43,7 +50,7 @@ namespace Driftward.Tests
             return model;
         }
 
-        // ---------- Zoom steps ----------
+        // ─── zoom steps ──────────────────────────────────────────────────
 
         [Test]
         public void Zooming_out_goes_colony_planet_galaxy_and_stops()
@@ -61,7 +68,7 @@ namespace Driftward.Tests
             Assert.That(GalaxyMap.In(ZoomLevel.Colony), Is.EqualTo(ZoomLevel.Colony));
         }
 
-        // ---------- Galaxy map ----------
+        // ─── galaxy map ──────────────────────────────────────────────────
 
         [Test]
         public void A_first_colony_shows_itself_and_the_planets_ahead()
@@ -189,7 +196,7 @@ namespace Driftward.Tests
             Assert.That(GalaxyMap.Layout(0, size), Is.Empty);
         }
 
-        // ---------- Text ----------
+        // ─── text ────────────────────────────────────────────────────────
 
         [Test]
         public void Uncharted_planets_point_to_star_charts()
@@ -216,7 +223,7 @@ namespace Driftward.Tests
             Assert.That(text, Does.Contain("1h played"));
         }
 
-        // ---------- Planet view ----------
+        // ─── planet view ─────────────────────────────────────────────────
 
         [Test]
         public void Terraform_stage_names_follow_progress()

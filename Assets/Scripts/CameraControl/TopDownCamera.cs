@@ -7,12 +7,28 @@ using Touch = UnityEngine.InputSystem.EnhancedTouch.Touch;
 
 namespace Driftward.CameraControl
 {
-    /// <summary>
-    /// Angled top-down view of the colony for a portrait phone screen.
-    /// Put this on an empty "CameraRig" object that sits on the ground. The camera is
-    /// placed above and behind the rig, looking down at it at a fixed angle.
-    /// Drag (one finger or left mouse) to move around, pinch or mouse wheel to zoom.
-    /// </summary>
+    /*
+    ┏━ TopDownCamera ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  angles the camera down at the colony; drag pans, pinch zooms
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      MonoBehaviour
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      targetCamera          Camera
+    ┃      pitch                 float          55°, 30 to 90
+    ┃      yaw                   float          45°, diamond grid
+    ┃      distance              float          40, clipping only
+    ┃      zoom                  float          10
+    ┃      minZoom, maxZoom      float          5, 18
+    ┃      mouseWheelZoomSpeed   float          0.01
+    ┃      panLimit              Vector2        15 m each way, X and Z
+    ┃      PushedPastFurthest    event Action   zooming out at max zoom
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      PushesPastFurthest(float, float, float)   →  bool
+    ┃      ClampZoom(float, float, float)            →  float
+    ┃      ClampPan(Vector3, Vector3, Vector2)       →  Vector3
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      "CameraRig" object on the ground   lives for the scene
+    */
     [DisallowMultipleComponent]
     public class TopDownCamera : MonoBehaviour
     {
@@ -45,13 +61,8 @@ namespace Driftward.CameraControl
 
         public float Zoom => zoom;
 
-        /// <summary>The furthest the camera zooms out.</summary>
         public float MaxZoom => maxZoom;
 
-        /// <summary>
-        /// Raised when the player keeps zooming out while already at the furthest
-        /// zoom, for example to switch to a wider view of the planet.
-        /// </summary>
         public event Action PushedPastFurthest;
 
         private void Awake()
@@ -208,19 +219,28 @@ namespace Driftward.CameraControl
             zoom = ClampZoom(wanted, minZoom, maxZoom);
         }
 
-        /// <summary>True when zooming out further is asked for while already at the furthest zoom.</summary>
+        /*
+        ┌─ TopDownCamera ─────────────────────────────────
+        │  true when asking to zoom out while already at max
+        ├─ example ───────────────────────────────────────
+        │      18, wanted 19, max 18  →  true
+        */
         public static bool PushesPastFurthest(float current, float wanted, float max)
         {
             return current >= max - 0.001f && wanted > max + 0.001f;
         }
 
-        /// <summary>Keeps the zoom between the closest and furthest allowed.</summary>
         public static float ClampZoom(float value, float min, float max)
         {
             return Mathf.Clamp(value, min, Mathf.Max(min, max));
         }
 
-        /// <summary>Keeps the rig within the limit box around where it started, on the ground.</summary>
+        /*
+        ┌─ TopDownCamera ─────────────────────────────────
+        │  keeps the rig inside the box around its start, on the ground
+        ├─ example ───────────────────────────────────────
+        │      (20, 3, 0), origin 0, limit (15, 15)  →  (15, 0, 0)
+        */
         public static Vector3 ClampPan(Vector3 position, Vector3 origin, Vector2 limit)
         {
             return new Vector3(

@@ -1,3 +1,15 @@
+/*
+╔═ ResearchSettings.cs ═════════════════════════════════════════════════════════════════
+║  data · research
+╠═ declares ════════════════════════════════════════════════════════════════════════════
+║      ResearchBranch     enum
+║      ResearchItem       class
+║      SpecialBuilding    class
+║      ResearchSettings   ScriptableObject
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      ColonyEconomy  →  Research Settings asset
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -6,7 +18,14 @@ using UnityEngine;
 
 namespace Driftward.Research
 {
-    /// <summary>The three branches of the Research Lab.</summary>
+    /*
+    ┏━ ResearchBranch ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  names the Research Lab's three branches
+    ┣━ cases ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Nature      0   unlocks the Seed Vault
+    ┃      Community   1   unlocks a community building choice
+    ┃      Discovery   2   unlocks the Observatory
+    */
     public enum ResearchBranch
     {
         Nature = 0,
@@ -14,7 +33,21 @@ namespace Driftward.Research
         Discovery = 2,
     }
 
-    /// <summary>One thing colonists can study: how long it takes, what it costs and what it changes.</summary>
+    /*
+    ┏━ ResearchItem ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  describes one research item: time, cost and effects
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      id             string
+    ┃      displayName    string
+    ┃      description    string
+    ┃      branch         ResearchBranch
+    ┃      studyMinutes   float    5, min 0.1
+    ┃      cost           double   credits to start, min 0
+    ┃      effects        List<ColonyEffect>
+    ┃      unlock         string   optional feature id, "galaxy_map"
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      ResearchSettings.items   serialized, studied in list order
+    */
     [Serializable]
     public class ResearchItem
     {
@@ -52,7 +85,17 @@ namespace Driftward.Research
         public double StudySeconds => Math.Max(1, studyMinutes * 60.0);
     }
 
-    /// <summary>A building that finishing a branch unlocks, such as the Seed Vault, with its lasting bonus.</summary>
+    /*
+    ┏━ SpecialBuilding ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  describes a building a finished branch unlocks, with its bonus
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      id            string   "seed_vault"
+    ┃      displayName   string
+    ┃      description   string
+    ┃      effects       List<ColonyEffect>
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      ResearchSettings   serialized in the asset
+    */
     [Serializable]
     public class SpecialBuilding
     {
@@ -72,11 +115,25 @@ namespace Driftward.Research
         }
     }
 
-    /// <summary>
-    /// Everything about the Research Lab that designers tune: when it opens,
-    /// the items in each branch (studied in list order), and the buildings
-    /// finishing a branch unlocks. Make one with Assets > Create > Driftward > Research Settings.
-    /// </summary>
+    /*
+    ┏━ ResearchSettings ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  tunes the Research Lab: opening level, items, branch buildings
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      ScriptableObject
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      requiredLevel       int                     1, min 0
+    ┃      items               List<ResearchItem>      in study order per branch
+    ┃      natureBuilding      SpecialBuilding         Seed Vault
+    ┃      discoveryBuilding   SpecialBuilding         Observatory
+    ┃      communityChoices    List<SpecialBuilding>   pick one
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      InBranch(ResearchBranch)                                     →  IEnumerable<ResearchItem>
+    ┃      Find(string)                                                 →  ResearchItem
+    ┃      Create(int, IEnumerable<ResearchItem>, SpecialBuilding, …)   →  ResearchSettings
+    ┃      CreateDefault()                                              →  ResearchSettings
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Assets > Create > Driftward > Research Settings   asset file
+    */
     [CreateAssetMenu(menuName = "Driftward/Research Settings", fileName = "ResearchSettings")]
     public class ResearchSettings : ScriptableObject
     {
@@ -105,7 +162,6 @@ namespace Driftward.Research
 
         public ResearchItem Find(string id) => items.FirstOrDefault(i => i != null && i.id == id);
 
-        /// <summary>Settings for code and tests, without an asset.</summary>
         public static ResearchSettings Create(int requiredLevel, IEnumerable<ResearchItem> items, SpecialBuilding nature,
             SpecialBuilding discovery, IEnumerable<SpecialBuilding> community)
         {
@@ -118,7 +174,6 @@ namespace Driftward.Research
             return s;
         }
 
-        /// <summary>The seed research list, used by the default asset and the tests. Numbers are a proposal.</summary>
         public static ResearchSettings CreateDefault() =>
             Create(1, DefaultItems(), DefaultNatureBuilding(), DefaultDiscoveryBuilding(), DefaultCommunityChoices());
 

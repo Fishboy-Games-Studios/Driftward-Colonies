@@ -3,10 +3,43 @@ using System.Collections.Generic;
 
 namespace Driftward.Save
 {
-    /// <summary>
-    /// What gets written to the save file. [Serializable] lets Unity's
-    /// JsonUtility turn it into text and back.
-    /// </summary>
+    /*
+    ┏━ ColonySaveData ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  holds what the save file stores, as JsonUtility text
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      CurrentVersion            const int                 9, bump when the format changes
+    ┃      version                   int                       1 upgrade level, 2 per building, 3 cozy roster, 4 Crystals, 5 drifting, 6 research, 7 daily, 8 tutorial, 9 upgrades
+    ┃      credits                   double
+    ┃      upgradeLevel              int                       version 1 saves only
+    ┃      buildings                 List<BuildingSaveEntry>   by building id, version 2+
+    ┃      upgrades                  List<UpgradeSaveEntry>    by building id, version 9+
+    ┃      level                     int                       0 = first, missing in older saves
+    ┃      projectsDone              int                       terraforming projects finished
+    ┃      projectRunning            bool                      current project started
+    ┃      projectProgress           double                    on the current project
+    ┃      crystals                  int                       version 4+
+    ┃      sunnySecondsLeft          double                    version 4+, 0 if none
+    ┃      secondsPlayed             double                    version 5+, 0 when unknown
+    ┃      planetIndex               int                       version 5+, 0 = first planet
+    ┃      pastColonies              List<PastColonySave>      version 5+, oldest first
+    ┃      council                   List<LeaderSave>          version 5+
+    ┃      driftSeed                 int                       version 5+, 0 until set
+    ┃      researchDone              List<string>              version 6+, item ids
+    ┃      researchCurrent           string                    version 6+, "" if none
+    ┃      researchProgress          double                    version 6+, study seconds
+    ┃      communityBuilding         string                    version 6+, "" if none
+    ┃      dailyLatestSeenUtcTicks   long                      version 7+
+    ┃      dailyToday                int                       version 7+, -1 if none
+    ┃      giftClaimedDay            int                       version 7+, -1 if never
+    ┃      giftStreak                int                       version 7+
+    ┃      missionDay                int                       version 7+, -1 if none
+    ┃      missions                  List<MissionSave>         version 7+
+    ┃      tutorialStep              int                       version 8+
+    ┃      tutorialDone              bool                      version 8+, finished or skipped
+    ┃      savedAtUtcTicks           long                      UTC DateTime ticks
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      ColonyEconomyModel.ToSaveData   one per save
+    */
     [Serializable]
     public class ColonySaveData
     {
@@ -33,82 +66,56 @@ namespace Driftward.Save
         public int version;
         public double credits;
 
-        /// <summary>Only in version 1 saves. Kept so they can be upgraded.</summary>
         public int upgradeLevel;
 
-        /// <summary>How many of each building, by building id (version 2 and later).</summary>
         public List<BuildingSaveEntry> buildings = new List<BuildingSaveEntry>();
 
-        /// <summary>The upgrade chosen for each building that has one, by id (version 9 and later).</summary>
         public List<UpgradeSaveEntry> upgrades = new List<UpgradeSaveEntry>();
 
-        /// <summary>The colony's level (0 = the first). Missing in older saves, which start at 0 and catch up on load.</summary>
         public int level;
 
-        /// <summary>How many terraforming projects are finished.</summary>
         public int projectsDone;
 
-        /// <summary>True when the current project has been started.</summary>
         public bool projectRunning;
 
-        /// <summary>Progress on the current project.</summary>
         public double projectProgress;
 
-        /// <summary>Crystals, the bonus currency from minigames (version 4 and later).</summary>
         public int crystals;
 
-        /// <summary>Seconds left on a running Sunny Spell, 0 if none (version 4 and later).</summary>
         public double sunnySecondsLeft;
 
-        /// <summary>Seconds this colony has existed (version 5 and later).</summary>
         public double secondsPlayed;
 
-        /// <summary>Which planet in the set order this colony is on, 0 for the first (version 5 and later).</summary>
         public int planetIndex;
 
-        /// <summary>Every colony left behind by drifting, oldest first (version 5 and later).</summary>
         public List<PastColonySave> pastColonies = new List<PastColonySave>();
 
-        /// <summary>The leaders on this colony's council (version 5 and later).</summary>
         public List<LeaderSave> council = new List<LeaderSave>();
 
-        /// <summary>Seeds the council draw so reopening it shows the same leaders. 0 until set (version 5 and later).</summary>
         public int driftSeed;
 
-        /// <summary>Ids of research items this colony has studied (version 6 and later).</summary>
         public List<string> researchDone = new List<string>();
 
-        /// <summary>The research item being studied, "" if none (version 6 and later).</summary>
         public string researchCurrent = "";
 
-        /// <summary>Seconds of study done on researchCurrent (version 6 and later).</summary>
         public double researchProgress;
 
-        /// <summary>The community building chosen in this colony, "" if none (version 6 and later).</summary>
         public string communityBuilding = "";
 
-        /// <summary>The latest UTC time the daily clock has seen, as ticks (version 7 and later).</summary>
         public long dailyLatestSeenUtcTicks;
 
-        /// <summary>The daily clock's current day number, -1 if none (version 7 and later).</summary>
         public int dailyToday = -1;
 
-        /// <summary>The day the login gift was last claimed, -1 if never (version 7 and later).</summary>
         public int giftClaimedDay = -1;
 
-        /// <summary>Days in a row the gift was claimed (version 7 and later).</summary>
         public int giftStreak;
 
-        /// <summary>The day today's missions were drawn for, -1 if none (version 7 and later).</summary>
         public int missionDay = -1;
 
-        /// <summary>Today's missions (version 7 and later).</summary>
         public List<MissionSave> missions = new List<MissionSave>();
 
-        /// <summary>The tutorial step the player is on (version 8 and later).</summary>
         public int tutorialStep;
 
-        /// <summary>True once the tutorial is finished or skipped (version 8 and later).</summary>
         public bool tutorialDone;
 
         /// <summary>True once the first-launch story was read or skipped (version 10 and later).</summary>
@@ -120,6 +127,15 @@ namespace Driftward.Save
         public DateTime SavedAtUtc => new DateTime(savedAtUtcTicks, DateTimeKind.Utc);
     }
 
+    /*
+    ┏━ BuildingSaveEntry ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  holds one building's owned count in the save
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      id      string   BuildingDefinition.id
+    ┃      count   int
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      ColonyEconomyModel.ToSaveData   one per building
+    */
     [Serializable]
     public class BuildingSaveEntry
     {
@@ -127,7 +143,15 @@ namespace Driftward.Save
         public int count;
     }
 
-    /// <summary>Which of a building's two upgrades this colony chose.</summary>
+    /*
+    ┏━ UpgradeSaveEntry ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  saves which upgrade a colony chose for a building
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      buildingId   string
+    ┃      upgradeId    string
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      ColonyEconomyModel.ToSaveData   one per chosen upgrade
+    */
     [Serializable]
     public class UpgradeSaveEntry
     {
@@ -135,7 +159,19 @@ namespace Driftward.Save
         public string upgradeId;
     }
 
-    /// <summary>A colony left behind by drifting: where it was and how far it got.</summary>
+    /*
+    ┏━ PastColonySave ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  saves a colony left behind by drifting
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      planetIndex     int
+    ┃      planetName      string
+    ┃      levelReached    int
+    ┃      projectsDone    int
+    ┃      secondsPlayed   double
+    ┃      researchDone    int   version 6+, 0 before
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      DriftProgress.WriteTo   one per past colony
+    */
     [Serializable]
     public class PastColonySave
     {
@@ -145,11 +181,19 @@ namespace Driftward.Save
         public int projectsDone;
         public double secondsPlayed;
 
-        /// <summary>Research items it finished (version 6 and later; 0 before).</summary>
         public int researchDone;
     }
 
-    /// <summary>One of today's missions: which one, how far along, and whether it was claimed.</summary>
+    /*
+    ┏━ MissionSave ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  saves one of today's missions
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      id         string   MissionDefinition.id
+    ┃      progress   double
+    ┃      claimed    bool
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      DailyRewards.WriteTo   one per mission
+    */
     [Serializable]
     public class MissionSave
     {
@@ -158,7 +202,15 @@ namespace Driftward.Save
         public bool claimed;
     }
 
-    /// <summary>A council leader: which one and how rare.</summary>
+    /*
+    ┏━ LeaderSave ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  saves one council leader
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      id       string   LeaderArchetype.id
+    ┃      rarity   int      Rarity, Common = 0
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      DriftProgress.WriteTo   one per seat
+    */
     [Serializable]
     public class LeaderSave
     {
