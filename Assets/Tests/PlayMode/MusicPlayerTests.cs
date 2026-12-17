@@ -1,3 +1,10 @@
+/*
+╔═ MusicPlayerTests.cs ═════════════════════════════════════════════════════════════════
+║  tests · music
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      Unity Test Runner  →  PlayMode
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System.Collections;
 using Driftward.Settings;
 using NUnit.Framework;

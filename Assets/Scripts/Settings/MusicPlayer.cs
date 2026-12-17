@@ -1,19 +1,32 @@
+/*
+╔═ MusicPlayer.cs ══════════════════════════════════════════════════════════════════════
+║  settings · music
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      starts by itself when the game opens, no scene changes
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using UnityEngine;
 
 namespace Driftward.Settings
 {
-    /// <summary>
-    /// The game's background music. It starts by itself when the game opens,
-    /// loops for as long as the game runs, keeps playing across scene loads,
-    /// and follows the Music volume on the Settings screen. Music is ordinary
-    /// AudioClips under Resources/Audio, so no scene needs to be changed.
-    /// </summary>
+    /*
+    ┏━ MusicPlayer ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  loops the background music, following the Music volume
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      MonoBehaviour
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      TrackPath       const string         "Audio/Little_Worlds", under Resources
+    ┃      MaxVolume       const float          0.6 at 100%, under sound effects
+    ┃      FadeInSeconds   const float          2.5
+    ┃      Instance        static MusicPlayer   null before the game starts
+    ┃      Source          AudioSource          looping clip
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      StartWithTheGame, after the first scene   kept across scene loads
+    */
     public sealed class MusicPlayer : MonoBehaviour
     {
-        /// <summary>The track that plays, under a Resources folder.</summary>
         public const string TrackPath = "Audio/Little_Worlds";
 
-        /// <summary>The loudest the music gets, at 100% Music volume. Kept below 1 so it sits under the sound effects.</summary>
         public const float MaxVolume = 0.6f;
 
         private const float FadeInSeconds = 2.5f;
@@ -24,7 +37,6 @@ namespace Driftward.Settings
         private DeviceSettings watched;
         private float fade;
 
-        /// <summary>The one music player, or null before the game starts.</summary>
         public static MusicPlayer Instance => instance;
 
         public AudioSource Source => source;
