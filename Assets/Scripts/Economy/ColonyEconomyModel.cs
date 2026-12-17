@@ -1,45 +1,77 @@
-﻿using System;
+﻿/*
+╔═ ColonyEconomyModel.cs ═══════════════════════════════════════════════════════════════
+║  game logic · economy
+╠═ declares ════════════════════════════════════════════════════════════════════════════
+║      EconomySettings      class
+║      ColonyEconomyModel   class
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      ColonyEconomy  →  one model per colony
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
+using System;
 using System.Collections.Generic;
 using Driftward.Save;
 
 namespace Driftward.Economy
 {
-    /// <summary>
-    /// The tuning numbers for the colony as a whole. Shown in the Inspector
-    /// on ColonyEconomy. Each building's own numbers are in the BuildingCatalog.
-    /// </summary>
+    /*
+    ┏━ EconomySettings ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  holds colony-wide tuning; buildings' numbers live in the catalog
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      startingCredits   double   50
+    ┃      maxOfflineHours   double   8 h cap on offline pay
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      ColonyEconomy   serialized, tuned in the Inspector
+    */
     [Serializable]
     public class EconomySettings
     {
-        /// <summary>Credits a new game starts with.</summary>
         public double startingCredits = 50;
 
-        /// <summary>Most hours of earnings the player can collect while away.</summary>
         public double maxOfflineHours = 8;
     }
 
-    /// <summary>
-    /// The colony's math on its own, with no Unity objects involved, so the
-    /// automatic tests can check it directly.
-    ///
-    /// How the resource chain works:
-    /// - Buildings make and use resources (Sunlight, Water, Harvest,
-    ///   Colonists, Ore) every second. These are never stored, only compared.
-    /// - For each resource, satisfaction = supply / demand, at most 100%.
-    /// - A building runs at the lowest satisfaction of the things it uses
-    ///   (its "efficiency"), so its output and credits shrink with it.
-    ///   A shortage of Sunlight slows Water, which then slows Harvest, and so on.
-    /// - Happiness (0-100%) rises with social buildings and falls with Water
-    ///   or Harvest shortages. It scales what colonists earn.
-    /// - Credits are the only thing that is saved up.
-    /// The rates only change when a building is bought, so they're worked out
-    /// then and reused every frame.
-    /// </summary>
+    /*
+    ┏━ ColonyEconomyModel ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  runs the resource chain, Happiness, levels, terraforming and credits
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      MaxPasses          const int           200 chain passes
+    ┃      settings           EconomySettings
+    ┃      buildings          IReadOnlyList<BuildingDefinition>
+    ┃      rules              BuildingRules       Default if null
+    ┃      owned              int[]               one per building
+    ┃      efficiency         double[]            0 to 1, lowest satisfaction of uses
+    ┃      supply             double[]            per resource, per second
+    ┃      demand             double[]            per resource, at full speed
+    ┃      creditsPerSecond   double              recalculated on purchase
+    ┃      cheer              double              colonists kept cheerful
+    ┃      happiness          double              0 to cap
+    ┃      incomeMultiplier   double              ×0.5 to ×1.5 by default
+    ┃      creditsBonus       double              1, raised by finished projects
+    ┃      outputBonus        double[]            per resource, from finished projects
+    ┃      Credits            double              the only thing saved up
+    ┃      Crystals           int                 bonus currency from minigames
+    ┃      SunnySecondsLeft   double              0 when no Sunny Spell
+    ┃      Level              int                 0 = Landing Pod
+    ┃      ProjectsDone       int                 finished, in order
+    ┃      IsProjectRunning   bool                paid to start
+    ┃      ProjectProgress    double              on the current project
+    ┃      LevelReached       event Action<int>   new level
+    ┃      ProjectFinished    event Action<TerraformProjectDefinition>
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      TryBuy(int)                      →  bool
+    ┃      TryStartProject()                →  bool
+    ┃      Tick(double)                     →  void
+    ┃      ApplyOfflineEarnings(TimeSpan)   →  double
+    ┃      ToSaveData(DateTime)             →  ColonySaveData
+    ┃      LoadFrom(ColonySaveData)         →  void
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      ColonyEconomy.Awake, tests, balance sim   lives for the scene
+    */
     public class ColonyEconomyModel
     {
         private static readonly ResourceType[] AllResources = (ResourceType[])Enum.GetValues(typeof(ResourceType));
 
-        /// <summary>Most passes Recalculate makes. A chain without loops settles in a handful.</summary>
         private const int MaxPasses = 200;
 
         private readonly EconomySettings settings;
@@ -87,61 +119,54 @@ namespace Driftward.Economy
         /// <summary>Credits the player has right now.</summary>
         public double Credits { get; private set; }
 
-        /// <summary>Credits earned per second by the whole colony.</summary>
         public double CreditsPerSecond => creditsPerSecond;
 
-        /// <summary>How many kinds of building there are.</summary>
         public int BuildingCount => buildings.Count;
 
-        /// <summary>How many of the building above are needed to unlock the next one.</summary>
         public int UnlockAtPreviousCount => rules.UnlockAtPreviousCount;
 
         public BuildingDefinition GetDefinition(int index) => buildings[index];
 
-        /// <summary>How many of this building the player has.</summary>
         public int GetOwned(int index) => owned[index];
 
-        // ---------- Resources ----------
+        // ─── resources ───────────────────────────────────────────────────
 
-        /// <summary>How much of a resource all buildings make per second, after slowdowns.</summary>
         public double GetSupply(ResourceType resource) => supply[(int)resource];
 
-        /// <summary>How much of a resource all buildings would use per second at full speed.</summary>
         public double GetDemand(ResourceType resource) => demand[(int)resource];
 
-        /// <summary>Supply / demand, at most 1. 1 when nothing needs it.</summary>
+        /*
+        ┌─ ColonyEconomyModel ────────────────────────────
+        │  supply over demand, at most 1
+        ├─ example ───────────────────────────────────────
+        │      Water 3 of 4 needed  →  0.75; nothing needs it  →  1
+        */
         public double GetSatisfaction(ResourceType resource) => Satisfaction(supply[(int)resource], demand[(int)resource]);
 
-        /// <summary>How fast this building runs, from 0 to 1: the lowest satisfaction of what it uses.</summary>
         public double GetEfficiency(int index) => efficiency[index];
 
-        /// <summary>Credits per second from all of this building.</summary>
         public double GetCreditsPerSecond(int index) =>
             owned[index] * buildings[index].creditsPerSecond * efficiency[index] * GetMultiplier(index) *
             (buildings[index].happinessAffectsIncome ? incomeMultiplier : 1) * creditsBonus;
 
-        // ---------- Colonists and Happiness ----------
+        // ─── colonists and happiness ─────────────────────────────────────
 
-        /// <summary>How many colonists live in the colony: what the homes provide, after slowdowns.</summary>
         public double Population => supply[(int)ResourceType.Colonists];
 
-        /// <summary>How many colonists buildings need as crew.</summary>
         public double CrewNeeded => demand[(int)ResourceType.Colonists];
 
-        /// <summary>How many colonists social buildings like the Campfire keep cheerful.</summary>
         public double Cheer => cheer;
 
-        /// <summary>From 0 to 1 (0% to 100%). See HappinessSettings for how it's worked out.</summary>
         public double Happiness => happiness;
 
-        /// <summary>What colonist income is multiplied by because of Happiness (x0.5 to x1.5 by default).</summary>
         public double IncomeMultiplier => incomeMultiplier;
 
-        /// <summary>
-        /// How many more credits per second the colony would earn with one
-        /// more of this building, everything else the same. Used by the goal
-        /// line to suggest the best next purchase.
-        /// </summary>
+        /*
+        ┌─ ColonyEconomyModel ────────────────────────────
+        │  extra credits per second from one more of a building
+        ├─ example ───────────────────────────────────────
+        │      Hab Dome at 2/s each, fully supplied  →  2
+        */
         public double PreviewCreditsPerSecondGain(int index)
         {
             if (index < 0 || index >= owned.Length)
@@ -158,9 +183,14 @@ namespace Driftward.Economy
             return after - before;
         }
 
-        // ---------- Buying ----------
+        // ─── buying ──────────────────────────────────────────────────────
 
-        /// <summary>Price of the next one: baseCost x growth ^ (owned - starting count).</summary>
+        /*
+        ┌─ ColonyEconomyModel ────────────────────────────
+        │  price of the next one, growing with each owned
+        ├─ example ───────────────────────────────────────
+        │      base 10, ×1.15, own 2 past starting  →  13.225
+        */
         public double GetCost(int index)
         {
             BuildingDefinition b = buildings[index];
@@ -170,15 +200,14 @@ namespace Driftward.Economy
 
         public bool IsPurchasable(int index) => buildings[index].purchasable;
 
-        /// <summary>True when the player can buy this building right now.</summary>
         public bool CanAfford(int index) => IsPurchasable(index) && IsUnlocked(index) && Credits >= GetCost(index);
 
-        /// <summary>
-        /// The first building you can buy is always unlocked. Each one after it
-        /// unlocks once the player owns enough of the buyable one above it.
-        /// Buildings you can't buy (the Colony HQ) are always shown. One the
-        /// player already owns stays unlocked, even if the rules change later.
-        /// </summary>
+        /*
+        ┌─ ColonyEconomyModel ────────────────────────────
+        │  unlocked by owning enough of the buyable one above
+        ├─ example ───────────────────────────────────────
+        │      first buyable, HQ, or already owned  →  true
+        */
         public bool IsUnlocked(int index)
         {
             if (!IsPurchasable(index) || owned[index] > 0)
@@ -198,13 +227,11 @@ namespace Driftward.Economy
                    owned[previous] >= rules.UnlockAtPreviousCount;
         }
 
-        /// <summary>True when this building waits on a colony level the colony hasn't reached.</summary>
         public bool IsWaitingForLevel(int index) =>
             IsPurchasable(index) && owned[index] == 0 && Level < buildings[index].requiredLevel;
 
-        // ---------- Colony level ----------
+        // ─── colony level ────────────────────────────────────────────────
 
-        /// <summary>Position in the list of levels: 0 is the first (Landing Pod).</summary>
         public int Level { get; private set; }
 
         public int LevelCount => rules.Levels.Length;
@@ -213,16 +240,12 @@ namespace Driftward.Economy
 
         public string LevelName => GetLevel(Level).displayName;
 
-        /// <summary>The level after this one, or null at the top.</summary>
         public ColonyLevelDefinition NextLevel => Level + 1 < rules.Levels.Length ? rules.Levels[Level + 1] : null;
 
-        /// <summary>True when the colony has enough colonists for the next level.</summary>
         public bool HasPopulationForNextLevel => NextLevel != null && Population >= NextLevel.population - 1e-6;
 
-        /// <summary>True when the colony is happy enough for the next level.</summary>
         public bool HasHappinessForNextLevel => NextLevel != null && Happiness >= NextLevel.happiness - 1e-6;
 
-        /// <summary>Raised when the colony moves up a level, with the new level.</summary>
         public event Action<int> LevelReached;
 
         // Moves up as many levels as the colony now qualifies for.
@@ -237,10 +260,8 @@ namespace Driftward.Economy
 
         private bool MeetsNextLevel() => HasPopulationForNextLevel && HasHappinessForNextLevel && HasProjectForNextLevel;
 
-        /// <summary>True when every project the next level needs is finished (or it needs none).</summary>
         public bool HasProjectForNextLevel => NextLevel != null && ProjectsNeededForNextLevel.Count == 0;
 
-        /// <summary>The first project the next level still waits on, or null if none.</summary>
         public TerraformProjectDefinition ProjectNeededForNextLevel
         {
             get
@@ -250,7 +271,6 @@ namespace Driftward.Economy
             }
         }
 
-        /// <summary>Every project the next level still waits on, in the order they're done. Empty if none.</summary>
         public List<TerraformProjectDefinition> ProjectsNeededForNextLevel
         {
             get
@@ -273,10 +293,12 @@ namespace Driftward.Economy
             }
         }
 
-        /// <summary>
-        /// How far along a project looks, from 0 to 1, for visuals: 1 once
-        /// it's finished, its progress while it runs, 0 before it starts.
-        /// </summary>
+        /*
+        ┌─ ColonyEconomyModel ────────────────────────────
+        │  how far along a project looks, 0 to 1, for visuals
+        ├─ example ───────────────────────────────────────
+        │      done  →  1; running at 40%  →  0.4; not started  →  0
+        */
         public double GetProjectStage(string id)
         {
             for (int i = 0; i < rules.Projects.Length; i++)
@@ -297,29 +319,29 @@ namespace Driftward.Economy
             return 0;
         }
 
-        // ---------- Terraforming ----------
+        // ─── terraforming ────────────────────────────────────────────────
 
-        /// <summary>How many projects are finished. They go in order, so these are the first ones.</summary>
         public int ProjectsDone { get; private set; }
 
         public int ProjectCount => rules.Projects.Length;
 
         public TerraformProjectDefinition GetProject(int index) => rules.Projects[index];
 
-        /// <summary>The project to work on now (running or not started yet), or null when all are done.</summary>
         public TerraformProjectDefinition CurrentProject => ProjectsDone < rules.Projects.Length ? rules.Projects[ProjectsDone] : null;
 
-        /// <summary>True once the player has paid to start the current project.</summary>
         public bool IsProjectRunning { get; private set; }
 
-        /// <summary>Progress on the current project.</summary>
         public double ProjectProgress { get; private set; }
 
-        /// <summary>Progress on the current project from 0 to 1.</summary>
         public double ProjectFraction =>
             CurrentProject == null ? 1 : CurrentProject.progressNeeded <= 0 ? 1 : Math.Min(1, ProjectProgress / CurrentProject.progressNeeded);
 
-        /// <summary>Progress per second the current project would get from the colony's spare resources.</summary>
+        /*
+        ┌─ ColonyEconomyModel ────────────────────────────
+        │  progress per second from spare resources
+        ├─ example ───────────────────────────────────────
+        │      feeds Sunlight 1, 10 spare Sunlight/s  →  10
+        */
         public double ProjectRate
         {
             get
@@ -340,7 +362,12 @@ namespace Driftward.Economy
             }
         }
 
-        /// <summary>Seconds until the running project is done at today's rate; infinity if it isn't moving.</summary>
+        /*
+        ┌─ ColonyEconomyModel ────────────────────────────
+        │  seconds until the running project finishes at today's rate
+        ├─ example ───────────────────────────────────────
+        │      600 left, 10/s  →  60; not moving  →  ∞
+        */
         public double ProjectSecondsLeft
         {
             get
@@ -350,15 +377,18 @@ namespace Driftward.Economy
             }
         }
 
-        /// <summary>What buildings make beyond what other buildings use, per second. Never below 0.</summary>
+        /*
+        ┌─ ColonyEconomyModel ────────────────────────────
+        │  what buildings make beyond what others use, per second
+        ├─ example ───────────────────────────────────────
+        │      Sunlight 12 made, 8 used  →  4; short  →  0
+        */
         public double GetSpare(ResourceType resource) => Math.Max(0, supply[(int)resource] - demand[(int)resource]);
 
-        /// <summary>True when the current project could be started if the player had the credits.</summary>
         public bool IsProjectAvailable => CurrentProject != null && !IsProjectRunning && Level >= CurrentProject.requiredLevel;
 
         public bool CanStartProject => IsProjectAvailable && Credits >= CurrentProject.startCost;
 
-        /// <summary>Pays for and starts the current project. Returns true if it started.</summary>
         public bool TryStartProject()
         {
             if (!CanStartProject)
@@ -372,7 +402,6 @@ namespace Driftward.Economy
             return true;
         }
 
-        /// <summary>Raised when a project is finished, with the project.</summary>
         public event Action<TerraformProjectDefinition> ProjectFinished;
 
         public bool IsProjectDone(string id)
@@ -445,7 +474,12 @@ namespace Driftward.Economy
             }
         }
 
-        /// <summary>The buyable building just above this one, or -1 if there is none.</summary>
+        /*
+        ┌─ ColonyEconomyModel ────────────────────────────
+        │  the buyable building just above this one
+        ├─ example ───────────────────────────────────────
+        │      first buyable building  →  -1
+        */
         public int PreviousPurchasable(int index)
         {
             for (int i = index - 1; i >= 0; i--)
@@ -459,7 +493,6 @@ namespace Driftward.Economy
             return -1;
         }
 
-        /// <summary>Buys one if it's buyable, unlocked and affordable. Returns true if it was bought.</summary>
         public bool TryBuy(int index)
         {
             if (index < 0 || index >= owned.Length || !CanAfford(index))
@@ -474,9 +507,8 @@ namespace Driftward.Economy
             return true;
         }
 
-        // ---------- Milestones ----------
+        // ─── milestones ──────────────────────────────────────────────────
 
-        /// <summary>How many milestones this building has reached.</summary>
         public int GetMilestonesReached(int index)
         {
             int reached = 0;
@@ -491,17 +523,32 @@ namespace Driftward.Economy
             return reached;
         }
 
-        /// <summary>Milestone bonus: x1 at first, then doubled at each milestone (x2, x4, x8, x16).</summary>
+        /*
+        ┌─ ColonyEconomyModel ────────────────────────────
+        │  output bonus, doubled at each milestone reached
+        ├─ example ───────────────────────────────────────
+        │      own 60, milestones 25 and 50 reached  →  4
+        */
         public double GetMultiplier(int index) => Math.Pow(2, GetMilestonesReached(index));
 
-        /// <summary>The count where this building's output doubles next, or -1 after the last milestone.</summary>
+        /*
+        ┌─ ColonyEconomyModel ────────────────────────────
+        │  the count where output doubles next
+        ├─ example ───────────────────────────────────────
+        │      own 30  →  50; own 250  →  -1
+        */
         public int GetNextMilestone(int index)
         {
             int reached = GetMilestonesReached(index);
             return reached < rules.Milestones.Length ? rules.Milestones[reached] : -1;
         }
 
-        /// <summary>How far from the last milestone to the next one, from 0 to 1 (1 after the last).</summary>
+        /*
+        ┌─ ColonyEconomyModel ────────────────────────────
+        │  progress from the last milestone to the next, 0 to 1
+        ├─ example ───────────────────────────────────────
+        │      own 30, between 25 and 50  →  0.2
+        */
         public float GetMilestoneProgress(int index)
         {
             int reached = GetMilestonesReached(index);
@@ -515,12 +562,10 @@ namespace Driftward.Economy
             return (owned[index] - from) / (float)(to - from);
         }
 
-        // ---------- Crystals and boosts ----------
+        // ─── crystals and boosts ─────────────────────────────────────────
 
-        /// <summary>Crystals, the bonus currency minigames pay out. Spent on boosts.</summary>
         public int Crystals { get; private set; }
 
-        /// <summary>Adds Crystals. Ignores zero and negative amounts.</summary>
         public void AddCrystals(int amount)
         {
             if (amount > 0)
@@ -529,7 +574,6 @@ namespace Driftward.Economy
             }
         }
 
-        /// <summary>Takes Crystals if the player has enough. Returns true if it did.</summary>
         public bool TrySpendCrystals(int amount)
         {
             if (amount < 0 || Crystals < amount)
@@ -543,21 +587,26 @@ namespace Driftward.Economy
 
         public BoostSettings Boosts => rules.Boosts;
 
-        /// <summary>Seconds left on the Sunny Spell, 0 when none is running.</summary>
         public double SunnySecondsLeft { get; private set; }
 
         public bool IsSunny => SunnySecondsLeft > 0;
 
-        /// <summary>What credits are multiplied by right now: x2 during a Sunny Spell, otherwise x1.</summary>
+        /*
+        ┌─ ColonyEconomyModel ────────────────────────────
+        │  credit multiplier right now from boosts
+        ├─ example ───────────────────────────────────────
+        │      Sunny Spell running  →  2; none  →  1
+        */
         public double EarningsMultiplier => IsSunny ? Math.Max(1, rules.Boosts.sunnySpellMultiplier) : 1;
 
-        /// <summary>Credits per second being earned right now, boosts included.</summary>
         public double BoostedCreditsPerSecond => creditsPerSecond * EarningsMultiplier;
 
-        /// <summary>
-        /// Spends Crystals on a Sunny Spell: more credits for a while. Buying
-        /// one while another runs adds its time on. Returns true if bought.
-        /// </summary>
+        /*
+        ┌─ ColonyEconomyModel ────────────────────────────
+        │  spends Crystals on a Sunny Spell; a second one adds time
+        ├─ example ───────────────────────────────────────
+        │      20 Crystals, 4 min left  →  true, 14 min left
+        */
         public bool TryBuySunnySpell()
         {
             if (!TrySpendCrystals(rules.Boosts.sunnySpellCost))
@@ -569,13 +618,22 @@ namespace Driftward.Economy
             return true;
         }
 
-        /// <summary>Credits a Time Skip would pay right now (its minutes of earnings at today's rate, boosts not counted).</summary>
+        /*
+        ┌─ ColonyEconomyModel ────────────────────────────
+        │  credits a Time Skip would pay now, boosts not counted
+        ├─ example ───────────────────────────────────────
+        │      10/s, 30 min  →  18000
+        */
         public double TimeSkipCredits => creditsPerSecond * Math.Max(0, rules.Boosts.timeSkipMinutes) * 60;
 
-        /// <summary>
-        /// Spends Crystals on a Time Skip: collects its minutes of credits
-        /// right away. Returns the credits added, or 0 if it couldn't buy it.
-        /// </summary>
+        /*
+        ┌─ ColonyEconomyModel ────────────────────────────
+        │  spends Crystals to collect a Time Skip's credits now
+        ├─ out ───────────────────────────────────────────
+        │      double   credits added, 0 if not bought
+        ├─ example ───────────────────────────────────────
+        │      45 Crystals, 10/s, 30 min  →  18000
+        */
         public double TryBuyTimeSkip()
         {
             double credits = TimeSkipCredits;
@@ -588,9 +646,8 @@ namespace Driftward.Economy
             return credits;
         }
 
-        // ---------- Time ----------
+        // ─── time ────────────────────────────────────────────────────────
 
-        /// <summary>Adds the earnings and project progress for the given number of seconds.</summary>
         public void Tick(double seconds)
         {
             Advance(seconds);
@@ -636,13 +693,16 @@ namespace Driftward.Economy
             }
         }
 
-        /// <summary>
-        /// Gives the player what the colony earned while the game was closed,
-        /// capped at maxOfflineHours, and moves the running project along.
-        /// Returns the credits added. A project that finishes while away
-        /// gives its bonus from that moment on.
-        /// A negative time (the phone's clock was moved back) earns nothing.
-        /// </summary>
+        /*
+        ┌─ ColonyEconomyModel ────────────────────────────
+        │  pays time away and moves the running project, capped at maxOfflineHours
+        ├─ in ────────────────────────────────────────────
+        │      timeAway   TimeSpan   negative (clock moved back) earns 0
+        ├─ out ───────────────────────────────────────────
+        │      double   credits added, bonus from when a project finished
+        ├─ example ───────────────────────────────────────
+        │      1/s, away 2 h, no project  →  7200
+        */
         public double ApplyOfflineEarnings(TimeSpan timeAway)
         {
             double seconds = Math.Min(timeAway.TotalSeconds, MaxOfflineHours * 3600.0);
@@ -656,20 +716,14 @@ namespace Driftward.Economy
             return Credits - before;
         }
 
-        // ---------- The resource chain ----------
+        // ─── the resource chain ──────────────────────────────────────────
 
-        /// <summary>
-        /// Works out every building's efficiency, the supply and demand of each
-        /// resource, and credits per second.
-        ///
-        /// It starts by assuming everything runs at 100%, then repeats: work
-        /// out supply from the current efficiencies, then efficiencies from the
-        /// new supply. Each pass settles one more step of the chain (Power,
-        /// then Water, then Food...). Efficiencies only ever go down, so this
-        /// also settles when the chain loops back on itself (the Fusion Reactor
-        /// turns Ore into Power, and Ore Drills need Power). It stops once
-        /// nothing changes, or after MaxPasses.
-        /// </summary>
+        /*
+        ┌─ ColonyEconomyModel ────────────────────────────
+        │  settles efficiencies, supply, demand and credits by repeated passes
+        ├─ example ───────────────────────────────────────
+        │      Sunlight 50% short  →  Water 50%, then Harvest 50%
+        */
         private void Recalculate()
         {
             for (int i = 0; i < efficiency.Length; i++)
@@ -758,7 +812,6 @@ namespace Driftward.Economy
             incomeMultiplier = h.minIncome + (h.maxIncome - h.minIncome) * happiness;
         }
 
-        /// <summary>The highest Happiness can go right now.</summary>
         public double HappinessCap
         {
             get
@@ -790,9 +843,8 @@ namespace Driftward.Economy
             }
         }
 
-        // ---------- Saving ----------
+        // ─── saving ──────────────────────────────────────────────────────
 
-        /// <summary>Copies the current progress into a save file record.</summary>
         public ColonySaveData ToSaveData(DateTime nowUtc)
         {
             var data = new ColonySaveData
@@ -817,7 +869,12 @@ namespace Driftward.Economy
             return data;
         }
 
-        /// <summary>Restores progress from a save file record, upgrading old saves.</summary>
+        /*
+        ┌─ ColonyEconomyModel ────────────────────────────
+        │  restores progress, upgrading version 1 and 2 saves
+        ├─ example ───────────────────────────────────────
+        │      version 1, upgrade level 3  →  credits refunded, buildings at start
+        */
         public void LoadFrom(ColonySaveData data)
         {
             if (data == null)
@@ -861,12 +918,12 @@ namespace Driftward.Economy
             CheckLevelUp();
         }
 
-        /// <summary>
-        /// Version 3 renamed the buildings for the cozy roster. This gives
-        /// the new id for a version 2 id, so those saves keep their buildings.
-        /// Buildings that were dropped (the Fusion Reactor and Spaceport)
-        /// keep their old id, which no longer matches, so they are skipped.
-        /// </summary>
+        /*
+        ┌─ ColonyEconomyModel ────────────────────────────
+        │  maps a version 2 building id to its cozy-roster id
+        ├─ example ───────────────────────────────────────
+        │      "solar_panel"  →  "sun_catcher"; "fusion_reactor"  →  unchanged, skipped
+        */
         public static string Version2Id(string oldId)
         {
             switch (oldId)
@@ -881,7 +938,12 @@ namespace Driftward.Economy
             }
         }
 
-        /// <summary>What a version 1 player spent on upgrades: 10 x 1.15^level for each level bought.</summary>
+        /*
+        ┌─ ColonyEconomyModel ────────────────────────────
+        │  what a version 1 player spent on upgrades
+        ├─ example ───────────────────────────────────────
+        │      level 2  →  10 + 11.5 = 21.5
+        */
         public static double Version1UpgradeRefund(int upgradeLevel)
         {
             double total = 0;

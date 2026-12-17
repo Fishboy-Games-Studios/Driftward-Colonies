@@ -7,15 +7,28 @@ using UnityEngine;
 
 namespace Driftward.Economy
 {
-    /// <summary>
-    /// Connects the money math (ColonyEconomyModel) to Unity: it adds
-    /// earnings every frame, loads the save when the game starts, pays out
-    /// what the colony earned while the game was closed, and saves progress.
-    ///
-    /// Put this on one GameObject in the scene (for example an empty object
-    /// called "Colony") and drag the BuildingCatalog asset into its slot.
-    /// The HUD reads its numbers and calls TryBuyBuilding().
-    /// </summary>
+    /*
+    ┏━ ColonyEconomy ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  runs the colony model each frame, pays offline time, saves
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      MonoBehaviour, ICrystalWallet
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      settings              EconomySettings   tuned in the Inspector
+    ┃      catalog               BuildingCatalog   buildings, prices, output
+    ┃      useSaveFile           bool              true
+    ┃      autoSaveInterval      float             30 s, min 1
+    ┃      LastOfflineEarnings   double            0 if no save
+    ┃      LastOfflineDuration   TimeSpan          zero if no save
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      TryBuyBuilding(int)        →  bool
+    ┃      TryStartProject()          →  bool
+    ┃      AddCrystals(int, string)   →  void
+    ┃      TryBuySunnySpell()         →  bool
+    ┃      TryBuyTimeSkip()           →  double
+    ┃      SaveNow()                  →  void
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      "Colony" scene object   lives for the scene
+    */
     public class ColonyEconomy : MonoBehaviour, ICrystalWallet
     {
         // [SerializeField] makes a private field show up in the Inspector,
@@ -47,13 +60,10 @@ namespace Driftward.Economy
         public double Credits => model.Credits;
         public double CreditsPerSecond => model.CreditsPerSecond;
 
-        /// <summary>The money math, for reading building counts, prices and output.</summary>
         public ColonyEconomyModel Model => model;
 
-        /// <summary>Credits earned while the game was closed, paid out at start. 0 if none.</summary>
         public double LastOfflineEarnings { get; private set; }
 
-        /// <summary>How long the game was closed before this start. Zero if there was no save.</summary>
         public TimeSpan LastOfflineDuration { get; private set; }
 
         // Unity calls Awake once, when the object is created, before the first frame.
@@ -142,10 +152,6 @@ namespace Driftward.Economy
             SaveNow();
         }
 
-        /// <summary>
-        /// Buys one of the building at this position in the catalog, if the
-        /// player can afford it. Returns true if it was bought.
-        /// </summary>
         public bool TryBuyBuilding(int index)
         {
             bool bought = model.TryBuy(index);
@@ -157,7 +163,6 @@ namespace Driftward.Economy
             return bought;
         }
 
-        /// <summary>Pays for and starts the next terraforming project. Returns true if it started.</summary>
         public bool TryStartProject()
         {
             bool started = model.TryStartProject();
@@ -169,7 +174,6 @@ namespace Driftward.Economy
             return started;
         }
 
-        /// <summary>Adds Crystals (from a minigame) and saves.</summary>
         public void AddCrystals(int crystals, string reason)
         {
             // Leaders such as the Explorer change what minigames pay.
@@ -177,7 +181,6 @@ namespace Driftward.Economy
             SaveNow();
         }
 
-        /// <summary>Spends Crystals on a Sunny Spell. Returns true if bought.</summary>
         public bool TryBuySunnySpell()
         {
             bool bought = model.TryBuySunnySpell();
@@ -189,7 +192,14 @@ namespace Driftward.Economy
             return bought;
         }
 
-        /// <summary>Spends Crystals on a Time Skip. Returns the credits it paid, 0 if not bought.</summary>
+        /*
+        ┌─ ColonyEconomy ─────────────────────────────────
+        │  spends Crystals on a Time Skip and saves
+        ├─ out ───────────────────────────────────────────
+        │      double   credits paid, 0 if not bought
+        ├─ example ───────────────────────────────────────
+        │      45 Crystals, 10/s, 30 min skip  →  18000
+        */
         public double TryBuyTimeSkip()
         {
             double credits = model.TryBuyTimeSkip();
@@ -201,7 +211,6 @@ namespace Driftward.Economy
             return credits;
         }
 
-        /// <summary>Writes progress to the device now.</summary>
         public void SaveNow()
         {
             if (!useSaveFile || model == null)

@@ -7,39 +7,51 @@ using Driftward.Economy;
 
 namespace Driftward.Tests.Balance
 {
-    /// <summary>
-    /// Plays the colony with a simple bot, using the real economy model, to
-    /// see how the numbers feel over time without anyone tapping buttons.
-    /// Pure C#, so it runs fast and gives the same answer every time.
-    /// </summary>
+    /*
+    ┏━ BalanceSimulator ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  plays the real economy model with a bot, deterministically
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      AllStrategies          Strategy[]   Greedy, Guided, Cheapest (report order)
+    ┃      ReportMinutes          int[]        1, 3, 5, 15, 30, 60, 120, 180
+    ┃      buildings              IReadOnlyList<BuildingDefinition>
+    ┃      rules                  BuildingRules
+    ┃      settings               EconomySettings
+    ┃      TimelineMinutes        const int    120, where pacing matters most
+    ┃      CrystalsPerMinigame    double       5, set from the minigame assets
+    ┃      MinigameEverySeconds   int          600
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Run(Strategy, int)   →  Result
+    ┃      Describe(Result)     →  string
+    ┃      Timeline(Result)     →  List<NewThing>
+    ┃      BiggestGap(Result)   →  (int from, int to)
+    ┃      Duration(int)        →  string
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      BalanceSimTests   one per test run
+    */
     public class BalanceSimulator
     {
+        /*
+        ┏━ Strategy ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        ┃  names how the bot chooses what to buy
+        ┣━ cases ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        ┃      Greedy           best credits/sec per credit, support included
+        ┃      Cheapest         cheapest affordable, right away
+        ┃      Guided           follows the goal line, else cheapest
+        ┃      GuidedTimeSkip   Guided, plays minigames, buys Time Skips
+        ┃      GuidedSunny      Guided, plays minigames, buys Sunny Spells
+        */
         public enum Strategy
         {
-            /// <summary>Saves up for whatever adds the most credits/sec per credit, support buildings included.</summary>
             Greedy,
-            /// <summary>Buys the cheapest thing it can afford, whenever it can.</summary>
             Cheapest,
-            /// <summary>
-            /// A new player who does what the goal line says: saves up for the
-            /// building it names. With no goal, buys the cheapest thing.
-            /// </summary>
             Guided,
-            /// <summary>
-            /// Guided, and also plays every pop-up minigame (one every
-            /// MinigameEverySeconds, paying CrystalsPerMinigame) and spends
-            /// the Crystals on Time Skips.
-            /// </summary>
             GuidedTimeSkip,
-            /// <summary>Like GuidedTimeSkip, but spends the Crystals on Sunny Spells.</summary>
             GuidedSunny,
         }
 
-        /// <summary>Every strategy, in the order the report lists them.</summary>
         public static readonly Strategy[] AllStrategies =
             { Strategy.Greedy, Strategy.Guided, Strategy.Cheapest, Strategy.GuidedTimeSkip, Strategy.GuidedSunny };
 
-        /// <summary>Crystals an average minigame pays (no ad). Set from the minigame assets.</summary>
         public double CrystalsPerMinigame { get; set; } = 5;
 
         /// <summary>Lasting changes from past colonies and the council, to simulate a colony after a drift. Null for none.</summary>
@@ -66,6 +78,34 @@ namespace Driftward.Tests.Balance
             this.settings = settings;
         }
 
+        /*
+        ┏━ Result ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        ┃  records one simulated run for the report
+        ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        ┃      Strategy                                 Strategy
+        ┃      Seconds                                  int                                run length
+        ┃      UnlockedAt, FirstBoughtAt                Dictionary<string, int>            seconds, by building id
+        ┃      CreditsPerSecondAtMinute                 SortedDictionary<int, double>
+        ┃      PopulationAtMinute                       SortedDictionary<int, double>
+        ┃      HappinessAtMinute                        SortedDictionary<int, double>
+        ┃      ShortSeconds, ShortSpells                Dictionary<ResourceType, int>
+        ┃      LongestShortSpell                        Dictionary<ResourceType, int>      seconds
+        ┃      LowestSatisfaction                       Dictionary<ResourceType, double>   after minute 1
+        ┃      BadShortSeconds                          Dictionary<ResourceType, int>      below 80%
+        ┃      FirstMilestoneAt                         Dictionary<int, int>
+        ┃      FinalCounts                              Dictionary<string, int>
+        ┃      LevelReachedAt                           SortedDictionary<int, int>         by level number
+        ┃      ProjectStartedAt, ProjectDoneAt          Dictionary<string, int>            seconds, by project id
+        ┃      CrystalsEarned, BoostsBought             int
+        ┃      BoostCredits                             double                             Time Skip pay, or Sunny Spell's extra
+        ┃      TotalCredits                             double                             boosts included
+        ┃      Purchases                                int
+        ┃      LongestWaitSeconds, LongestWaitEndedAt   int
+        ┃      LongestWaitFirstHour                     int
+        ┃      FinalCreditsPerSecond                    double
+        ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        ┃      BalanceSimulator.Run   one per run
+        */
         public class Result
         {
             public Strategy Strategy;
@@ -78,13 +118,10 @@ namespace Driftward.Tests.Balance
             public readonly Dictionary<ResourceType, int> ShortSeconds = new Dictionary<ResourceType, int>();
             public readonly Dictionary<ResourceType, int> ShortSpells = new Dictionary<ResourceType, int>();
             public readonly Dictionary<ResourceType, int> LongestShortSpell = new Dictionary<ResourceType, int>();
-            /// <summary>Lowest satisfaction seen after the first minute, to tell a 99% shortage from a 30% one.</summary>
             public readonly Dictionary<ResourceType, double> LowestSatisfaction = new Dictionary<ResourceType, double>();
-            /// <summary>Seconds spent below 80% satisfaction: shortages that really hurt.</summary>
             public readonly Dictionary<ResourceType, int> BadShortSeconds = new Dictionary<ResourceType, int>();
             public readonly Dictionary<int, int> FirstMilestoneAt = new Dictionary<int, int>();
             public readonly Dictionary<string, int> FinalCounts = new Dictionary<string, int>();
-            /// <summary>When each colony level was reached, by level number.</summary>
             public readonly SortedDictionary<int, int> LevelReachedAt = new SortedDictionary<int, int>();
             public readonly Dictionary<string, int> ProjectStartedAt = new Dictionary<string, int>();
             public readonly Dictionary<string, int> ProjectDoneAt = new Dictionary<string, int>();
@@ -95,9 +132,7 @@ namespace Driftward.Tests.Balance
             public double FinalCreditsPerSecond;
             public int CrystalsEarned;
             public int BoostsBought;
-            /// <summary>Extra credits from boosts: Time Skip payouts, or the extra half of credits earned during Sunny Spells.</summary>
             public double BoostCredits;
-            /// <summary>Every credit earned, boosts included.</summary>
             public double TotalCredits;
         }
 
@@ -294,9 +329,14 @@ namespace Driftward.Tests.Balance
             }
         }
 
-        // ---------- Strategies ----------
+        // ─── strategies ──────────────────────────────────────────────────
 
-        /// <summary>The building to buy now, or -1 to wait.</summary>
+        /*
+        ┌─ BalanceSimulator ──────────────────────────────
+        │  picks the building to buy now
+        ├─ example ───────────────────────────────────────
+        │      Cheapest, nothing affordable  →  -1 (wait)
+        */
         private int Choose(ColonyEconomyModel model, Strategy strategy)
         {
             switch (strategy)
@@ -342,13 +382,12 @@ namespace Driftward.Tests.Balance
             return best;
         }
 
-        /// <summary>
-        /// For each building, plans a small "bundle": the building plus the
-        /// support buildings it would need to run at full speed. Picks the
-        /// bundle with the best credits/sec gained per credit spent, and buys
-        /// its first item when affordable (otherwise waits for it). When no
-        /// bundle earns anything yet, works toward unlocking the next building.
-        /// </summary>
+        /*
+        ┌─ BalanceSimulator ──────────────────────────────
+        │  buys the first item of the best building-plus-support bundle
+        ├─ example ───────────────────────────────────────
+        │      no bundle earns yet  →  next unlock step
+        */
         private int ChooseGreedy(ColonyEconomyModel model)
         {
             double baseRate = model.CreditsPerSecond;
@@ -411,12 +450,17 @@ namespace Driftward.Tests.Balance
             return model.CanAfford(bestFirst) ? bestFirst : -1;
         }
 
-        /// <summary>
-        /// Buys `target` on a copy of the colony, then keeps adding whichever
-        /// unlocked building makes the scarcest input, until the colony runs
-        /// smoothly again (or 12 steps). Returns the first item, total cost
-        /// and credits/sec gained.
-        /// </summary>
+        /*
+        ┌─ BalanceSimulator ──────────────────────────────
+        │  plans target plus supports on a copy, up to 12 steps
+        ├─ in ────────────────────────────────────────────
+        │      model    ColonyEconomyModel   copied, not changed
+        │      target   int                  building index
+        ├─ out ───────────────────────────────────────────
+        │      first   int      item to buy first
+        │      cost    double   whole bundle
+        │      gain    double   credits/sec gained
+        */
         private void Plan(ColonyEconomyModel model, int target, out int first, out double cost, out double gain)
         {
             ColonyEconomyModel copy = Copy(model, double.MaxValue / 4);
@@ -445,11 +489,12 @@ namespace Driftward.Tests.Balance
             gain = copy.CreditsPerSecond - startRate;
         }
 
-        /// <summary>
-        /// The unlocked building that makes the most-short resource for the
-        /// fewest credits per unit (so a Fusion Reactor beats a 100th Solar
-        /// Panel), or -1 if nothing is short.
-        /// </summary>
+        /*
+        ┌─ BalanceSimulator ──────────────────────────────
+        │  cheapest-per-unit maker of the shortest resource
+        ├─ example ───────────────────────────────────────
+        │      nothing short  →  -1
+        */
         private static int SupplierForWorstShortage(ColonyEconomyModel model)
         {
             ResourceType? worst = null;
@@ -466,7 +511,12 @@ namespace Driftward.Tests.Balance
             return worst == null ? -1 : ColonyGoals.BestMakerOf(model, worst.Value);
         }
 
-        /// <summary>The buyable building that gets the next locked one closer to unlocking, or -1.</summary>
+        /*
+        ┌─ BalanceSimulator ──────────────────────────────
+        │  the buyable building that brings the next unlock closer
+        ├─ example ───────────────────────────────────────
+        │      everything unlocked  →  -1
+        */
         private static int NextUnlockStep(ColonyEconomyModel model)
         {
             for (int i = 0; i < model.BuildingCount; i++)
@@ -489,7 +539,7 @@ namespace Driftward.Tests.Balance
             return copy;
         }
 
-        // ---------- Report ----------
+        // ─── report ──────────────────────────────────────────────────────
 
         public string Describe(Result r)
         {
@@ -574,14 +624,18 @@ namespace Driftward.Tests.Balance
             return s.ToString();
         }
 
-        /// <summary>Minutes the timeline covers: the first two hours, where pacing matters most.</summary>
         public const int TimelineMinutes = 120;
 
-        /// <summary>
-        /// Something new for the player at a moment in time: a building
-        /// unlocking, a colony level, or a terraforming project finishing.
-        /// Project starts are listed too, but don't count as new.
-        /// </summary>
+        /*
+        ┏━ NewThing ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        ┃  marks something new for the player at a moment
+        ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        ┃      Seconds   int
+        ┃      What      string   unlock, level or project
+        ┃      Counts    bool     false for project starts
+        ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        ┃      BalanceSimulator.Timeline   one per event
+        */
         public readonly struct NewThing
         {
             public NewThing(int seconds, string what, bool counts)
@@ -596,7 +650,6 @@ namespace Driftward.Tests.Balance
             public bool Counts { get; }
         }
 
-        /// <summary>Everything new in the first TimelineMinutes, in time order.</summary>
         public List<NewThing> Timeline(Result r)
         {
             var things = new List<NewThing>();
@@ -633,7 +686,12 @@ namespace Driftward.Tests.Balance
             return things.OrderBy(x => x.Seconds).ThenBy(x => x.Counts ? 0 : 1).ToList();
         }
 
-        /// <summary>The longest stretch in the first TimelineMinutes with nothing new: (from, to) in seconds.</summary>
+        /*
+        ┌─ BalanceSimulator ──────────────────────────────
+        │  the longest early stretch with nothing new
+        ├─ example ───────────────────────────────────────
+        │      new things at 300 s and 900 s only  →  (300, 900)
+        */
         public (int from, int to) BiggestGap(Result r)
         {
             int end = TimelineMinutes * 60;
