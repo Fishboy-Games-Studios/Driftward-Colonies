@@ -153,6 +153,16 @@ namespace Driftward.EditorTools
                 {
                     yield return SettleSeconds;
                     shooter.Save(outDir, "01_start" + suffix);
+
+                    // A fresh colony opens on the first-launch story; show a later line too.
+                    StoryIntroPanel story = Find<StoryIntroPanel>();
+                    if (story != null && story.IsShowing)
+                    {
+                        story.Next();
+                        story.Next();
+                        yield return SettleSeconds;
+                        shooter.Save(outDir, "01b_story" + suffix);
+                    }
                 }
 
                 if (first)
@@ -328,6 +338,7 @@ namespace Driftward.EditorTools
         private static void GrowColony(ColonyEconomy economy)
         {
             economy.Tutorial?.Skip();
+            economy.Intro?.Skip();
             ColonyEconomyModel model = economy.Model;
             for (int step = 0; step < 4000 && model.Level < 2; step++)
             {

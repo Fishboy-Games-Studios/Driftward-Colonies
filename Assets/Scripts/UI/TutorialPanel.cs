@@ -53,12 +53,16 @@ namespace Driftward.UI
             }
 
             shell = UiShell.For(canvas);
+
+            // The first-launch story plays before the coach card appears.
+            UiKit.GetOrAdd<StoryIntroPanel>(gameObject).Init(economy, canvas);
         }
 
         private void Update()
         {
             Tutorial t = economy.Tutorial;
-            if (t == null || t.Done || economy.Model == null || shell == null)
+            bool storyFirst = economy.Intro != null && !economy.Intro.Seen;
+            if (t == null || t.Done || storyFirst || economy.Model == null || shell == null)
             {
                 Hide();
                 return;

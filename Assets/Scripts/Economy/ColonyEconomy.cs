@@ -33,6 +33,7 @@ namespace Driftward.Economy
     ┃      Daily                 DailyRewards       null without Daily Settings, lasts across drifts
     ┃      ProgressReset         event Action       after ResetProgress
     ┃      Tutorial              Tutorial           lasts across drifts, done for good once ended
+    ┃      Intro                 StoryIntro         first launch only, never comes back
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      TryBuyBuilding(int)                             →  bool
     ┃      TryStartProject()                               →  bool
@@ -72,6 +73,7 @@ namespace Driftward.Economy
         private ResearchLab research;
         private DailyRewards daily;
         private Tutorial tutorial = new Tutorial();
+        private readonly StoryIntro intro = new StoryIntro();
         private float secondsUntilAutoSave;
 
         public ResearchLab Research => research;
@@ -79,6 +81,8 @@ namespace Driftward.Economy
         public DailyRewards Daily => daily;
 
         public Tutorial Tutorial => tutorial;
+
+        public StoryIntro Intro => intro;
 
         public event Action<ResearchItem> ResearchFinished;
 
@@ -110,6 +114,7 @@ namespace Driftward.Economy
             daily = dailySettings != null ? new DailyRewards(dailySettings) : null;
             daily?.ReadFrom(save);
             tutorial.ReadFrom(save);
+            intro.ReadFrom(save);
             ObserveClock();
             model = NewColony();
             research?.ReadFrom(save);
@@ -417,6 +422,7 @@ namespace Driftward.Economy
                 research?.WriteTo(data);
                 daily?.WriteTo(data);
                 tutorial.WriteTo(data);
+                intro.WriteTo(data);
                 SaveSystem.Save(data, SaveSystem.DefaultPath);
             }
             catch (Exception e)

@@ -7,12 +7,13 @@ namespace Driftward.Save
     ┏━ ColonySaveData ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃  holds what the save file stores, as JsonUtility text
     ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      CurrentVersion            const int                 9, bump when the format changes
-    ┃      version                   int                       1 upgrade level, 2 per building, 3 cozy roster, 4 Crystals, 5 drifting, 6 research, 7 daily, 8 tutorial, 9 upgrades
+    ┃      CurrentVersion            const int                 10, bump when the format changes
+    ┃      version                   int                       1 upgrade level, 2 per building, 3 cozy roster, 4 Crystals, 5 drifting, 6 research, 7 daily, 8 tutorial, 9 upgrades, 10 story
     ┃      credits                   double
     ┃      upgradeLevel              int                       version 1 saves only
     ┃      buildings                 List<BuildingSaveEntry>   by building id, version 2+
     ┃      upgrades                  List<UpgradeSaveEntry>    by building id, version 9+
+    ┃      introSeen                 bool                      version 10+, story read or skipped
     ┃      level                     int                       0 = first, missing in older saves
     ┃      projectsDone              int                       terraforming projects finished
     ┃      projectRunning            bool                      current project started
@@ -43,7 +44,7 @@ namespace Driftward.Save
     [Serializable]
     public class ColonySaveData
     {
-        public const int CurrentVersion = 9;
+        public const int CurrentVersion = 10;
 
         public int version;
         public double credits;
@@ -99,6 +100,8 @@ namespace Driftward.Save
         public int tutorialStep;
 
         public bool tutorialDone;
+
+        public bool introSeen;
 
         public long savedAtUtcTicks;
 
