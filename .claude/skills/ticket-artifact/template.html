@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TICKET}} {{SHORT NAME}}</title>
+<meta name="claude:search" content="{{SEARCH: two to four plain sentences on what the page is and how it looks}}">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: fixed skeleton. Ticket line, status bar, then labelled parts in one column.
+   Theme: LaminarFlow's tokens (LaminarFlowSwift App/UI/Theme.swift). Light and dark both live here; the toggle in the
+   header switches them and the page remembers the choice. Elevation by background lightness, hairline borders, no shadows.
+   TO UPDATE THE STATUS: edit only the JSON block with id "status" below. "now" and "furthest" are indexes into "stops". */
+:root {
+  color-scheme: light;
+  --bg: #F7F7F5; --card: #FFFFFF; --raise: #FFFFFF; --ink: #191C1F; --muted: #5F666C; --faint: #686F76;
+  --border: #E5E5E1; --border-strong: #D2D2CD; --code-bg: #EBEBE8;
+  --accent: #0A7A8A; --accent-hover: #086878; --accent-text: #086878; --on-accent: #FFFFFF;
+  --tint: rgba(42,184,201,.14);
+  --now: #0A7A8A; --ghost: #D2D2CD; --track: #E5E5E1;
+  --bad: #8E3F3B; --bad-line: #B05A55; --bad-bg: rgba(176,90,85,.16);
+  --amber: #7A6120; --amber-bg: rgba(168,135,63,.16);
+  --flow: #2F5A85; --flow-bg: rgba(74,127,181,.12);
+  --sym-class: #2F5A85; --sym-fn: #8E3F3B; --sym-val: #7A6120; --sym-file: #5E4880;
+  --display: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0D1013; --card: #14181C; --raise: #1B2025; --ink: #E6EBEF; --muted: #98A3AB; --faint: #808A92;
+  --border: #23292F; --border-strong: #333B42; --code-bg: #1B2025;
+  --accent: #2AB8C9; --accent-hover: #3FCBDB; --accent-text: #3FCBDB; --on-accent: #062429;
+  --now: #2AB8C9; --ghost: #333B42; --track: #23292F;
+  --bad: #E2A29D; --amber: #D6C48F; --flow: #9EC2E8; --flow-bg: rgba(74,127,181,.16);
+  --sym-class: #9EC2E8; --sym-fn: #E2A29D; --sym-val: #D6C48F; --sym-file: #C2A8E0;
+}
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-weight: 300; font-size: 15px; line-height: 1.5; }
+/* Page width: up to 80% of the window on a wide window, never narrower than 760px of room on a small one. */
+.sub, .why, .foot, .note-line { max-width: 90ch; }
+.wrap { max-width: max(760px, 80vw); margin: 0 auto; padding-block: 24px 48px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 18px; }
+h1 { font-family: var(--display); font-weight: 200; text-transform: uppercase; letter-spacing: 0.06em; font-size: 1.45rem; margin: 2px 0 0; text-wrap: balance; }
+h2 { font-family: var(--display); font-weight: 200; text-transform: uppercase; letter-spacing: 0.08em; font-size: 1.2rem; margin: 0; text-wrap: balance; min-width: 0; }
+p { margin: 0; }
+code, .m { font-family: var(--mono); font-size: 0.86em; }
+.c { color: var(--sym-class); } .fn { color: var(--sym-fn); } .v { color: var(--sym-val); } .f { color: var(--sym-file); }
+.keyline { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; font-family: var(--mono); font-size: 0.78rem; color: var(--faint); }
+.keyline .key { color: var(--accent); font-weight: 500; }
+
+/* Status bar: solid = where it is now, grey behind = furthest it has reached. */
+.status { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 16px 14px; display: grid; gap: 10px; }
+.track { position: relative; height: 10px; border-radius: 5px; background: var(--track); }
+.track .ghost, .track .main { position: absolute; inset: 0 auto 0 0; border-radius: 5px; }
+.track .ghost { background: var(--ghost); }
+.track .main { background: var(--now); }
+.track .knob { position: absolute; top: -4px; width: 18px; height: 18px; margin-left: -9px; border-radius: 50%; background: var(--now); border: 3px solid var(--card); box-sizing: border-box; }
+.track .tick { position: absolute; top: -3px; width: 2px; height: 16px; margin-left: -1px; background: var(--muted); }
+.stops { display: grid; font-size: 0.7rem; color: var(--faint); text-align: center; line-height: 1.2; }
+.stops span { min-width: 0; overflow-wrap: anywhere; padding: 0 1px; }
+.stops .now { color: var(--now); font-weight: 500; }
+.stops .far { color: var(--muted); font-weight: 500; }
+.why { font-size: 0.9rem; color: var(--muted); }
+.why b { color: var(--ink); font-weight: 500; }
+.why .wait { color: var(--ink); }
+
+/* Parts: same frame every time. Label, title, two buttons, body. */
+.part { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px 16px; display: grid; gap: 12px; min-width: 0; }
+.phead { display: flex; align-items: center; gap: 10px; }
+.lbl { flex: none; font-family: var(--mono); font-size: 0.74rem; font-weight: 500; color: var(--muted); background: var(--code-bg); border-radius: 6px; padding: 2px 7px; }
+.acts { margin-left: auto; display: flex; gap: 6px; flex: none; }
+button { font: inherit; font-size: 0.8rem; font-weight: 300; padding: 3px 11px; border-radius: 999px; border: 1px solid var(--border); background: var(--card); color: var(--muted); cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--now); color: var(--now); }
+button:disabled { opacity: 0.5; cursor: default; }
+button:focus-visible { outline: 2px solid var(--now); outline-offset: 2px; }
+.sub { color: var(--muted); font-size: 0.86rem; }
+
+/* A1: tile mocks. */
+.mocks { display: flex; flex-wrap: wrap; gap: 14px 28px; justify-content: center; }
+.mock { display: grid; gap: 6px; justify-items: center; }
+.tile { width: 108px; height: 112px; background: #fbfcfc; border: 1px solid var(--border); border-radius: 10px; padding: 8px 4px 2px; display: grid; grid-template-rows: auto 1fr; justify-items: center; }
+.tile .icon { width: 42px; height: 42px; border-radius: 8px; background: #2a8a93; color: #fff; display: grid; place-items: center; font-family: var(--display); font-weight: 500; font-size: 1.15rem; }
+.tile .name { align-self: center; text-align: center; font-size: 11px; line-height: 1.12; }
+.tile .name.fit { font-size: 9.6px; }
+.tile .name i { font-style: normal; color: var(--bad); font-weight: 500; background: var(--bad-bg); border-radius: 2px; }
+.cap { font-size: 0.8rem; color: var(--muted); }
+.cap b { color: var(--ink); font-weight: 500; }
+
+/* A2: small box-and-arrow stack. Red = where it goes wrong. */
+.stack { display: grid; justify-items: center; }
+.box { width: 100%; max-width: 380px; border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; text-align: center; background: var(--card); min-width: 0; }
+.box .name { font-weight: 500; }
+.box .note { display: block; font-size: 0.83rem; color: var(--muted); margin-top: 1px; }
+.box.bad { border: 2px solid var(--bad); background: var(--bad-bg); }
+.box.bad .note { color: var(--bad); font-weight: 500; }
+.arrow { color: var(--faint); line-height: 1; padding: 5px 0; }
+.key { font-size: 0.8rem; color: var(--muted); display: flex; align-items: center; gap: 6px; justify-content: center; }
+.sw { display: inline-block; width: 14px; height: 10px; border-radius: 3px; border: 2px solid var(--bad); background: var(--bad-bg); }
+
+/* Decisions: each option is a button that sends the pick. */
+.opts { display: grid; gap: 8px; }
+.opt { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; }
+.opt .t { font-weight: 500; }
+.opt .d { grid-column: 1; font-size: 0.84rem; color: var(--muted); }
+.opt button { grid-row: 1 / span 2; grid-column: 2; }
+.rec { font-size: 0.7rem; font-weight: 500; color: var(--accent); background: #e3f2ea; border-radius: 999px; padding: 1px 8px; margin-left: 6px; white-space: nowrap; }
+.note-line { font-size: 0.84rem; color: var(--muted); min-height: 1.3em; }
+.foot { font-size: 0.8rem; color: var(--faint); }
+
+/* Tab bar, under the status bar. One tab per thing asked for. Plus asks Claude for a new one.
+   TO ADD A TAB: add a role="tab" button inside the tablist and a .panel whose id matches its aria-controls. */
+.tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; border-bottom: 1px solid var(--border); }
+.tabs [role="tablist"] { display: flex; flex-wrap: wrap; gap: 2px; min-width: 0; }
+.tabs [role="tab"] { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; padding: 7px 14px; margin-bottom: -1px; font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.tabs [role="tab"]:hover { border-color: transparent; color: var(--ink); }
+.tabs [role="tab"][aria-selected="true"], .tabs [role="tab"][aria-selected="true"]:hover { color: var(--accent); border-color: transparent transparent var(--accent); font-weight: 500; }
+.tabs .plus { background: none; border: 0; width: 28px; height: 28px; padding: 0; font-size: 1.3rem; line-height: 1; display: grid; place-items: center; margin-bottom: 3px; }
+.panel { display: grid; gap: 18px; min-width: 0; }
+.panel[hidden] { display: none; }
+
+/* UML flowchart. Nodes are verb + object, two words. Detail lives in the notes and the expander, never in a node. */
+.uml { overflow-x: auto; }
+.uml svg { display: block; margin: 0 auto; width: 100%; min-width: 620px; max-width: 720px; height: auto; }
+.uml .act { fill: #e9f1fc; stroke: #1c3c7d; stroke-width: 1.4; }
+.uml .flow { stroke: #1c3c7d; stroke-width: 1.4; fill: none; }
+.uml .dot { fill: #1c3c7d; }
+.uml .ring { fill: var(--card); stroke: #1c3c7d; stroke-width: 1.6; }
+.uml .t { font-family: var(--body); font-size: 14px; font-weight: 500; fill: var(--ink); text-anchor: middle; }
+.uml .g { font-family: var(--mono); font-size: 11.5px; fill: var(--muted); }
+.uml .note { fill: var(--bad-bg); stroke: var(--bad); stroke-width: 1.2; stroke-dasharray: 4 3; }
+.uml .nl { stroke: var(--bad); stroke-width: 1.2; stroke-dasharray: 4 3; fill: none; }
+.uml .nt { font-family: var(--body); font-size: 12.5px; font-weight: 300; fill: var(--bad); }
+.uml .nb { font-weight: 500; }
+/* Proposed change: numbered per file, with a minimal minus/plus block. */
+/* A part that holds step boxes is not a box itself: a vertical rail ties its header to its steps. Never nest boxes. */
+.part.rail { background: none; border: 0; border-left: 2px solid var(--ghost); border-radius: 0; padding: 2px 0 2px 16px; }
+/* Each step is its own titled box. Text gets padding; the diff columns run edge to edge. */
+.chg { display: grid; min-width: 0; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--card); }
+/* A step box header is the same header every part uses (.phead): label chip, then the caps title. */
+.chead { padding: 14px 16px 0; }
+.cfiles { font-size: 0.84rem; color: var(--muted); padding: 8px 16px 12px; }
+/* Optional review note on a step box: closed until wanted. What is typed is saved in the artifact's store under notes/<step id>
+   for Claude to read on request. It is not sent as a message. TO ADD ONE: put a details.rnote with a textarea[data-note] in the step box. */
+.rnote { border-top: 1px solid var(--border); }
+.rnote > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 8px; padding: 8px 16px; font-size: 0.84rem; color: var(--muted); }
+.rnote > summary::-webkit-details-marker { display: none; }
+.rnote > summary::before { content: "+"; font-family: var(--mono); color: var(--faint); }
+.rnote[open] > summary::before { content: "−"; }
+.rnote > summary:focus-visible { outline: 2px solid var(--now); outline-offset: -2px; }
+.rnote.has > summary { color: var(--ink); font-weight: 500; }
+.rstat { margin-left: auto; font-size: 0.78rem; font-weight: 300; color: var(--faint); }
+.rnote textarea { display: block; width: calc(100% - 32px); margin: 0 16px 14px; box-sizing: border-box; min-height: 76px; padding: 8px 10px; font: inherit; font-size: 0.9rem; border: 1px solid var(--border); border-radius: 8px; background: var(--card); color: var(--ink); resize: vertical; }
+.rnote textarea:focus-visible { outline: 2px solid var(--now); outline-offset: 1px; }
+/* Thread under a review note. The reviewer's draft lives in the textarea (store: notes/<id>). Once they submit, Claude moves it into
+   threads/<id>.messages with a reply; the page draws those rows above the box. Same row shape as everything else. */
+.thread { display: grid; }
+.msg { display: flex; align-items: baseline; gap: 8px; padding: 6px 16px; font-size: 0.9rem; }
+.msg::before { content: "+"; font-family: var(--mono); font-size: 0.66rem; visibility: hidden; }
+.msg > .k { flex: none; width: 118px; }
+.msg > p { min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; max-width: 90ch; }
+.msg.claude { background: var(--code-bg); }
+.thread:not(:empty) { margin-bottom: 10px; border-bottom: 1px solid var(--border); }
+/* Submit row: one tap that tells Claude to read this tab's picks and notes. It sends a fixed message, never typed text. */
+.submit { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; font-size: 0.8rem; color: var(--muted); }
+button.primary, button.primary:hover:not(:disabled) { background: var(--now); border-color: var(--now); color: #fff; font-weight: 500; padding: 6px 18px; }
+.submit button.armed, .submit button.armed:hover { background: var(--card); color: var(--now); font-variant-numeric: tabular-nums; }
+/* Review comment box. Same step box, read top to bottom: who said it and how valid it is, the problem, the fix, More for detail (closed),
+   the change if there is one (closed), your call, your note (closed). Resolved comments are deleted, not kept.
+   The pick is saved under decisions/<id> for Claude to read; it is not sent as a message. */
+.rmeta { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; padding: 10px 16px 0; font-size: 0.8rem; }
+.pill { font-size: 0.74rem; font-weight: 500; padding: 2px 9px; border-radius: 999px; background: var(--code-bg); color: var(--muted); white-space: nowrap; }
+.pill.v-valid { background: #e3f2ea; color: var(--accent); }
+.pill.v-low { color: var(--faint); }
+.pill.v-call { background: #fdf1e2; color: #9a5b00; }
+/* Problem and Fix rows. The problem is bold; the fix sits on a light tint. No lead-in labels such as "In plain words",
+   and no italic quotes: the reviewer's own wording goes inside More. */
+/* Every row in a step or review box is the same shape: a plus (or a hidden one), a row label (.k), then the value.
+   The plus and every row label share one style: small mono caps, faint. Labels are a fixed width so values line up. */
+.k { font-family: var(--mono); font-size: 0.66rem; font-weight: 400; letter-spacing: 0.08em; text-transform: uppercase; color: var(--faint); }
+.rnote > summary > .k, .fsum > .k, .decide > .k { flex: none; width: 118px; }
+.pv { font-weight: 500; font-size: 0.9rem; color: var(--ink); min-width: 0; }
+.rnote > summary, .fsum { align-items: baseline; }
+.rnote > summary::before, .fsum::before, .decide::before { font-size: 0.66rem; }
+.decide::before { content: "+"; font-family: var(--mono); visibility: hidden; }
+.decide { gap: 8px; }
+.rmeta { padding-bottom: 10px; }
+.morep { padding: 0 16px 12px 156px; font-size: 0.84rem; color: var(--muted); max-width: calc(80ch + 156px); }
+@media (max-width: 560px) { .morep { padding-left: 16px; } }
+/* The fix text lives in the Proposed change row, after its label: "+ Proposed change  [fix on a tint]". Each keeps its own style.
+   With a diff the row is a details and opens; with none it is the same row, flat (.fsum), with no plus. */
+.fv { background: #e3f2ea; border-radius: 6px; padding: 2px 8px; color: var(--ink); font-size: 0.9rem; font-weight: 300; min-width: 0; }
+.rnote > summary, .fsum { flex-wrap: wrap; }
+.rnote > summary > span:first-child, .fsum > span:first-child { flex: none; }
+.fsum { display: flex; align-items: center; gap: 8px; padding: 8px 16px; font-size: 0.84rem; color: var(--muted); }
+.fsum::before { content: "+"; font-family: var(--mono); visibility: hidden; }
+.decide { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 10px 16px; border-top: 1px solid var(--border); font-size: 0.8rem; color: var(--muted); }
+.decide .dl { margin-right: 4px; }
+.decide button[aria-pressed="true"], .decide button[aria-pressed="true"]:hover { background: var(--ink); border-color: var(--ink); color: var(--card); }
+.dstat { margin-left: auto; font-size: 0.78rem; color: var(--faint); }
+pre.diff { margin: 0; font-family: var(--mono); font-size: 0.78rem; line-height: 1.5; background: var(--code-bg); border-radius: 0; padding: 6px 0 10px; overflow-x: auto; white-space: pre; color: var(--ink); }
+pre.diff { display: grid; grid-template-columns: minmax(100%, max-content); align-content: start; }
+pre.diff > span { display: block; padding: 0 16px; }
+/* Code blocks are dark, in Android Studio's font and Darcula's hues. The hues are brightened from stock Darcula so every
+   colour reads at 4.5:1 or better on every highlight below; stock Darcula measured as low as 2.0:1 there.
+   The line highlight says changed, added or removed; the text colour never does. */
+pre.diff { color: #c9d1da; background: #2b2b2b; font-family: "JetBrains Mono", var(--mono); font-size: 0.84rem; font-weight: 400; line-height: 1.6; }
+pre.diff .kw { color: #f0a35e; }
+pre.diff .pr { color: #c3a6d6; }
+pre.diff .fd { color: #ffc66d; }
+pre.diff .xf { color: #ffc66d; font-style: italic; }
+pre.diff .nm { color: #8fbfe6; }
+pre.diff .kd { color: #8cc97f; font-style: italic; }
+pre.diff .cm { color: #a8a8a8; }
+.side .sh, .side .none { color: #aab2ba; }
+pre.diff .it { font-weight: 500; }
+/* Second scheme, on when the panel has data-scheme="mine": the alternate symbol colours, brightened for the dark block.
+   Only six kinds get colour: file magenta, interface purple, class/type blue, function red, variable ochre, @annotation green.
+   Keywords, numbers and punctuation stay the plain text colour. */
+[data-scheme="mine"] pre.diff .kw, [data-scheme="mine"] pre.diff .nm { color: inherit; }
+/* Comments in the alternate scheme: a KDoc block keeps its own muted colour; a regular // comment is Swift's comment green. */
+[data-scheme="mine"] pre.diff .kd { color: #d9c48a; }
+[data-scheme="mine"] pre.diff .cm { color: #58cb58; }
+[data-scheme="mine"] pre.diff .ty { color: #9cc7ff; }
+[data-scheme="mine"] pre.diff .fd, [data-scheme="mine"] pre.diff .xf, [data-scheme="mine"] pre.diff .fc { color: #ff9a93; font-style: normal; }
+[data-scheme="mine"] pre.diff .pr, [data-scheme="mine"] pre.diff .vr, [data-scheme="mine"] pre.diff .it { color: #e3b341; font-weight: 400; }
+[data-scheme="mine"] pre.diff .fl { color: #f49ae2; }
+[data-scheme="mine"] pre.diff .if { color: #c9b0f7; }
+[data-scheme="mine"] pre.diff .an { color: #8fd67f; }
+/* Keywords in the alternate scheme. A declaration keyword takes the colour of what it declares (fun red, val/var ochre,
+   class/object blue, interface purple). Control flow (if, while, return, in...) is cyan. Visibility is one spectrum from hidden to open: private hot pink, protected pale pink, internal pale mint, public mint.
+   The more of the code that can see it, the greener it is. */
+[data-scheme="mine"] pre.diff .k-fn { color: #ff9a93; }
+[data-scheme="mine"] pre.diff .k-var { color: #e3b341; }
+[data-scheme="mine"] pre.diff .k-ty { color: #9cc7ff; }
+[data-scheme="mine"] pre.diff .k-if { color: #c9b0f7; }
+[data-scheme="mine"] pre.diff .k-cf { color: #5fd3e0; }
+[data-scheme="mine"] pre.diff .k-priv { color: #ff8fc7; }
+[data-scheme="mine"] pre.diff .k-prot { color: #f3bcd9; }
+[data-scheme="mine"] pre.diff .k-int { color: #b9ead6; }
+[data-scheme="mine"] pre.diff .k-pub { color: #4fe0b0; }
+.scheme { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--muted); }
+.scheme button[aria-pressed="true"], .scheme button[aria-pressed="true"]:hover { background: var(--ink); border-color: var(--ink); color: var(--card); }
+/* Diffs are always side by side: before on the left, after on the right, two equal columns. Never inline minus/plus. */
+.sbs { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); border-top: 1px solid var(--border); }
+.side { display: grid; grid-template-rows: auto 1fr; min-width: 0; background: #2b2b2b; }
+.side + .side { border-left: 1px solid #45494c; }
+.sh { font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--faint); padding: 6px 16px 0; }
+.none { font-size: 0.8rem; color: var(--faint); padding: 6px 16px 10px; }
+@media (max-width: 560px) { .sbs { grid-template-columns: 1fr; } .side + .side { border-left: 0; border-top: 1px solid var(--border); } }
+/* Line highlights are Android Studio's own Darcula diff colours: changed = blue, added = green, removed = grey.
+   On a changed line, the part that differs gets the full blue (.wd) and the rest of the line a paler one (.mod). */
+pre.diff .mod { background: #2d3742; }
+pre.diff .wd { background: #30475e; border-radius: 2px; box-shadow: 0 0 0 1px #4a6a8a; }
+pre.diff .del { background: #3b3d3d; }
+pre.diff .add { background: #25382d; }
+details.files { font-size: 0.86rem; color: var(--muted); }
+details.files summary { cursor: pointer; }
+details.files summary:focus-visible { outline: 2px solid var(--now); outline-offset: 2px; }
+details.files ul { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 3px; }
+@media (max-width: 440px) { .opt { grid-template-columns: 1fr; } .opt button { grid-row: auto; grid-column: 1; justify-self: start; } }
+
+/* LaminarFlow overrides of the skeleton's own rules, written against the theme variables so both themes follow. */
+body { font-weight: 400; }
+h1 { font-weight: 600; text-transform: none; letter-spacing: -0.01em; font-size: 1.6rem; }
+:root[data-theme="dark"] h1 { color: var(--accent); }
+h2 { font-weight: 600; text-transform: none; letter-spacing: 0; font-size: 1.05rem; }
+.part, .box, .opt { box-shadow: none !important; }
+.box.bad { border-color: var(--bad-line); }
+.lbl { border-radius: 4px; background: var(--tint); color: var(--accent-text); }
+.rec, .pill.v-valid, .fv { background: var(--tint); color: var(--accent-text); }
+.pill.v-call { background: var(--amber-bg); color: var(--amber); }
+.tile { background: var(--raise); }
+.uml .act { fill: var(--flow-bg); stroke: var(--flow); }
+.uml .flow { stroke: var(--flow); } .uml .dot { fill: var(--flow); } .uml .ring { stroke: var(--flow); }
+button { border-radius: 5px; background: var(--raise); color: var(--ink); border-color: var(--border-strong); }
+button.primary, button.primary:hover:not(:disabled) { color: var(--on-accent); }
+button.primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
+textarea, input { background: var(--raise); color: var(--ink); border-color: var(--border-strong); }
+.side, pre.diff { background: #1B2025; }
+/* Theme toggle, top right of the header. */
+header { position: relative; }
+header h1 { padding-right: 3rem; }
+button.theme { position: absolute; right: 0; bottom: 0; width: 34px; height: 34px; padding: 0; display: grid;
+  place-items: center; color: var(--muted); }
+button.theme:hover { color: var(--accent); border-color: var(--accent); }
+button.theme svg { width: 17px; height: 17px; }
+button.theme .moon { display: none; }
+:root[data-theme="dark"] button.theme .sun { display: none; }
+:root[data-theme="dark"] button.theme .moon { display: block; }
+</style>
+<script>
+// Theme: the remembered choice, else the viewer's setting, else the system's. The toggle flips it and remembers it.
+(function () {
+  var r = document.documentElement, saved = null;
+  try { saved = localStorage.getItem('theme'); } catch (e) {}
+  var t = saved || r.getAttribute('data-theme') ||
+    (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  r.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest || !e.target.closest('#theme-toggle')) return;
+    var next = r.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    r.setAttribute('data-theme', next);
+    try { localStorage.setItem('theme', next); } catch (e2) {}
+  });
+})();
+</script>
+
+<script type="application/json" id="status">
+{
+  "stops": ["Plan", "Impl", "My review", "AI review", "Build tests", "PR review", "CI build", "Merged"],
+  "now": 0,
+  "furthest": 0,
+  "lap": 1,
+  "state": "Planning",
+  "why": "{{ONE SENTENCE: why it is at this stop}}",
+  "waitingOn": "{{who or what, e.g. you, for D1}}",
+  "asOf": "{{branch}} {{short commit}} · {{date}}"
+}
+</script>
+
+<div class="wrap" data-scheme="mine">
+  <header>
+    <div class="keyline"><span class="key">{{TICKET}} · {{TYPE}}</span><span id="asof"></span></div>
+    <h1>{{TITLE}}</h1>
+    <button type="button" class="theme" id="theme-toggle" aria-label="Switch light and dark" title="Switch light and dark"><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button>
+  </header>
+
+  <section class="status" aria-label="Ticket status">
+    <div class="track" id="track"></div>
+    <div class="stops" id="stops"></div>
+    <p class="why" id="why"></p>
+  </section>
+
+  <div class="tabs" id="tabs">
+    <div role="tablist" aria-label="Tabs">
+      <button type="button" role="tab" id="tab-start" aria-controls="start" aria-selected="true">Start</button>
+    </div>
+    <button type="button" class="plus" id="add-tab" aria-label="Ask for a new tab" title="Ask for a new tab">+</button>
+  </div>
+
+  <div class="panel" id="start" role="tabpanel" aria-labelledby="tab-start">
+  <!-- PARTS GO HERE. The Start tab opens with at most: one picture of the thing, one small "why" diagram,
+       and the decisions waiting on the developer. Copy part markup from the skill's parts/ folder. Nothing else until they ask. -->
+  </div>
+
+  <p class="note-line" id="note" aria-live="polite">Connecting the buttons…</p>
+  <p class="foot">The plus opens a comment box for a new tab. More asks Claude to expand that part. Ask opens a comment box on it. All of these work from chat too: say "more on A2". Submit sends your picks and notes; Claude's replies appear under each note.</p>
+</div>
+
+
+<script>
+// ---- status bar, drawn from the JSON above ----
+(function () {
+  var s = JSON.parse(document.getElementById('status').textContent);
+  var n = s.stops.length, pos = function (i) { return ((i + 0.5) / n * 100) + '%'; };
+  var far = Math.max(s.now, s.furthest);
+  var track = document.getElementById('track');
+  function bar(cls, left, width) {
+    var d = document.createElement('div'); d.className = cls;
+    if (width) d.style.width = width; else d.style.left = left;
+    track.appendChild(d);
+  }
+  bar('ghost', null, pos(far));
+  bar('main', null, pos(s.now));
+  if (far > s.now) bar('tick', pos(far));
+  bar('knob', pos(s.now));
+  var stops = document.getElementById('stops');
+  stops.style.gridTemplateColumns = 'repeat(' + n + ', minmax(0, 1fr))';
+  s.stops.forEach(function (name, i) {
+    var el = document.createElement('span'); el.textContent = name;
+    if (i === s.now) el.className = 'now'; else if (i === far) el.className = 'far';
+    stops.appendChild(el);
+  });
+  var why = document.getElementById('why');
+  var b = document.createElement('b'); b.textContent = s.state + (s.lap > 1 ? ' · lap ' + s.lap : '') + '.';
+  var w = document.createElement('span'); w.className = 'wait'; w.textContent = ' Waiting on ' + s.waitingOn + '.';
+  why.append(b, ' ' + s.why, w);
+  document.getElementById('asof').textContent = 'matches ' + s.asOf;
+})();
+
+// ---- More / Ask / Pick: comments sent to Claude ----
+(function () {
+  var note = document.getElementById('note');
+  var sendBtns = [].slice.call(document.querySelectorAll('[data-send]'));
+  var askBtns = [].slice.call(document.querySelectorAll('[data-ask]'));
+  var comments = null;
+  function say(t) { note.textContent = t; }
+  function setSend(on) { sendBtns.forEach(function (b) { b.disabled = !on; b.setAttribute('data-live', on ? '1' : '0'); }); }
+  var OFF = 'Ask in chat instead, for example "more on A2".';
+  async function refresh() {
+    if (!comments) return;
+    var state = 'off';
+    try { state = await comments.canSendToClaude(); } catch (e) {}
+    setSend(state === 'available');
+    if (state === 'available') say('Buttons are live. More and Pick go straight to Claude.');
+    else if (state === 'no_session') say('No Claude session is listening right now (no_session). Ask still opens a comment box. ' + OFF);
+    else say('More and Pick are off in this view (' + state + '). Ask still opens a comment box. ' + OFF);
+  }
+  (async function () {
+    try { comments = await (window.claude && window.claude.use ? window.claude.use('comments') : null); } catch (e) {}
+    if (!comments) { say('Buttons are off in this view. ' + OFF); return; }
+    askBtns.forEach(function (b) { b.disabled = false; });
+    refresh();
+    window.addEventListener('focus', refresh);
+  })();
+  var FAIL = {
+    consent_required: 'Not sent. Allow this page to comment, then tap again.',
+    claude_unavailable: 'Not sent. No Claude session answered. ' + OFF,
+    rate_limited: 'Not sent. Too many requests; wait a moment.',
+    forbidden: 'Not sent. This view cannot comment. ' + OFF
+  };
+  // ---- Submit: press once. It queues, then sends itself once the page has been quiet for 6.5 s, because Claude refuses
+  // a send that follows other keys or clicks within about 6 s. Pressing it again while queued cancels. If Claude refuses
+  // the automatic send, the button turns into a direct "Press to send now", which works because the page is already quiet. ----
+  var QUIET = 6500, lastInput = Date.now(), armed = null, tickId = null;
+  function touch() { lastInput = Date.now(); }
+  document.addEventListener('keydown', touch, true);
+  document.addEventListener('pointerdown', touch, true);
+  function restore(btn) { btn.textContent = btn.getAttribute('data-label') || btn.textContent; btn.classList.remove('armed'); }
+  function disarm(msg) {
+    if (!armed) return;
+    restore(armed.btn); armed = null; clearInterval(tickId); tickId = null;
+    if (msg) say(msg);
+  }
+  async function fire() {
+    var a = armed; if (!a) return;
+    clearInterval(tickId); tickId = null; a.btn.textContent = 'Sending…';
+    try {
+      var anchor = await comments.anchorFor(a.part);
+      await comments.sendToClaude({ anchor: anchor, text: a.text });
+      armed = null; restore(a.btn);
+      say('Sent. Replies appear under your notes.');
+    } catch (e) {
+      var c = (e && e.code) || 'unknown';
+      armed = null; a.btn.classList.remove('armed'); a.btn.setAttribute('data-direct', '1'); a.btn.textContent = 'Press to send now';
+      say('The automatic send was refused (' + c + '). Press the button once more, without clicking anything else first.');
+    }
+  }
+  function arm(btn, part) {
+    if (armed && armed.btn === btn) { disarm('Submit cancelled.'); return; }
+    disarm();
+    if (!btn.getAttribute('data-label')) btn.setAttribute('data-label', btn.textContent);
+    armed = { btn: btn, part: part, text: btn.getAttribute('data-send') };
+    btn.classList.add('armed');
+    var tick = function () {
+      var left = Math.ceil((QUIET - (Date.now() - lastInput)) / 1000);
+      if (left <= 0) fire(); else btn.textContent = 'Sending in ' + left + ' s · press to cancel';
+    };
+    tick(); tickId = setInterval(tick, 250);
+    say('Submit is queued. It sends once the page has been quiet for 6 seconds.');
+  }
+
+  document.addEventListener('click', async function (ev) {
+    var b = ev.target.closest('button'); if (!b || b.disabled || !comments) return;
+    var part = b.closest('.part'); if (!part) return;
+    if (b.closest('.submit') && b.hasAttribute('data-send') && b.getAttribute('data-direct') !== '1') { arm(b, part); return; }
+    if (b.hasAttribute('data-ask')) {
+      try {
+        var r = await comments.openComposer({ element: part });
+        if (!r.opened) say('The comment box did not open. Click the page once, then tap Ask again.');
+      } catch (e) { say('The comment box is not available in this view. ' + OFF); }
+      return;
+    }
+    var text = b.getAttribute('data-send'); if (!text) return;
+    try {
+      var anchor = await comments.anchorFor(part);
+      await comments.sendToClaude({ anchor: anchor, text: text });
+      say('Sent: "' + text + '". This page changes when Claude answers.');
+      if (b.closest('.submit')) { b.removeAttribute('data-direct'); restore(b); }
+    } catch (e) {
+      var c = (e && e.code) || 'unknown';
+      say((FAIL[c] || 'Not sent. Claude wants about 6 seconds with no typing or clicking here first. Wait, then press it once. Or use Ask.') + ' Reason code: ' + c + '.');
+    }
+  });
+
+  // ---- plus button: say what tab you want ----
+  // Opens Claude's own comment box, pinned to the tab bar. Typing happens there, not in this page:
+  // Claude refuses a send that follows keys typed into the page itself.
+  var tabbar = document.getElementById('tabs');
+  document.getElementById('add-tab').addEventListener('click', async function () {
+    if (!comments) { say('This view has no comment box. Say it in chat: "new tab: ...".'); return; }
+    try {
+      var r = await comments.openComposer({ element: tabbar });
+      say(r.opened ? 'Say what the new tab should show, then press Send to Claude in the comment box.' : 'The comment box did not open. Click the page once, then tap the plus again.');
+    } catch (e) { say('The comment box is not available (' + ((e && e.code) || 'unknown') + '). Say it in chat: "new tab: ...".'); }
+  });
+})();
+
+// ---- tabs ----
+(function () {
+  var tabs = [].slice.call(document.querySelectorAll('#tabs [role="tab"]'));
+  function show(id) {
+    tabs.forEach(function (t) {
+      var on = t.getAttribute('aria-controls') === id;
+      t.setAttribute('aria-selected', on ? 'true' : 'false');
+      document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+    });
+  }
+  function fromHash() {
+    var id = location.hash.slice(1);
+    var ok = tabs.some(function (t) { return t.getAttribute('aria-controls') === id; });
+    show(ok ? id : tabs[0].getAttribute('aria-controls'));
+  }
+  tabs.forEach(function (t) {
+    t.addEventListener('click', function () {
+      var id = t.getAttribute('aria-controls'); show(id);
+      try { history.replaceState(null, '', '#' + id); } catch (e) {}
+    });
+  });
+  window.addEventListener('hashchange', fromHash);
+  fromHash();
+})();
+
+// ---- review notes: draft saved to notes/<id>; the thread Claude writes to threads/<id> is drawn above the box ----
+(function () {
+  var areas = [].slice.call(document.querySelectorAll('textarea[data-note]'));
+  if (!areas.length) return;
+  var db = null, writable = true, timers = {}, chains = {}, dirty = {}, threads = {}, opened = {};
+  function idOf(a) { return a.getAttribute('data-note'); }
+  function stat(id, t) { var s = document.getElementById('rstat-' + id); if (s) s.textContent = t; }
+  function mark(a) { a.closest('.rnote').classList.toggle('has', a.value.trim() !== '' || (threads[idOf(a)] || []).length > 0); }
+  function drawThread(a) {
+    var id = idOf(a), msgs = threads[id] || [], box = a.parentNode.querySelector('.thread');
+    if (!box) { box = document.createElement('div'); box.className = 'thread'; a.parentNode.insertBefore(box, a); }
+    box.textContent = '';
+    msgs.forEach(function (m) {
+      var mine = m.who !== 'claude';
+      var row = document.createElement('div'); row.className = 'msg ' + (mine ? 'you' : 'claude');
+      var k = document.createElement('span'); k.className = 'k'; k.textContent = mine ? 'You' : 'Claude';
+      var p = document.createElement('p'); p.textContent = String(m.text);
+      row.append(k, p); box.appendChild(row);
+    });
+    if (msgs.length && !opened[id]) { opened[id] = true; a.closest('.rnote').open = true; }
+  }
+  function settle(a) {
+    var id = idOf(a), msgs = threads[id] || [], n = msgs.length, draft = a.value.trim() !== '';
+    a.closest('.rnote').classList.toggle('has', draft || n > 0);
+    if (dirty[id]) return;
+    var replied = n && msgs[n - 1].who === 'claude';
+    stat(id, draft ? 'Draft saved, not submitted' : n ? n + ' in thread' + (replied ? ' · Claude replied' : '') : '');
+  }
+  function save(a) {
+    var id = idOf(a), text = a.value;
+    stat(id, 'Saving…');
+    var run = async function () {
+      if (a.value !== text) return;                 // newer typing saves itself
+      var ref = db.doc('notes/' + id), keep = text.trim() !== '';
+      try {
+        if (keep) await ref.set({ part: id, text: text, updatedAt: new Date().toISOString() }); else await ref.delete();
+        if (a.value === text) { dirty[id] = false; settle(a); }
+      } catch (e) {
+        var code = (e && e.code) || 'unknown';
+        if (code === 'invalid_argument' || code === 'revoked' || code === 'not_granted') { writable = false; areas.forEach(function (x) { x.readOnly = true; }); }
+        stat(id, 'Not saved (' + code + ')');
+      }
+    };
+    chains[id] = (chains[id] || Promise.resolve()).then(run);
+  }
+  areas.forEach(function (a) {
+    var id = idOf(a);
+    a.addEventListener('input', function () {
+      dirty[id] = true; mark(a); stat(id, 'Typing…');
+      clearTimeout(timers[id]);
+      timers[id] = setTimeout(function () { if (db && writable) save(a); }, 900);
+    });
+    a.addEventListener('blur', function () {
+      if (dirty[id] && db && writable) { clearTimeout(timers[id]); save(a); }
+    });
+  });
+  (async function () {
+    try { db = await (window.claude && window.claude.use ? window.claude.use('db') : null); } catch (e) {}
+    if (!db) { areas.forEach(function (a) { stat(idOf(a), 'Notes cannot be saved in this view'); }); return; }
+    areas.forEach(function (a) { a.disabled = false; });
+    var loaded = false;
+    var slow = setTimeout(function () { if (!loaded) areas.forEach(function (a) { stat(idOf(a), 'Saved notes cannot be reached yet'); }); }, 10000);
+    db.collection('notes').onSnapshot(function (snap) {
+      var seen = {};
+      snap.docs.forEach(function (d) { var b = d.data() || {}; if (typeof b.text === 'string') seen[d.id] = b.text; });
+      if (!snap.metadata.fromCache) { loaded = true; clearTimeout(slow); }
+      areas.forEach(function (a) {
+        var id = idOf(a), text = seen[id] || '';
+        if (!dirty[id] && document.activeElement !== a && a.value !== text) a.value = text;
+        settle(a);
+      });
+    }, function () {
+      loaded = true; clearTimeout(slow);
+      areas.forEach(function (a) { stat(idOf(a), 'Saved notes are unavailable right now'); });
+    });
+    db.collection('threads').onSnapshot(function (snap) {
+      threads = {};
+      snap.docs.forEach(function (d) {
+        var b = d.data() || {};
+        if (Array.isArray(b.messages)) threads[d.id] = b.messages.filter(function (m) { return m && typeof m.text === 'string'; });
+      });
+      areas.forEach(function (a) { drawThread(a); settle(a); });
+    }, function () {});
+  })();
+})();
+
+// ---- your call on a review comment: saved to the artifact's store (decisions/<id>) for Claude to read ----
+(function () {
+  var groups = [].slice.call(document.querySelectorAll('.decide[data-key]'));
+  if (!groups.length) return;
+  var db = null, chains = {}, picked = {};
+  function keyOf(g) { return g.getAttribute('data-key'); }
+  function btns(g) { return [].slice.call(g.querySelectorAll('button')); }
+  function stat(g, t) { var s = g.querySelector('.dstat'); if (s) s.textContent = t; }
+  function paint(g) {
+    btns(g).forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-choice') === picked[keyOf(g)] ? 'true' : 'false'); });
+  }
+  groups.forEach(function (g) {
+    var key = keyOf(g);
+    btns(g).forEach(function (b) {
+      b.addEventListener('click', function () {
+        if (!db) return;
+        var choice = b.getAttribute('data-choice');
+        var next = picked[key] === choice ? '' : choice;      // tapping the pressed one clears it
+        picked[key] = next; paint(g); stat(g, 'Saving…');
+        chains[key] = (chains[key] || Promise.resolve()).then(async function () {
+          if (picked[key] !== next) return;
+          try {
+            var ref = db.doc('decisions/' + key);
+            if (next) await ref.set({ part: key, choice: next, updatedAt: new Date().toISOString() }); else await ref.delete();
+            if (picked[key] === next) stat(g, next ? 'Saved' : '');
+          } catch (e) { stat(g, 'Not saved (' + ((e && e.code) || 'unknown') + ')'); }
+        });
+      });
+    });
+  });
+  (async function () {
+    try { db = await (window.claude && window.claude.use ? window.claude.use('db') : null); } catch (e) {}
+    if (!db) { groups.forEach(function (g) { stat(g, 'Cannot be saved in this view'); }); return; }
+    groups.forEach(function (g) { btns(g).forEach(function (b) { b.disabled = false; }); });
+    db.collection('decisions').onSnapshot(function (snap) {
+      var seen = {};
+      snap.docs.forEach(function (d) { var b = d.data() || {}; if (typeof b.choice === 'string') seen[d.id] = b.choice; });
+      groups.forEach(function (g) { picked[keyOf(g)] = seen[keyOf(g)] || ''; paint(g); stat(g, picked[keyOf(g)] ? 'Saved' : ''); });
+    }, function () { groups.forEach(function (g) { stat(g, 'Unavailable right now'); }); });
+  })();
+})();
+</script>

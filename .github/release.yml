@@ -1,0 +1,16 @@
+# DRIFT-31: how GitHub groups auto-generated release notes. The labels come
+# from the PR title's [type], set by .github/workflows/pr-labels.yml.
+changelog:
+  categories:
+    - title: New
+      labels: [feature]
+    - title: Fixes
+      labels: [bug]
+    - title: Art
+      labels: [art]
+    - title: Under the hood
+      labels: [refactor, chore]
+    - title: Docs
+      labels: [docs]
+    - title: Other
+      labels: ["*"]

@@ -1,0 +1,10 @@
+<!-- DECISION WAITING ON WILL. One box per decision, options as rows, the recommended one tagged. Pick sends "D1: <choice>" to Claude in one tap.
+     Worked example. Change: the label and every id that carries it (id, data-title, data-send, more-/ask- ids); each option and its data-send text and pick- id.
+     Paste inside a tab panel. Styles and scripts for it are already in template.html. -->
+  <section class="part" id="D1" data-title="How to fix it">
+    <div class="phead"><span class="lbl">D1</span><h2>Decide: how to fix it</h2><span class="acts"><button type="button" id="more-D1" data-send="More on D1 (How to fix it)" disabled>More</button><button type="button" id="ask-D1" data-ask disabled>Ask</button></span></div>
+    <div class="opts">
+      <div class="opt"><span class="t">Shrink until the longest word fits<span class="rec">Recommended</span></span><span class="d">Matches the ticket's expected result. The label gets smaller in German.</span><button type="button" id="pick-D1-shrink" data-send="D1: shrink until the longest word fits" disabled>Pick</button></div>
+      <div class="opt"><span class="t">Hyphenate at syllables</span><span class="d">Keeps the size. Shows "Sicherheits-einstellungen".</span><button type="button" id="pick-D1-hyphen" data-send="D1: hyphenate at syllables" disabled>Pick</button></div>
+    </div>
+  </section>

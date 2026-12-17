@@ -38,6 +38,12 @@ The Unity project is the repo root, so `Assets/`, `Packages/` and `ProjectSettin
 
 Put game code under `Assets/Scripts/`, and editor-only code in an `Editor/` folder inside it.
 
+### Tickets
+
+Tickets live in LaminarFlow. When a developer asks for one, follow `.claude/skills/create-ticket/SKILL.md` (in Claude Code: `/create-ticket <what it's for>`). It shows a draft and creates nothing until the developer approves.
+
+Documents live in LaminarFlow too. To make one, follow `.claude/skills/create-document/SKILL.md` (`/create-document <what it's for>`). To change an existing ticket or document, follow `.claude/skills/edit-laminarflow/SKILL.md` (`/edit-laminarflow <ticket or document> <what to change>`). Both propose the change first and act only once the developer approves.
+
 ### Commands
 
 Use the [Unity CLI](https://docs.unity3d.com/hub/unity-cli) (`unity`). On Will's Mac it's at `~/.unity/bin/unity`, and the editor is on the external drive. Devin works on Windows, where the same commands run in PowerShell.
@@ -50,6 +56,30 @@ unity test                                                          # EditMode a
 
 Mobile builds need the build profiles in `Assets/Settings/Build Profiles/`; `--target Android` or `--target iOS` alone fails. Never write build output inside the repo. iOS builds only work on a Mac. Close the editor before running a command-line build on the same project.
 
+### Tool setup
+
+If `unity`, `gh`, Git LFS or LaminarFlow is missing or failing, follow `.claude/skills/tools-setup/SKILL.md` (in Claude Code: `/tools-setup`). It checks all three tools, reports the gaps, and gives the steps to fix them. Never put LaminarFlow's address or a token in the repo.
+
+### Ticket artifacts
+
+When a developer asks for a ticket artifact, follow `.claude/skills/ticket-artifact/SKILL.md` (in Claude Code: `/ticket-artifact <ticket>`). The look is fixed in its template, with a light/dark toggle on the page, so never restyle it or ask which theme to use.
+
+### Opening a PR
+
+When a developer asks for a PR, follow `.claude/skills/open-pr/SKILL.md` (in Claude Code: `/open-pr`). It runs through naming, which files to include, project checks, the PR description, and the reviewer.
+
+### Checks on pull requests
+
+GitHub Actions runs these on every PR. Run them locally before pushing with `python3 tools/ci/check_repo.py` (`python` on Windows).
+
+| Check | Workflow | What it catches |
+|---|---|---|
+| Repo checks | `repo-checks.yml` | Missing or orphaned `.meta` files, disallowed file names, paths that differ only by case, conflict markers, LFS files committed without LFS |
+| Naming | `naming.yml` | A branch, PR title or commit message that doesn't follow the rules below. Dev prefixes come from the developer table, so add new developers there |
+| Secret scan | `secret-scan.yml` | Keys, tokens and passwords in the PR's commits (gitleaks, configured in `.gitleaks.toml`). If it finds a real one, rotate it: deleting the commit doesn't un-leak it |
+
+The checks become required on `main` through the ruleset in `.github/rulesets/main.json`. [docs/repo-settings.md](docs/repo-settings.md) says how to apply it and lists the other GitHub settings. Only a repo admin changes those; agents never do.
+
 ## Rules that are easy to break
 
 - **This repo is public.** Never commit API keys, signing files, store credentials, or purchased Asset Store content.
@@ -58,8 +88,121 @@ Mobile builds need the build profiles in `Assets/Settings/Build Profiles/`; `--t
 - **Use the Unity version in `ProjectSettings/ProjectVersion.txt`.** Upgrading Unity is its own ticket and PR.
 - **Gameplay code is C#.** Unity's IL2CPP turns it into C++ when it builds, so don't write C++ unless a ticket asks for a native plugin.
 - **Developers use both macOS and Windows.** Don't rename a file only by changing its letter case, because neither system treats that as a change. Keep paths short, and use only letters, numbers, dashes, underscores and spaces in file names. Write scripts so they run on both, or provide a PowerShell version.
-- **Scenes and prefabs merge badly.** Keep edits to them small and list every one you touched in the PR.
+- **Scenes and prefabs merge badly.** Keep edits to them small and list every one you touched in the PR. Unity's Smart Merge helps once `tools/setup-smart-merge.sh` (or `.ps1`) has been run in the clone.
 - **Don't add a package or SDK** unless the ticket calls for it or a developer agrees.
+
+## Code comments
+
+Comments in C# follow the OMLR comment format: boxes drawn with box-drawing characters, where the box's style and width show what it describes. The aim is that a box can be read by position, not by reading sentences.
+
+**Rules**
+
+- **One shape per kind of declaration.** Same box, same sections, same order, every time.
+- **Box style and width show what's described.** Count the width from the corner character to the end of the line.
+
+  | Describes | Corners | Width | Sections, in this order |
+  |---|---|---|---|
+  | File | `╔═ ╠═ ╚═` | 88 | summary · `declares` · `reached from` |
+  | Type | `┏━ ┣━ ┗━` | 68 | summary · `type` · `attributes` (`cases` for an enum) · `methods` · `created by` |
+  | Method | `┌─ ├─ └─` | 50 | summary · `in` · `out` · `example` |
+  | Divider | `// ───` | 68 | a label only |
+
+- **The sections are a closed set.** There's no section for side effects, exceptions, threading, callers or history. If one of those matters, put it in the summary; if it doesn't fit there, leave it out.
+- **One line of prose per box: the summary.** A fragment starting with a verb, 12 words or fewer, never "This method…". Every other line is a name, a type or a literal value.
+- **Leave out an empty section** instead of writing it with nothing under it.
+- **Use a plain `/* … */` block comment**, at the declaration's own indentation. Never `///` XML doc comments, never `/**`, and never a leading `*` on each line.
+- **Only file headers get a bottom border.** Every other box stays open at the bottom so it reads as part of the declaration below it.
+- **Never repeat the signature.** A method box is titled with the type that declares it, not the method name.
+- **A method gets a box only if its parameters, its body or what it returns isn't obvious.** Otherwise it gets no comment; rename it if the name doesn't explain it. Test methods get no boxes, and neither do Unity messages such as `Awake` or `Update` unless their body earns one.
+- **File header:** the summary is placement (`layer · feature`), not purpose. `declares` lists every type in the file with its kind; drop it when the file holds one type. `reached from` says which scene, screen or flow uses the file.
+- **Type box:** `type` is the base class and interfaces. `attributes` lists serialized and stored fields as name, type and a note that gives a default or a limit, never a description. `methods` lists only what other classes or Unity call, as `Name(ParamTypes)  →  ReturnType`, six at most; more means the class should be split. Keep it up to date, because nothing checks it. `created by` says what makes it and how long it lives.
+- **Method box:** `in` lists every parameter or none. `example` is one line of real values, `input  →  output`, never placeholders. When the summary and example say it all, drop `in` and `out`.
+- **Line up the columns** inside each section.
+- **When changing an existing comment into a box,** replace the `///` comment for the same declaration and move any real fact into a section. Keep licence headers, `TODO`, `FIXME`, `#pragma` lines and comments inside method bodies as they are.
+
+**Examples**
+
+A file header, at the top of a file that holds more than one type:
+
+```csharp
+/*
+╔═ ColonyEconomy.cs ════════════════════════════════════════════════════════════════════
+║  game logic · economy
+╠═ declares ════════════════════════════════════════════════════════════════════════════
+║      ColonyEconomy         MonoBehaviour
+║      IncomeSource          enum
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      GameBootstrap  →  one per colony scene
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
+```
+
+A type box:
+
+```csharp
+/*
+┏━ ColonyEconomy ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+┃  earns money per second and pays out offline time
+┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+┃      MonoBehaviour
+┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+┃      money          double
+┃      perSecond      double         sum of building output
+┃      maxOffline     TimeSpan       8 h cap
+┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+┃      Tick(float)               →  void
+┃      PayOffline(DateTime)      →  double
+┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+┃      GameBootstrap             lives for the scene
+*/
+public class ColonyEconomy : MonoBehaviour
+```
+
+An enum:
+
+```csharp
+/*
+┏━ IncomeSource ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+┃  where a payout came from
+┣━ cases ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+┃      Building      per-second output
+┃      Offline       time away
+┃      AdBoost       rewarded ad, 2×
+*/
+public enum IncomeSource
+```
+
+A method box, and the short form:
+
+```csharp
+/*
+┌─ ColonyEconomy ─────────────────────────────────
+│  pays earnings for time away, capped at 8 h
+├─ in ────────────────────────────────────────────
+│      lastSeen   DateTime   UTC
+├─ out ───────────────────────────────────────────
+│      double              money added
+├─ example ───────────────────────────────────────
+│      10/s, away 2 h  →  72000
+*/
+public double PayOffline(DateTime lastSeen)
+
+/*
+┌─ ColonyEconomy ─────────────────────────────────
+│  cost of the next upgrade level
+├─ example ───────────────────────────────────────
+│      base 50, ×1.5 a level, level 3  →  168.75
+*/
+double NextUpgradeCost(int level)
+```
+
+A divider inside a long class:
+
+```csharp
+// ─── upgrades ────────────────────────────────────────────────────
+```
+
+Before finishing, check every box against these rules: the right corners and width, only its own sections in order, one line of prose, no `///`, a bottom border only on file headers, and a box only where a method earns one.
 
 ## Branches
 
@@ -69,7 +212,7 @@ Never commit directly to `main`. Branch from an up-to-date `main` and merge back
 <dev>/<type>/<TICKET-ID>-<short-description>
 ```
 
-For example: `will/feature/ABCD-1234-colony-upgrade-timer`
+For example: `will/feature/DRIFT-12-colony-upgrade-timer`
 
 **`<dev>`** is the developer the work is for. An agent uses the prefix of the person who asked for the work, never its own name.
 
@@ -77,6 +220,8 @@ For example: `will/feature/ABCD-1234-colony-upgrade-timer`
 |---|---|
 | `will` | `Willpatbarr` |
 | `devin` | `devinjburch` |
+
+A new developer goes in this table and in `.github/CODEOWNERS`, which requests their review on every PR.
 
 If you don't know who you are working for, run `gh api user --jq .login` and match the account.
 
@@ -91,7 +236,7 @@ If you don't know who you are working for, run `gh api user --jq .login` and mat
 | `chore` | Tooling, CI, packages, project settings |
 | `docs` | Documentation only |
 
-**`<TICKET-ID>`** is the ticket's ID exactly as the tracker shows it: capital letters, a dash, a number. `ABCD` in these examples is a stand-in for the real project key.
+**`<TICKET-ID>`** is the ticket's ID exactly as LaminarFlow shows it. Tickets live in the **Driftward Colonies** project (key `DRIFT`) of the **FishBoy Games** team, so IDs look like `DRIFT-12`.
 
 - Never invent an ID or reuse one from another ticket.
 - If you weren't given one, ask.
@@ -105,7 +250,7 @@ If you don't know who you are working for, run `gh api user --jq .login` and mat
 <TICKET-ID> [<type>]: <what the commit does>
 ```
 
-For example: `ABCD-1234 [feature]: Add upgrade timer to colony buildings`
+For example: `DRIFT-12 [feature]: Add upgrade timer to colony buildings`
 
 With no ticket, start with the type: `[chore]: Update gitignore`
 
@@ -119,7 +264,7 @@ Titles use the same format as commits:
 <TICKET-ID> [<type>]: <what changed>
 ```
 
-For example: `ABCD-1234 [feature]: Add upgrade timer to colony buildings`
+For example: `DRIFT-12 [feature]: Add upgrade timer to colony buildings`
 
 With no ticket: `[chore]: Update gitignore`
 
@@ -131,4 +276,6 @@ With no ticket: `[chore]: Update gitignore`
 
 ## Releases
 
-Releases are tagged on `main` as `v<major>.<minor>.<patch>`, for example `v0.1.0`. Only create a tag when a developer asks.
+Releases are tagged on `main` as `v<major>.<minor>.<patch>`, for example `v0.1.0`. Only create a tag when a developer asks. Follow [docs/releasing.md](docs/releasing.md) for the version bump, smoke test and tag.
+
+Pushing a tag publishes a GitHub Release (`release.yml`) whose notes list the merged PRs grouped by type. The type labels come from PR titles (`pr-labels.yml`), so a correct title is what puts a PR in the right section.

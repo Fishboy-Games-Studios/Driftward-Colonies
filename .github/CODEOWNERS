@@ -1,0 +1,4 @@
+# DRIFT-25: GitHub requests a review from these people on every PR.
+# It never requests the PR's own author, so each PR goes to the other developer.
+# Keep this in step with the developer table in AGENTS.md.
+* @Willpatbarr @devinjburch
