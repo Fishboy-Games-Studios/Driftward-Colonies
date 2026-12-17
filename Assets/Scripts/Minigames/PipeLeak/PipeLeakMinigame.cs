@@ -1,3 +1,13 @@
+/*
+╔═ PipeLeakMinigame.cs ═════════════════════════════════════════════════════════════════
+║  minigames · Pipe Leak
+╠═ declares ════════════════════════════════════════════════════════════════════════════
+║      PipeLeakRules      static class
+║      PipeLeakMinigame   MinigameBase
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      MinigameRunner  →  Pipe Leak asset's prefab
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System.Collections.Generic;
 using Driftward.UI;
 using UnityEngine;
@@ -5,31 +15,49 @@ using UnityEngine.UI;
 
 namespace Driftward.Minigames
 {
-    /// <summary>The Pipe Leak rules, apart from the screen, so they can be tested.</summary>
+    /*
+    ┏━ PipeLeakRules ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  holds the Pipe Leak timing, draining and scoring
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      static class
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Leaks            const int     10 a round
+    ┃      DrainPerSecond   const float   0.06 of the tank per open leak
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      SpringTime(int)            →  float, 0.5 + 1.25 × i, last at 11.75 s
+    ┃      Drain(float, int, float)   →  float
+    ┃      Score(float)               →  float, water left
+    */
     public static class PipeLeakRules
     {
-        /// <summary>Leaks that spring in a round.</summary>
         public const int Leaks = 10;
 
-        /// <summary>Share of the tank one open leak drains each second.</summary>
         public const float DrainPerSecond = 0.06f;
 
-        /// <summary>When leak i (0 to Leaks-1) springs. The last one springs at 11.7 s, leaving time to patch it.</summary>
         public static float SpringTime(int i) => 0.5f + i * 1.25f;
 
-        /// <summary>The tank after some seconds with this many leaks open. Never below empty.</summary>
+        /*
+        ┌─ PipeLeakRules ─────────────────────────────────
+        │  the tank after some seconds with leaks open, never below 0
+        ├─ example ───────────────────────────────────────
+        │      tank 1, 2 leaks, 1 s  →  0.88
+        */
         public static float Drain(float tank, int openLeaks, float seconds) =>
             Mathf.Max(0f, tank - openLeaks * DrainPerSecond * seconds);
 
-        /// <summary>Water left in the tank at the end, 0 to 1.</summary>
         public static float Score(float tank) => Mathf.Clamp01(tank);
     }
 
-    /// <summary>
-    /// Pipe Leak: the colony's water pipe springs leaks one after another.
-    /// Tap each leak to patch it; every open leak drains the tank. Score is
-    /// the water left at the end.
-    /// </summary>
+    /*
+    ┏━ PipeLeakMinigame ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  springs leaks in the pipe for the player to patch
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      MinigameBase
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Status   →  string
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      MinigameRunner   from the minigame asset's prefab, one round
+    */
     public sealed class PipeLeakMinigame : MinigameBase
     {
         private const float LeakSize = 140f;

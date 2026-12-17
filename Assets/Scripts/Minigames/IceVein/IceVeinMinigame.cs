@@ -1,3 +1,13 @@
+/*
+╔═ IceVeinMinigame.cs ══════════════════════════════════════════════════════════════════
+║  minigames · Ice Vein
+╠═ declares ════════════════════════════════════════════════════════════════════════════
+║      IceVeinRules      static class
+║      IceVeinMinigame   MinigameBase
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      MinigameRunner  →  Ice Vein asset's prefab
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System.Collections.Generic;
 using Driftward.UI;
 using UnityEngine;
@@ -5,16 +15,30 @@ using UnityEngine.UI;
 
 namespace Driftward.Minigames
 {
-    /// <summary>The Ice Vein rules, apart from the screen, so they can be tested.</summary>
+    /*
+    ┏━ IceVeinRules ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  holds the Ice Vein block taps and scoring
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      static class
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Blocks   const int   8
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      HitsFor(int)   →  int
+    ┃      TotalHits()    →  int
+    ┃      Score(int)     →  float
+    */
     public static class IceVeinRules
     {
-        /// <summary>Ice blocks along the vein.</summary>
         public const int Blocks = 8;
 
-        /// <summary>Taps to crack block i: 2 or 3, so the rhythm changes along the vein.</summary>
+        /*
+        ┌─ IceVeinRules ──────────────────────────────────
+        │  taps to crack a block, varying the rhythm
+        ├─ example ───────────────────────────────────────
+        │      block 0  →  2; block 2  →  3
+        */
         public static int HitsFor(int i) => i % 3 == 2 ? 3 : 2;
 
-        /// <summary>Every tap a perfect round needs.</summary>
         public static int TotalHits()
         {
             int total = 0;
@@ -26,18 +50,25 @@ namespace Driftward.Minigames
             return total;
         }
 
-        /// <summary>
-        /// Share of the vein freed. Each cracked block counts fully; a block
-        /// part-cracked counts for the hits already on it, so every tap helps.
-        /// </summary>
+        /*
+        ┌─ IceVeinRules ──────────────────────────────────
+        │  share of the vein freed; every tap counts
+        ├─ example ───────────────────────────────────────
+        │      9 of 18 taps  →  0.5
+        */
         public static float Score(int hits) => Mathf.Clamp01(hits / (float)TotalHits());
     }
 
-    /// <summary>
-    /// Ice Vein: a frozen vein runs down the screen in blocks. Tap the
-    /// glowing block to crack it (two or three taps each) and free the
-    /// water underneath; the next block lights up. Score is the share freed.
-    /// </summary>
+    /*
+    ┏━ IceVeinMinigame ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  lights ice blocks in turn for the player to crack open
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      MinigameBase
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Status   →  string
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      MinigameRunner   from the minigame asset's prefab, one round
+    */
     public sealed class IceVeinMinigame : MinigameBase
     {
         private static readonly Color Ice = new Color(0.72f, 0.88f, 0.98f);
