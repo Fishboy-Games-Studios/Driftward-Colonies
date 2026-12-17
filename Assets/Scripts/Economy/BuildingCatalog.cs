@@ -22,6 +22,7 @@ namespace Driftward.Economy
     ┃      happiness               HappinessSettings
     ┃      levels                  List<ColonyLevelDefinition>        first is the start
     ┃      projects                List<TerraformProjectDefinition>   done in order
+    ┃      boosts                  BoostSettings                      Crystal boost prices
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      Assets > Create > Driftward > Building Catalog   asset file
     */

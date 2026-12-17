@@ -50,6 +50,8 @@ namespace Driftward.Economy
     ┃      creditsBonus       double              1, raised by finished projects
     ┃      outputBonus        double[]            per resource, from finished projects
     ┃      Credits            double              the only thing saved up
+    ┃      Crystals           int                 bonus currency from minigames
+    ┃      SunnySecondsLeft   double              0 when no Sunny Spell
     ┃      Level              int                 0 = Landing Pod
     ┃      ProjectsDone       int                 finished, in order
     ┃      IsProjectRunning   bool                paid to start
@@ -549,12 +551,10 @@ namespace Driftward.Economy
             return (owned[index] - from) / (float)(to - from);
         }
 
-        // ---------- Crystals and boosts ----------
+        // ─── crystals and boosts ─────────────────────────────────────────
 
-        /// <summary>Crystals, the bonus currency minigames pay out. Spent on boosts.</summary>
         public int Crystals { get; private set; }
 
-        /// <summary>Adds Crystals. Ignores zero and negative amounts.</summary>
         public void AddCrystals(int amount)
         {
             if (amount > 0)
@@ -563,7 +563,6 @@ namespace Driftward.Economy
             }
         }
 
-        /// <summary>Takes Crystals if the player has enough. Returns true if it did.</summary>
         public bool TrySpendCrystals(int amount)
         {
             if (amount < 0 || Crystals < amount)
@@ -577,21 +576,26 @@ namespace Driftward.Economy
 
         public BoostSettings Boosts => rules.Boosts;
 
-        /// <summary>Seconds left on the Sunny Spell, 0 when none is running.</summary>
         public double SunnySecondsLeft { get; private set; }
 
         public bool IsSunny => SunnySecondsLeft > 0;
 
-        /// <summary>What credits are multiplied by right now: x2 during a Sunny Spell, otherwise x1.</summary>
+        /*
+        ┌─ ColonyEconomyModel ────────────────────────────
+        │  credit multiplier right now from boosts
+        ├─ example ───────────────────────────────────────
+        │      Sunny Spell running  →  2; none  →  1
+        */
         public double EarningsMultiplier => IsSunny ? Math.Max(1, rules.Boosts.sunnySpellMultiplier) : 1;
 
-        /// <summary>Credits per second being earned right now, boosts included.</summary>
         public double BoostedCreditsPerSecond => creditsPerSecond * EarningsMultiplier;
 
-        /// <summary>
-        /// Spends Crystals on a Sunny Spell: more credits for a while. Buying
-        /// one while another runs adds its time on. Returns true if bought.
-        /// </summary>
+        /*
+        ┌─ ColonyEconomyModel ────────────────────────────
+        │  spends Crystals on a Sunny Spell; a second one adds time
+        ├─ example ───────────────────────────────────────
+        │      20 Crystals, 4 min left  →  true, 14 min left
+        */
         public bool TryBuySunnySpell()
         {
             if (!TrySpendCrystals(rules.Boosts.sunnySpellCost))
@@ -603,13 +607,22 @@ namespace Driftward.Economy
             return true;
         }
 
-        /// <summary>Credits a Time Skip would pay right now (its minutes of earnings at today's rate, boosts not counted).</summary>
+        /*
+        ┌─ ColonyEconomyModel ────────────────────────────
+        │  credits a Time Skip would pay now, boosts not counted
+        ├─ example ───────────────────────────────────────
+        │      10/s, 30 min  →  18000
+        */
         public double TimeSkipCredits => creditsPerSecond * Math.Max(0, rules.Boosts.timeSkipMinutes) * 60;
 
-        /// <summary>
-        /// Spends Crystals on a Time Skip: collects its minutes of credits
-        /// right away. Returns the credits added, or 0 if it couldn't buy it.
-        /// </summary>
+        /*
+        ┌─ ColonyEconomyModel ────────────────────────────
+        │  spends Crystals to collect a Time Skip's credits now
+        ├─ out ───────────────────────────────────────────
+        │      double   credits added, 0 if not bought
+        ├─ example ───────────────────────────────────────
+        │      45 Crystals, 10/s, 30 min  →  18000
+        */
         public double TryBuyTimeSkip()
         {
             double credits = TimeSkipCredits;
@@ -622,7 +635,7 @@ namespace Driftward.Economy
             return credits;
         }
 
-        // ---------- Time ----------
+        // ─── time ────────────────────────────────────────────────────────
 
         public void Tick(double seconds)
         {

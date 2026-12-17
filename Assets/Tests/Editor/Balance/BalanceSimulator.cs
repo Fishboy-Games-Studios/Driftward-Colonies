@@ -11,12 +11,14 @@ namespace Driftward.Tests.Balance
     ┏━ BalanceSimulator ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃  plays the real economy model with a bot, deterministically
     ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      AllStrategies     Strategy[]   Greedy, Guided, Cheapest (report order)
-    ┃      ReportMinutes     int[]        1, 3, 5, 15, 30, 60, 120, 180
-    ┃      buildings         IReadOnlyList<BuildingDefinition>
-    ┃      rules             BuildingRules
-    ┃      settings          EconomySettings
-    ┃      TimelineMinutes   const int    120, where pacing matters most
+    ┃      AllStrategies          Strategy[]   Greedy, Guided, Cheapest (report order)
+    ┃      ReportMinutes          int[]        1, 3, 5, 15, 30, 60, 120, 180
+    ┃      buildings              IReadOnlyList<BuildingDefinition>
+    ┃      rules                  BuildingRules
+    ┃      settings               EconomySettings
+    ┃      TimelineMinutes        const int    120, where pacing matters most
+    ┃      CrystalsPerMinigame    double       5, set from the minigame assets
+    ┃      MinigameEverySeconds   int          600
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      Run(Strategy, int)   →  Result
     ┃      Describe(Result)     →  string
@@ -32,33 +34,26 @@ namespace Driftward.Tests.Balance
         ┏━ Strategy ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
         ┃  names how the bot chooses what to buy
         ┣━ cases ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-        ┃      Greedy     best credits/sec per credit, support included
-        ┃      Cheapest   cheapest affordable, right away
-        ┃      Guided     follows the goal line, else cheapest
+        ┃      Greedy           best credits/sec per credit, support included
+        ┃      Cheapest         cheapest affordable, right away
+        ┃      Guided           follows the goal line, else cheapest
+        ┃      GuidedTimeSkip   Guided, plays minigames, buys Time Skips
+        ┃      GuidedSunny      Guided, plays minigames, buys Sunny Spells
         */
         public enum Strategy
         {
             Greedy,
             Cheapest,
             Guided,
-            /// <summary>
-            /// Guided, and also plays every pop-up minigame (one every
-            /// MinigameEverySeconds, paying CrystalsPerMinigame) and spends
-            /// the Crystals on Time Skips.
-            /// </summary>
             GuidedTimeSkip,
-            /// <summary>Like GuidedTimeSkip, but spends the Crystals on Sunny Spells.</summary>
             GuidedSunny,
         }
 
-        /// <summary>Every strategy, in the order the report lists them.</summary>
         public static readonly Strategy[] AllStrategies =
             { Strategy.Greedy, Strategy.Guided, Strategy.Cheapest, Strategy.GuidedTimeSkip, Strategy.GuidedSunny };
 
-        /// <summary>Crystals an average minigame pays (no ad). Set from the minigame assets.</summary>
         public double CrystalsPerMinigame { get; set; } = 5;
 
-        /// <summary>How often a crystal bot plays a minigame: the middle of the 8 to 12 minute wait.</summary>
         public int MinigameEverySeconds { get; set; } = 600;
 
         private static bool IsGuided(Strategy s) => s == Strategy.Guided || s == Strategy.GuidedTimeSkip || s == Strategy.GuidedSunny;
@@ -97,6 +92,9 @@ namespace Driftward.Tests.Balance
         ┃      FinalCounts                              Dictionary<string, int>
         ┃      LevelReachedAt                           SortedDictionary<int, int>         by level number
         ┃      ProjectStartedAt, ProjectDoneAt          Dictionary<string, int>            seconds, by project id
+        ┃      CrystalsEarned, BoostsBought             int
+        ┃      BoostCredits                             double                             Time Skip pay, or Sunny Spell's extra
+        ┃      TotalCredits                             double                             boosts included
         ┃      Purchases                                int
         ┃      LongestWaitSeconds, LongestWaitEndedAt   int
         ┃      LongestWaitFirstHour                     int
@@ -130,9 +128,7 @@ namespace Driftward.Tests.Balance
             public double FinalCreditsPerSecond;
             public int CrystalsEarned;
             public int BoostsBought;
-            /// <summary>Extra credits from boosts: Time Skip payouts, or the extra half of credits earned during Sunny Spells.</summary>
             public double BoostCredits;
-            /// <summary>Every credit earned, boosts included.</summary>
             public double TotalCredits;
         }
 

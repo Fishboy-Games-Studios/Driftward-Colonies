@@ -36,9 +36,9 @@ namespace Driftward.UI
     ┃      welcomeBackCloseButton   Button            optional
     ┃      Suffixes                 string[]          "", K, M, B … Dc
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      CreditsLine(ColonyEconomyModel)         →  string
     ┃      ResourceLine(ColonyEconomyModel)        →  string
     ┃      LevelLine(ColonyEconomyModel)           →  string
-    ┃      PopulationLine(ColonyEconomyModel)      →  string
     ┃      ProjectLine(ColonyEconomyModel)         →  string
     ┃      BonusLine(TerraformProjectDefinition)   →  string
     ┃      FormatNumber(double)                    →  string
@@ -312,11 +312,15 @@ namespace Driftward.UI
             }
         }
 
-        /// <summary>Credits with Crystals beside them, for example "Credits: 1.2K   Crystals: 14".</summary>
+        /*
+        ┌─ ColonyHUD ─────────────────────────────────────
+        │  writes credits with Crystals beside them
+        ├─ example ───────────────────────────────────────
+        │      1234 credits, 14 Crystals  →  "Credits: 1.23K   Crystals: 14"
+        */
         public static string CreditsLine(ColonyEconomyModel model) =>
             $"Credits: {FormatNumber(model.Credits)}   <color=#7359D9>Crystals: {model.Crystals}</color>";
 
-        /// <summary>Credits per second, with the Sunny Spell when one is running.</summary>
         public static string ProductionLine(ColonyEconomyModel model)
         {
             string line = $"+{FormatNumber(model.BoostedCreditsPerSecond)} credits / sec";
@@ -325,10 +329,12 @@ namespace Driftward.UI
                 : line;
         }
 
-        /// <summary>
-        /// The terraforming line, for example
-        /// "Fresh Air 42%: spare Sunlight +18/sec, about 3m left".
-        /// </summary>
+        /*
+        ┌─ ColonyHUD ─────────────────────────────────────
+        │  writes the running project's progress, feed and time left
+        ├─ example ───────────────────────────────────────
+        │      Fresh Air at 42%  →  "Fresh Air 42%: spare Sunlight +18/sec, about 3m left"
+        */
         public static string ProjectLine(ColonyEconomyModel model)
         {
             TerraformProjectDefinition p = model.CurrentProject;

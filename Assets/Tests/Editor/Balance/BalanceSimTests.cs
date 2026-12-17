@@ -18,7 +18,8 @@ namespace Driftward.Tests.Balance
     ┏━ BalanceSimTests ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃  plays three simulated hours with bots and writes a balance report
     ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      CatalogPath   const string   "Assets/Data/BuildingCatalog.asset"
+    ┃      CatalogPath    const string   "Assets/Data/BuildingCatalog.asset"
+    ┃      AssumedScore   const float    0.6, an average minigame round
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      Test Runner, by hand only   [Explicit], report to Console and Temp/balance_report.txt
     */
@@ -28,7 +29,6 @@ namespace Driftward.Tests.Balance
     {
         private const string CatalogPath = "Assets/Data/BuildingCatalog.asset";
 
-        /// <summary>The score an average player gets in a minigame, from 0 to 1.</summary>
         private const float AssumedScore = 0.6f;
 
         // Crystals an average round pays, averaged over every minigame asset.

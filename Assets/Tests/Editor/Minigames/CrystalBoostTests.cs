@@ -1,3 +1,10 @@
+/*
+╔═ CrystalBoostTests.cs ════════════════════════════════════════════════════════════════
+║  tests · minigames
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      Unity Test Runner  →  EditMode
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System;
 using System.Collections.Generic;
 using Driftward.Economy;

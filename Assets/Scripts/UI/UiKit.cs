@@ -1,3 +1,10 @@
+/*
+╔═ UiKit.cs ════════════════════════════════════════════════════════════════════════════
+║  ui · helpers
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      MinigameRunner, CrystalBoostBar
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System;
 using TMPro;
 using UnityEngine;
@@ -5,11 +12,22 @@ using UnityEngine.UI;
 
 namespace Driftward.UI
 {
-    /// <summary>
-    /// Small helpers for building simple UI from code: panels, text and
-    /// buttons. The minigames and the Crystal boost bar use these, so they
-    /// need no prefabs to keep in sync. Colors follow the cozy HUD.
-    /// </summary>
+    /*
+    ┏━ UiKit ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  builds simple panels, text and buttons from code, no prefabs
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      static class
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Ink, Paper            Color   cozy HUD colors
+    ┃      Green, Crystal, Sun   Color
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Fill(Transform, string, float)                        →  RectTransform
+    ┃      Box(Transform, string, Vector2, Vector2)              →  RectTransform
+    ┃      Panel(RectTransform, Color, bool)                     →  Image
+    ┃      Text(RectTransform, string, float, Color, …)          →  TextMeshProUGUI
+    ┃      Button(RectTransform, string, float, Color, Action)   →  Button
+    ┃      SetLabel(Button, string)                              →  void
+    */
     public static class UiKit
     {
         public static readonly Color Ink = new Color(0.12f, 0.12f, 0.12f);
@@ -18,7 +36,6 @@ namespace Driftward.UI
         public static readonly Color Crystal = new Color(0.45f, 0.35f, 0.85f);
         public static readonly Color Sun = new Color(1f, 0.75f, 0.2f);
 
-        /// <summary>A RectTransform child stretched to fill its parent, minus a margin.</summary>
         public static RectTransform Fill(Transform parent, string name, float margin = 0)
         {
             var rt = NewRect(parent, name);
@@ -29,7 +46,6 @@ namespace Driftward.UI
             return rt;
         }
 
-        /// <summary>A RectTransform child of a set size, centered at a position in its parent.</summary>
         public static RectTransform Box(Transform parent, string name, Vector2 size, Vector2 position)
         {
             var rt = NewRect(parent, name);
@@ -39,7 +55,6 @@ namespace Driftward.UI
             return rt;
         }
 
-        /// <summary>A plain colored rectangle.</summary>
         public static Image Panel(RectTransform rt, Color color, bool catchTaps = true)
         {
             var image = rt.gameObject.AddComponent<Image>();
@@ -61,7 +76,6 @@ namespace Driftward.UI
             return tmp;
         }
 
-        /// <summary>A colored button with a label. Returns the button; the label is its child "Label".</summary>
         public static Button Button(RectTransform rt, string label, float fontSize, Color color, Action onClick)
         {
             Image image = Panel(rt, color);
