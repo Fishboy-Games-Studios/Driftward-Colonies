@@ -70,6 +70,12 @@ namespace Driftward.Drift
 
         public string PlanetName => settings.PlanetName(PlanetIndex);
 
+        /// <summary>The kind of planet the colony is on now.</summary>
+        public PlanetRules Planet => settings.PlanetType(PlanetIndex);
+
+        /// <summary>The kind of planet the next drift goes to.</summary>
+        public PlanetRules NextPlanet => settings.PlanetType(PlanetIndex + 1);
+
         /// <summary>1 for the first colony, 2 after one drift, and so on.</summary>
         public int ColonyNumber => past.Count + 1;
 
@@ -107,10 +113,11 @@ namespace Driftward.Drift
             return m;
         }
 
-        /// <summary>Everything that changes the current colony: past colonies plus the council.</summary>
+        /// <summary>Everything that changes the current colony: past colonies, the council and the planet's gift and hardship.</summary>
         public ColonyModifiers Modifiers()
         {
             ColonyModifiers m = LegacyBonus();
+            m.Add(Planet.effects);
             foreach (Leader leader in council)
             {
                 leader.AddTo(m);
@@ -158,6 +165,15 @@ namespace Driftward.Drift
             }
 
             return true;
+        }
+
+        /// <summary>
+        /// For playtesting only: moves straight to a planet in the set order,
+        /// keeping past colonies and the council. The caller starts a fresh colony.
+        /// </summary>
+        public void JumpToPlanet(int planetIndex)
+        {
+            PlanetIndex = Math.Max(0, planetIndex);
         }
 
         // ---------- Saving ----------

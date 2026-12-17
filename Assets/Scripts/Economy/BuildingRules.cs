@@ -14,8 +14,10 @@ namespace Driftward.Economy
         public static BuildingRules Default => new BuildingRules(3, new[] { 25, 50, 100, 200 });
 
         public BuildingRules(int unlockAtPreviousCount, int[] milestones, HappinessSettings happiness = null,
-            ColonyLevelDefinition[] levels = null, TerraformProjectDefinition[] projects = null, BoostSettings boosts = null)
+            ColonyLevelDefinition[] levels = null, TerraformProjectDefinition[] projects = null, BoostSettings boosts = null,
+            int upgradeAtCount = 10)
         {
+            UpgradeAtCount = Math.Max(1, upgradeAtCount);
             Boosts = boosts ?? new BoostSettings();
             Projects = (projects ?? Array.Empty<TerraformProjectDefinition>()).Where(p => p != null).ToArray();
             UnlockAtPreviousCount = Math.Max(0, unlockAtPreviousCount);
@@ -43,6 +45,9 @@ namespace Driftward.Economy
         public int[] Milestones { get; }
 
         public HappinessSettings Happiness { get; }
+
+        /// <summary>How many of a building the player needs before choosing its upgrade.</summary>
+        public int UpgradeAtCount { get; }
     }
 
     /// <summary>

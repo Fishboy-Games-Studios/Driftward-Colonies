@@ -24,8 +24,9 @@ namespace Driftward.Save
         ///    guard. Older saves start with no gift claimed and no missions.
         /// 8: the tutorial step and whether it's done. Older saves count it as done,
         ///    because those players already know the game.
+        /// 9: building upgrades chosen in this colony. Older saves have none chosen.
         /// </summary>
-        public const int CurrentVersion = 8;
+        public const int CurrentVersion = 9;
 
         public int version;
         public double credits;
@@ -35,6 +36,9 @@ namespace Driftward.Save
 
         /// <summary>How many of each building, by building id (version 2 and later).</summary>
         public List<BuildingSaveEntry> buildings = new List<BuildingSaveEntry>();
+
+        /// <summary>The upgrade chosen for each building that has one, by id (version 9 and later).</summary>
+        public List<UpgradeSaveEntry> upgrades = new List<UpgradeSaveEntry>();
 
         /// <summary>The colony's level (0 = the first). Missing in older saves, which start at 0 and catch up on load.</summary>
         public int level;
@@ -116,6 +120,14 @@ namespace Driftward.Save
     {
         public string id;
         public int count;
+    }
+
+    /// <summary>Which of a building's two upgrades this colony chose.</summary>
+    [Serializable]
+    public class UpgradeSaveEntry
+    {
+        public string buildingId;
+        public string upgradeId;
     }
 
     /// <summary>A colony left behind by drifting: where it was and how far it got.</summary>

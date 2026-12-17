@@ -24,6 +24,8 @@ namespace Driftward.Economy
         StartProject,
         /// <summary>Build more of what feeds the running project, so it finishes sooner.</summary>
         FeedProject,
+        /// <summary>A building's two upgrades are ready and one is affordable: pick one.</summary>
+        ChooseUpgrade,
     }
 
     /// <summary>One suggested next step, and the building it points at.</summary>
@@ -76,6 +78,24 @@ namespace Driftward.Economy
                 }
             }
 
+            // At night on a planet with long nights, Sunlight is short until sunrise;
+            // only something that glows in the dark helps.
+            if (worst == ResourceType.Sunlight && model.IsNight)
+            {
+                int glow = -1;
+                for (int i = 0; i < model.BuildingCount && glow < 0; i++)
+                {
+                    if (model.CanBuildMore(i) && model.GlowsAtNight(i) && AmountOf(model.GetDefinition(i).makes, ResourceType.Sunlight) > 0)
+                    {
+                        glow = i;
+                    }
+                }
+
+                string tip = glow >= 0 ? $" {Capitalize(Article(model.GetDefinition(glow).displayName))} {model.GetDefinition(glow).displayName} glows through it." : "";
+                return new ColonyGoal(GoalKind.FixShortage, glow,
+                    $"Goal: night has fallen, so Sunlight is low until sunrise.{tip}");
+            }
+
             if (worst != null)
             {
                 int maker = BestMakerOf(model, worst.Value);
@@ -84,6 +104,25 @@ namespace Driftward.Economy
                     string name = model.GetDefinition(maker).displayName;
                     return new ColonyGoal(GoalKind.FixShortage, maker,
                         $"Goal: {worst.Value} is running short. Build {Article(name)} {name}.");
+                }
+            }
+
+            // 1b. A building upgrade is ready and the player can pay for one.
+            for (int i = 0; i < model.BuildingCount; i++)
+            {
+                if (!model.IsUpgradeReady(i))
+                {
+                    continue;
+                }
+
+                for (int c = 0; c < model.GetUpgradeCount(i); c++)
+                {
+                    if (model.Credits >= model.GetUpgradeCost(i, c))
+                    {
+                        string name = model.GetDefinition(i).displayName;
+                        return new ColonyGoal(GoalKind.ChooseUpgrade, i,
+                            $"Goal: choose an upgrade for your {Plural(name, 2)}. Tap Upgrade on its card.");
+                    }
                 }
             }
 
@@ -154,12 +193,12 @@ namespace Driftward.Economy
             for (int i = 0; i < model.BuildingCount; i++)
             {
                 BuildingDefinition b = model.GetDefinition(i);
-                if (!model.IsPurchasable(i) || !model.IsUnlocked(i) || b.cheers <= 0)
+                if (!model.CanBuildMore(i) || model.GetBaseCheers(i) <= 0)
                 {
                     continue;
                 }
 
-                double price = model.GetCost(i) / (b.cheers * model.GetMultiplier(i));
+                double price = model.GetCost(i) / (model.GetBaseCheers(i) * model.GetMultiplier(i));
                 if (price < bestPrice)
                 {
                     bestPrice = price;
@@ -236,7 +275,7 @@ namespace Driftward.Economy
             double bestValue = 0;
             for (int i = 0; i < model.BuildingCount; i++)
             {
-                if (!model.IsPurchasable(i) || !model.IsUnlocked(i))
+                if (!model.CanBuildMore(i))
                 {
                     continue;
                 }
@@ -343,7 +382,7 @@ namespace Driftward.Economy
         {
             for (int i = 0; i < model.BuildingCount; i++)
             {
-                if (model.IsPurchasable(i) && model.IsUnlocked(i) && model.GetOwned(i) == 0 && !IsUselessForNow(model, i))
+                if (model.CanBuildMore(i) && model.GetOwned(i) == 0 && !IsUselessForNow(model, i))
                 {
                     return new ColonyGoal(GoalKind.BuildFirst, i, $"Goal: build your first {model.GetDefinition(i).displayName}.");
                 }
@@ -383,9 +422,9 @@ namespace Driftward.Economy
             for (int i = 0; i < model.BuildingCount; i++)
             {
                 BuildingDefinition b = model.GetDefinition(i);
-                bool earns = b.creditsPerSecond > 0;
-                bool cheers = b.cheers > 0;
-                if (!model.IsPurchasable(i) || !model.IsUnlocked(i) || (!earns && !cheers))
+                bool earns = model.GetBaseCredits(i) > 0;
+                bool cheers = model.GetBaseCheers(i) > 0;
+                if (!model.CanBuildMore(i) || (!earns && !cheers))
                 {
                     continue;
                 }
@@ -394,7 +433,7 @@ namespace Driftward.Economy
                 // shortage, step 1 suggests the fix next. A social building
                 // counts what the extra Happiness would really add.
                 double gain = earns
-                    ? b.creditsPerSecond * model.GetMultiplier(i) * (b.happinessAffectsIncome ? model.IncomeMultiplier : 1)
+                    ? model.GetBaseCredits(i) * model.GetMultiplier(i) * (b.happinessAffectsIncome ? model.IncomeMultiplier : 1)
                     : model.PreviewCreditsPerSecondGain(i);
                 if (gain <= 0)
                 {
@@ -455,7 +494,7 @@ namespace Driftward.Economy
             double bestPricePerUnit = double.MaxValue;
             for (int i = 0; i < model.BuildingCount; i++)
             {
-                if (!model.IsPurchasable(i) || !model.IsUnlocked(i))
+                if (!model.CanBuildMore(i))
                 {
                     continue;
                 }
@@ -501,5 +540,8 @@ namespace Driftward.Economy
         /// <summary>"a" or "an", for example "an Ice Extractor".</summary>
         public static string Article(string name) =>
             !string.IsNullOrEmpty(name) && "AEIOUaeiou".IndexOf(name[0]) >= 0 ? "an" : "a";
+
+        static string Capitalize(string word) =>
+            string.IsNullOrEmpty(word) ? word : char.ToUpperInvariant(word[0]) + word.Substring(1);
     }
 }

@@ -87,6 +87,8 @@ namespace Driftward.UI
             }
 
             ColonyEconomyModel model = economy.Model;
+            // Each kind of planet starts from its own bare ground: snow, sand or dust.
+            dustColor = model.Planet.groundColor;
             float blend = first ? 1f : 1f - Mathf.Exp(-fadeSpeed * Time.unscaledDeltaTime);
             first = false;
             shownWater = Mathf.Lerp(shownWater, (float)model.GetProjectStage(waterProject), blend);

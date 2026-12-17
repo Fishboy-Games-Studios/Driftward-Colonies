@@ -43,8 +43,11 @@ namespace Driftward.Drift
         [Tooltip("The colony level needed to drift, counting from 0 (Landing Pod). 2 is Village.")]
         [SerializeField, Min(0)] private int minLevelToDrift = 2;
 
-        [Tooltip("Planets in the set order. After the last, the names repeat with II, III and so on: the game has no end. All planets are the same type for now.")]
+        [Tooltip("Planets in the set order. After the last, the names repeat with II, III and so on: the game has no end.")]
         [SerializeField] private List<string> planetNames = new List<string>();
+
+        [Tooltip("Kinds of planet, used in turn along the path: the first planet is the first type, the second the second, and so on, then round again. The first should be the plain starter world.")]
+        [SerializeField] private List<PlanetRules> planetTypes = new List<PlanetRules>();
 
         [SerializeField] private LegacySettings legacy = new LegacySettings();
 
@@ -58,12 +61,25 @@ namespace Driftward.Drift
         public CouncilSettings Council => council;
         public IReadOnlyList<LeaderArchetype> Leaders => leaders;
         public IReadOnlyList<string> PlanetNames => planetNames;
+        public IReadOnlyList<PlanetRules> PlanetTypes => planetTypes;
+
+        /// <summary>The kind of planet at this place in the set order. The plain Meadow world when none are set.</summary>
+        public PlanetRules PlanetType(int index)
+        {
+            if (planetTypes == null || planetTypes.Count == 0)
+            {
+                return PlanetRules.Plain;
+            }
+
+            return planetTypes[Math.Max(0, index) % planetTypes.Count] ?? PlanetRules.Plain;
+        }
 
         /// <summary>Settings for code and tests, without an asset.</summary>
         public static DriftSettings Create(int minLevelToDrift, IEnumerable<string> planetNames, IEnumerable<LeaderArchetype> leaders,
-            LegacySettings legacy = null, CouncilSettings council = null)
+            LegacySettings legacy = null, CouncilSettings council = null, IEnumerable<PlanetRules> planetTypes = null)
         {
             var s = CreateInstance<DriftSettings>();
+            s.planetTypes = new List<PlanetRules>(planetTypes ?? Array.Empty<PlanetRules>());
             s.minLevelToDrift = minLevelToDrift;
             s.planetNames = new List<string>(planetNames ?? Array.Empty<string>());
             s.leaders = new List<LeaderArchetype>(leaders ?? Array.Empty<LeaderArchetype>());
@@ -131,8 +147,9 @@ namespace Driftward.Drift
                 new[] { new ColonyEffect(EffectKind.Crystals, -0.1) }),
         };
 
+        /// <summary>Named to suit the default planet types in turn: Meadow, Frost Moon, Desert, Archipelago.</summary>
         public static readonly string[] DefaultPlanetNames =
-            { "Driftward Prime", "Mossmere", "Tidewell", "Emberlight", "Cinderfall", "Glimmerhollow", "Brightreach", "Duskmoor" };
+            { "Driftward Prime", "Glimmerfrost", "Amberdune", "Tidewell", "Mossmere", "Snowhollow", "Sunscatter", "Brightreach" };
 
         private static string Roman(int n)
         {

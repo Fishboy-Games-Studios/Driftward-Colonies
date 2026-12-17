@@ -93,5 +93,74 @@ namespace Driftward.Economy
         /// building above to unlock the next.
         /// </summary>
         public int requiredLevel;
+
+        /// <summary>
+        /// A planet type id (see PlanetRules) when this is that planet's
+        /// signature building, only built there. Empty for every planet.
+        /// Signature buildings open with their colony level, not the chain.
+        /// </summary>
+        public string onlyOnPlanet = "";
+
+        /// <summary>True when its Sunlight keeps flowing at night on planets with long nights.</summary>
+        public bool glowsAtNight;
+
+        /// <summary>
+        /// Two ways to upgrade this building. Once the player owns enough
+        /// (BuildingRules.UpgradeAtCount), they choose one for this colony.
+        /// The choice can't be undone, and the next colony chooses again.
+        /// Empty for none.
+        /// </summary>
+        public List<BuildingUpgrade> upgrades = new List<BuildingUpgrade>();
+    }
+
+    /// <summary>
+    /// One of the two ways to upgrade a building, such as the Sun Catcher's
+    /// Mirror Array. It changes every one of that building the colony owns.
+    /// Multipliers of 1 change nothing.
+    /// </summary>
+    [Serializable]
+    public class BuildingUpgrade
+    {
+        /// <summary>Never shown; saved, so don't change it once released.</summary>
+        public string id;
+
+        public string displayName;
+
+        /// <summary>One line on what it's like, for the choice popup.</summary>
+        public string description;
+
+        /// <summary>Credits, paid once.</summary>
+        public double cost;
+
+        /// <summary>Multiplies what it makes, and the credits it earns.</summary>
+        public double outputMultiplier = 1;
+
+        /// <summary>Multiplies what it uses (0.5 = needs half as much).</summary>
+        public double useMultiplier = 1;
+
+        /// <summary>Multiplies how many colonists it cheers up.</summary>
+        public double cheersMultiplier = 1;
+
+        /// <summary>Credits per second it earns on top, for each building.</summary>
+        public double extraCredits;
+
+        /// <summary>Colonists each one cheers up on top.</summary>
+        public double extraCheers;
+
+        /// <summary>Resources each one makes on top, per second.</summary>
+        public List<ResourceAmount> extraMakes = new List<ResourceAmount>();
+
+        /// <summary>True when its Sunlight keeps flowing at night.</summary>
+        public bool glowsAtNight;
+
+        public BuildingUpgrade() { }
+
+        public BuildingUpgrade(string id, string displayName, string description, double cost)
+        {
+            this.id = id;
+            this.displayName = displayName;
+            this.description = description;
+            this.cost = cost;
+        }
     }
 }

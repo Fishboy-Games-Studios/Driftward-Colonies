@@ -1,0 +1,148 @@
+using System.Collections.Generic;
+using System.Globalization;
+using Driftward.Economy;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Driftward.UI
+{
+    /// <summary>
+    /// The popup where the player picks one of a building's two upgrades,
+    /// such as Mirror Array or Sun Battery for the Sun Catcher. Each option
+    /// says what changes and what it costs. The choice lasts for this colony.
+    /// </summary>
+    public static class UpgradePopup
+    {
+        public static void Open(UiShell shell, ColonyEconomy economy, int index)
+        {
+            ColonyEconomyModel model = economy.Model;
+            if (model == null || !model.IsUpgradeReady(index))
+            {
+                return;
+            }
+
+            BuildingDefinition building = model.GetDefinition(index);
+            (RectTransform root, RectTransform card) = shell.Popup("UpgradePopup", 960f);
+
+            RectTransform head = UiKit.Child(card, "Head", 130);
+            UiKit.IconTile(UiKit.Pinned(head, "Tile", new Vector2(0, 0.5f), new Vector2(120, 120), Vector2.zero),
+                Icons.ForBuilding(building.id), Icons.BuildingTint(building.id));
+            UiKit.Label(UiKit.Anchored(head, "Title", Vector2.zero, Vector2.one, 140, 0, 0, 0),
+                $"Upgrade your {ColonyGoals.Plural(building.displayName, 2)}", Theme.Title, Theme.Cream, TextAlignmentOptions.MidlineLeft, heading: true);
+
+            UiKit.Label(UiKit.Child(card, "Intro", 110),
+                $"Pick one for this colony. It changes all {model.GetOwned(index)} of them, and can't be swapped. Your next colony picks again.",
+                Theme.Body, Theme.SoftText, TextAlignmentOptions.Center);
+
+            for (int c = 0; c < model.GetUpgradeCount(index); c++)
+            {
+                Option(shell, economy, root, card, index, c);
+            }
+
+            RectTransform later = UiKit.Child(card, "Later", Theme.ButtonHeight);
+            UiKit.Secondary(later, "Decide later", () => shell.ClosePopup(root));
+        }
+
+        private static void Option(UiShell shell, ColonyEconomy economy, RectTransform root, RectTransform card, int index, int choice)
+        {
+            ColonyEconomyModel model = economy.Model;
+            BuildingUpgrade u = model.GetUpgrade(index, choice);
+            RectTransform box = UiKit.Child(card, $"Option{choice}", 300);
+            UiKit.Card(box, Theme.CardRaised, 34f, Theme.WithAlpha(Theme.Violet, 0.5f));
+            UiKit.Label(UiKit.Anchored(box, "Name", new Vector2(0, 1), new Vector2(1, 1), 28, -74, 28, 20), u.displayName, Theme.Heading,
+                Theme.Cream, TextAlignmentOptions.MidlineLeft, heading: true, wrap: false);
+            UiKit.Label(UiKit.Anchored(box, "Description", new Vector2(0, 1), new Vector2(1, 1), 28, -158, 28, 78), u.description, Theme.Body,
+                Theme.SoftText, TextAlignmentOptions.TopLeft);
+            UiKit.Label(UiKit.Anchored(box, "Effect", new Vector2(0, 0), new Vector2(1, 0), 28, 22, 330, -110), Summary(u), Theme.Small,
+                Theme.Mint, TextAlignmentOptions.MidlineLeft);
+
+            double cost = model.GetUpgradeCost(index, choice);
+            RectTransform buttonRect = UiKit.Pinned(box, "Choose", new Vector2(1, 0), new Vector2(290, 96), new Vector2(-24, 22));
+            Button button = UiKit.Primary(buttonRect, $"Choose  {ColonyHUD.FormatNumber(cost)}", () =>
+            {
+                if (economy.TryChooseUpgrade(index, choice))
+                {
+                    shell.ClosePopup(root);
+                    shell.Celebrate(u.displayName, $"Every {model.GetDefinition(index).displayName} is now {ColonyGoals.Article(u.displayName)} {u.displayName}.",
+                        Icons.ForBuilding(model.GetDefinition(index).id));
+                }
+            }, Theme.Body);
+            button.interactable = model.Credits >= cost;
+            var bounce = button.GetComponent<PressBounce>();
+            if (bounce != null)
+            {
+                bounce.OnRefused = () => shell.Toast($"Need {ColonyHUD.FormatNumber(System.Math.Ceiling(cost - economy.Model.Credits))} more credits.", Icon.Credits);
+            }
+        }
+
+        /// <summary>
+        /// What an upgrade changes, in short, for example
+        /// "+60% output · glows at night" or "Needs no inputs · +6 cheer each".
+        /// </summary>
+        public static string Summary(BuildingUpgrade u)
+        {
+            var parts = new List<string>();
+            if (System.Math.Abs(u.outputMultiplier - 1) > 1e-6)
+            {
+                parts.Add($"{Percent(u.outputMultiplier)} output");
+            }
+
+            if (u.useMultiplier <= 1e-6)
+            {
+                parts.Add("needs nothing to run");
+            }
+            else if (System.Math.Abs(u.useMultiplier - 1) > 1e-6)
+            {
+                parts.Add($"{Percent(u.useMultiplier)} inputs");
+            }
+
+            if (System.Math.Abs(u.cheersMultiplier - 1) > 1e-6)
+            {
+                parts.Add($"{Percent(u.cheersMultiplier)} cheer");
+            }
+
+            if (u.extraCheers > 0)
+            {
+                parts.Add($"cheers up {Number(u.extraCheers)} each");
+            }
+
+            if (u.extraCredits > 0)
+            {
+                parts.Add($"+{Number(u.extraCredits)} credits/sec each");
+            }
+
+            if (u.extraMakes != null)
+            {
+                foreach (ResourceAmount a in u.extraMakes)
+                {
+                    if (a != null && a.amount > 0)
+                    {
+                        parts.Add($"+{Number(a.amount)} {a.resource}/sec each");
+                    }
+                }
+            }
+
+            if (u.glowsAtNight)
+            {
+                parts.Add("glows at night");
+            }
+
+            if (parts.Count == 0)
+            {
+                return "";
+            }
+
+            string text = string.Join("  ·  ", parts);
+            return char.ToUpperInvariant(text[0]) + text.Substring(1);
+        }
+
+        private static string Percent(double multiplier)
+        {
+            double p = (multiplier - 1) * 100;
+            return (p >= 0 ? "+" : "-") + System.Math.Abs(p).ToString("0", CultureInfo.InvariantCulture) + "%";
+        }
+
+        private static string Number(double value) => value.ToString("0.#", CultureInfo.InvariantCulture);
+    }
+}

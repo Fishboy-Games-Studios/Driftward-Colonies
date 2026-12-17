@@ -42,6 +42,16 @@ namespace Driftward.UI
         private static readonly int SkyTintId = Shader.PropertyToID("_SkyTint");
         private static readonly int GroundColorId = Shader.PropertyToID("_GroundColor");
         private static readonly int AtmosphereId = Shader.PropertyToID("_AtmosphereThickness");
+        private static readonly int ExposureId = Shader.PropertyToID("_Exposure");
+
+        [Header("Long nights")]
+        [Tooltip("How bright the sky and the sun are at night, compared with the day.")]
+        [SerializeField, Range(0, 1)] private float nightBrightness = 0.3f;
+
+        private float shownNight;
+        private float dayExposure = 1f;
+        private Light sun;
+        private float sunIntensity = 1f;
 
         private Material sky;
         private float shownAir;
@@ -58,6 +68,16 @@ namespace Driftward.UI
 
             sky = new Material(RenderSettings.skybox);
             RenderSettings.skybox = sky;
+            if (sky.HasProperty(ExposureId))
+            {
+                dayExposure = sky.GetFloat(ExposureId);
+            }
+
+            sun = RenderSettings.sun;
+            if (sun != null)
+            {
+                sunIntensity = sun.intensity;
+            }
         }
 
         private void Update()
@@ -73,7 +93,24 @@ namespace Driftward.UI
             first = false;
             shownAir = Mathf.Lerp(shownAir, air, blend);
             shownSoil = Mathf.Lerp(shownSoil, soil, blend);
+
+            // Each kind of planet starts from its own sky and bare ground.
+            dustySky = economy.Model.Planet.skyColor;
+            dustyGround = economy.Model.Planet.groundColor * 0.7f;
             Apply(sky, shownAir, shownSoil);
+
+            // Dusk and dawn take a couple of seconds.
+            shownNight = Mathf.MoveTowards(shownNight, economy.Model.IsNight ? 1f : 0f, Time.unscaledDeltaTime * 0.5f);
+            float light = Mathf.Lerp(1f, nightBrightness, shownNight);
+            if (sky.HasProperty(ExposureId))
+            {
+                sky.SetFloat(ExposureId, dayExposure * light);
+            }
+
+            if (sun != null)
+            {
+                sun.intensity = sunIntensity * light;
+            }
         }
 
         /// <summary>Sets a sky material for this much Fresh Air and Living Soil (each 0 to 1).</summary>

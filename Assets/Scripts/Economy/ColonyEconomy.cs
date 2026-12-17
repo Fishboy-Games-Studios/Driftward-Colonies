@@ -124,9 +124,10 @@ namespace Driftward.Economy
         {
             research = researchSettings != null ? new ResearchLab(researchSettings) : null;
             ColonyModifiers modifiers = drift?.Modifiers();
+            PlanetRules planet = drift?.Planet;
             return catalog != null
-                ? new ColonyEconomyModel(settings, catalog.Buildings, catalog.Rules, modifiers)
-                : new ColonyEconomyModel(settings, null, null, modifiers);
+                ? new ColonyEconomyModel(settings, catalog.Buildings, catalog.Rules, modifiers, planet)
+                : new ColonyEconomyModel(settings, null, null, modifiers, planet);
         }
 
         /// <summary>
@@ -211,6 +212,49 @@ namespace Driftward.Economy
             }
 
             return bought;
+        }
+
+        /// <summary>Pays for and applies one of a building's two upgrades. Returns true if it was chosen.</summary>
+        public bool TryChooseUpgrade(int index, int choice)
+        {
+            bool chosen = model.TryChooseUpgrade(index, choice);
+            if (chosen)
+            {
+                SaveNow();
+            }
+
+            return chosen;
+        }
+
+        /// <summary>Raised after a playtest jump to another planet, once the new colony exists.</summary>
+        public event Action PlanetJumped;
+
+        /// <summary>
+        /// For playtesting: starts a fresh colony on this planet in the set
+        /// order, so each planet type can be tried without drifting there.
+        /// Crystals, past colonies and the council are kept.
+        /// </summary>
+        public void PlaytestJumpToPlanet(int planetIndex)
+        {
+            if (drift == null)
+            {
+                return;
+            }
+
+            int crystals = model.Crystals;
+            drift.JumpToPlanet(planetIndex);
+            model = NewColony();
+            RefreshResearchModifiers();
+            model.AddCrystals(crystals);
+            SaveNow();
+            PlanetJumped?.Invoke();
+        }
+
+        /// <summary>For playtesting: adds credits, to reach later buildings and upgrades quickly.</summary>
+        public void PlaytestGiftCredits(double credits)
+        {
+            model.AddCredits(credits);
+            SaveNow();
         }
 
         /// <summary>Pays for and starts the next terraforming project. Returns true if it started.</summary>

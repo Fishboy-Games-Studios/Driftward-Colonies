@@ -47,6 +47,10 @@ namespace Driftward.UI
         private ProgressBar projectBar;
         private Button projectButton;
         private TextMeshProUGUI moreToDiscover;
+        private RectTransform planetCard;
+        private Image planetIcon;
+        private TextMeshProUGUI planetName;
+        private TextMeshProUGUI planetStatus;
         private readonly List<BuildingRow> rows = new List<BuildingRow>();
 
         private ColonyEconomyModel watchedModel;
@@ -78,10 +82,12 @@ namespace Driftward.UI
             BuildTopBar();
             BuildGoal();
             BuildLevel();
+            BuildPlanet();
             BuildProject();
             BuildRows();
             economy.ProgressReset += OnProgressReset;
             economy.Drifted += OnDrifted;
+            economy.PlanetJumped += OnPlanetJumped;
             ShowWelcomeBack();
         }
 
@@ -91,6 +97,7 @@ namespace Driftward.UI
             {
                 economy.ProgressReset -= OnProgressReset;
                 economy.Drifted -= OnDrifted;
+                economy.PlanetJumped -= OnPlanetJumped;
             }
 
             Watch(null);
@@ -103,8 +110,151 @@ namespace Driftward.UI
             BuildRows();
             if (economy.Drift != null)
             {
-                shell.Celebrate($"Welcome to {economy.Drift.PlanetName}!", "A fresh start, with your council and lasting bonuses.", Icon.Planet);
+                shell.Celebrate($"Welcome to {economy.Drift.PlanetName}!", ArrivalLine(economy.Drift.Planet), Icon.Planet);
             }
+        }
+
+        private void OnPlanetJumped()
+        {
+            BuildRows();
+            if (economy.Drift != null)
+            {
+                shell.Celebrate($"Playtest: {economy.Drift.PlanetName}", ArrivalLine(economy.Drift.Planet), Icon.Planet);
+            }
+        }
+
+        /// <summary>What's different about a planet, in one line, for example "A Desert world: +60% Sunlight, -35% Water."</summary>
+        public static string ArrivalLine(PlanetRules planet)
+        {
+            if (planet == null || planet.effects == null || planet.effects.Count == 0)
+            {
+                return "A fresh start, with your council and lasting bonuses.";
+            }
+
+            var parts = new List<string>();
+            foreach (ColonyEffect e in planet.effects)
+            {
+                parts.Add(e.Describe());
+            }
+
+            return $"{ColonyGoals.Article(planet.displayName)} {planet.displayName} world: {string.Join(", ", parts)}. Tap the planet card to see its twist.";
+        }
+
+        // ---------- Planet card, over the colony view ----------
+
+        private void BuildPlanet()
+        {
+            RectTransform window = shell.Window;
+            planetCard = UiKit.Pinned(window, "Planet", new Vector2(1, 0), new Vector2(370, 120), new Vector2(0, 0));
+            Button tap = UiKit.Button(planetCard, null, 0, Theme.WithAlpha(Theme.NightDeep, 0.86f), ShowPlanetInfo);
+            UiKit.Border(planetCard, Theme.WithAlpha(Theme.Sky, 0.45f), 34f);
+            planetCard.GetComponent<Image>().pixelsPerUnitMultiplier = UiSprites.RadiusMultiplier(34f);
+            planetIcon = UiKit.IconImage(UiKit.Pinned(planetCard, "Icon", new Vector2(0, 0.5f), new Vector2(76, 76), new Vector2(18, 0)), Icon.Planet);
+            planetName = UiKit.Label(UiKit.Anchored(planetCard, "Name", new Vector2(0, 0.5f), new Vector2(1, 1), 104, 0, 16, 10), "", Theme.Body,
+                Theme.Cream, TextAlignmentOptions.BottomLeft, heading: true, wrap: false);
+            planetStatus = UiKit.Label(UiKit.Anchored(planetCard, "Status", Vector2.zero, new Vector2(1, 0.5f), 104, 12, 16, 2), "", Theme.Small,
+                Theme.SoftText, TextAlignmentOptions.TopLeft, wrap: false);
+        }
+
+        private void UpdatePlanet(ColonyEconomyModel m)
+        {
+            PlanetRules p = m.Planet;
+            UiKit.Set(planetName, p.displayName);
+            UiKit.Set(planetStatus, PlanetStatus(m));
+            planetIcon.color = Color.Lerp(Color.white, p.planetColor, 0.6f);
+        }
+
+        /// <summary>
+        /// The planet card's second line: the twist as it stands right now,
+        /// for example "Night · sunrise in 1m", "3/5 island plots" or "4/6 oasis spots".
+        /// </summary>
+        public static string PlanetStatus(ColonyEconomyModel m)
+        {
+            PlanetRules p = m.Planet;
+            if (p.HasNight)
+            {
+                string left = FormatDuration(System.TimeSpan.FromSeconds(System.Math.Ceiling(m.SecondsToDayChange)));
+                return m.IsNight ? $"<color={Theme.Tag(Theme.Sky)}>Night</color> · sunrise in {left}" : $"<color={Theme.Tag(Theme.Sun)}>Day</color> · sunset in {left}";
+            }
+
+            if (m.HasPlotLimit)
+            {
+                return $"{m.PlotsUsed}/{m.PlotsTotal} {p.plotName}";
+            }
+
+            for (int i = 0; i < m.BuildingCount; i++)
+            {
+                int limit = m.GetLimit(i);
+                if (limit >= 0)
+                {
+                    return $"{m.GetOwned(i)}/{limit} {m.GetLimitName(i)}";
+                }
+            }
+
+            return "No twist";
+        }
+
+        private void ShowPlanetInfo()
+        {
+            ColonyEconomyModel m = economy.Model;
+            PlanetRules p = m.Planet;
+            (RectTransform root, RectTransform card) = shell.Popup("PlanetPopup", 940f);
+            RectTransform head = UiKit.Child(card, "Head", 130);
+            UiKit.IconImage(UiKit.Pinned(head, "Icon", new Vector2(0, 0.5f), new Vector2(120, 120), Vector2.zero), Icon.Planet).color =
+                Color.Lerp(Color.white, p.planetColor, 0.6f);
+            string where = economy.Drift != null ? economy.Drift.PlanetName : p.displayName;
+            UiKit.Label(UiKit.Anchored(head, "Title", new Vector2(0, 0.5f), Vector2.one, 140, 0, 0, 0), where, Theme.Title, Theme.Cream,
+                TextAlignmentOptions.BottomLeft, heading: true, wrap: false);
+            UiKit.Label(UiKit.Anchored(head, "Kind", Vector2.zero, new Vector2(1, 0.5f), 140, 0, 0, 4), $"{p.displayName} world", Theme.Body,
+                Theme.Sky, TextAlignmentOptions.TopLeft, heading: true, wrap: false);
+
+            foreach (string line in PlanetLines(m))
+            {
+                // About 50 characters fit on a line of the popup.
+                float height = 46f * Mathf.Ceil(line.Length / 50f) + 8f;
+                UiKit.Label(UiKit.Child(card, "Line", height), line, Theme.Body, Theme.Cream, TextAlignmentOptions.TopLeft);
+            }
+
+            RectTransform ok = UiKit.Child(card, "Ok", Theme.ButtonHeight);
+            UiKit.Primary(ok, "Got it", () => shell.ClosePopup(root), Theme.Body);
+        }
+
+        /// <summary>The planet popup's lines: the twist, the gift and hardship, and the signature building.</summary>
+        public static List<string> PlanetLines(ColonyEconomyModel m)
+        {
+            PlanetRules p = m.Planet;
+            var lines = new List<string> { $"<b>Twist</b>  {p.twist}" };
+            var gifts = new List<string>();
+            var hardships = new List<string>();
+            if (p.effects != null)
+            {
+                foreach (ColonyEffect e in p.effects)
+                {
+                    bool good = e.kind == EffectKind.BuildingCost ? e.amount < 0 : e.amount > 0;
+                    (good ? gifts : hardships).Add(e.Describe());
+                }
+            }
+
+            if (gifts.Count > 0)
+            {
+                lines.Add($"<color={Theme.Tag(Theme.Mint)}><b>Gift</b>  {string.Join(", ", gifts)}</color>");
+            }
+
+            if (hardships.Count > 0)
+            {
+                lines.Add($"<color={Theme.Tag(Theme.Rose)}><b>Hardship</b>  {string.Join(", ", hardships)}</color>");
+            }
+
+            for (int i = 0; i < m.BuildingCount; i++)
+            {
+                if (m.IsSignature(i) && m.IsAvailableHere(i))
+                {
+                    BuildingDefinition b = m.GetDefinition(i);
+                    lines.Add($"<color={Theme.Tag(Theme.Sun)}><b>Only here</b>  {b.displayName}: {b.description}</color>");
+                }
+            }
+
+            return lines;
         }
 
         // ---------- Top bar ----------
@@ -521,6 +671,17 @@ namespace Driftward.UI
             int hidden = 0;
             for (int i = 0; i < rows.Count; i++)
             {
+                // Another planet's signature building never shows here.
+                if (!m.IsAvailableHere(i))
+                {
+                    if (rows[i].gameObject.activeSelf)
+                    {
+                        rows[i].gameObject.SetActive(false);
+                    }
+
+                    continue;
+                }
+
                 bool unlocked = m.IsUnlocked(i);
                 bool show = unlocked || !shownLocked;
                 if (!unlocked)
@@ -589,6 +750,7 @@ namespace Driftward.UI
             UpdateTopBar(m);
             UpdateGoal(m);
             UpdateLevel(m);
+            UpdatePlanet(m);
             UpdateProject(m);
             UpdateRows(m);
         }
