@@ -1,12 +1,30 @@
+/*
+╔═ BuildingRules.cs ════════════════════════════════════════════════════════════════════
+║  data · buildings
+╠═ declares ════════════════════════════════════════════════════════════════════════════
+║      BuildingRules       class
+║      HappinessSettings   class
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      BuildingCatalog.Rules  →  ColonyEconomyModel
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System;
 using System.Linq;
 
 namespace Driftward.Economy
 {
-    /// <summary>
-    /// The rules shared by every building in a roster: when the next one
-    /// unlocks, the counts where output doubles, and how Happiness works.
-    /// </summary>
+    /*
+    ┏━ BuildingRules ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  holds unlock, milestone and Happiness rules shared by a roster
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Levels                  ColonyLevelDefinition[]        first is the start
+    ┃      Projects                TerraformProjectDefinition[]   done in order
+    ┃      UnlockAtPreviousCount   int                            3 by default
+    ┃      Milestones              int[]                          ×2 output each, smallest first
+    ┃      Happiness               HappinessSettings
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      BuildingCatalog.Rules, BuildingRules.Default   new copy each read
+    */
     public class BuildingRules
     {
         // A new copy each time rather than a stored static, so Unity's
@@ -27,7 +45,6 @@ namespace Driftward.Economy
                 : new[] { new ColonyLevelDefinition("Colony", 0, 0) };
         }
 
-        /// <summary>The colony's levels in order. The first is where every colony starts.</summary>
         public ColonyLevelDefinition[] Levels { get; }
 
         /// <summary>What the Crystal boosts cost and do.</summary>
@@ -36,10 +53,8 @@ namespace Driftward.Economy
         /// <summary>Terraforming projects, in the order they're done.</summary>
         public TerraformProjectDefinition[] Projects { get; }
 
-        /// <summary>How many of the building above you need before the next one unlocks.</summary>
         public int UnlockAtPreviousCount { get; }
 
-        /// <summary>Counts where a building's output doubles, smallest first.</summary>
         public int[] Milestones { get; }
 
         public HappinessSettings Happiness { get; }
@@ -81,22 +96,16 @@ namespace Driftward.Economy
     [Serializable]
     public class HappinessSettings
     {
-        /// <summary>Happiness with no social buildings and no shortages.</summary>
         public double start = 0.5;
 
-        /// <summary>Added when every colonist is kept cheerful by social buildings.</summary>
         public double cheerBonus = 0.5;
 
-        /// <summary>Taken off for a total shortage of Water, and again for Harvest.</summary>
         public double shortagePenalty = 0.5;
 
-        /// <summary>The highest Happiness can go. Terraforming can raise it later.</summary>
         public double cap = 1.0;
 
-        /// <summary>Colonist income multiplier at 0% Happiness.</summary>
         public double minIncome = 0.5;
 
-        /// <summary>Colonist income multiplier at 100% Happiness.</summary>
         public double maxIncome = 1.5;
     }
 }

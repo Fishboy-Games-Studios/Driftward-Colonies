@@ -35,13 +35,10 @@ namespace Driftward.Economy
         public double Credits => model.Credits;
         public double CreditsPerSecond => model.CreditsPerSecond;
 
-        /// <summary>The money math, for reading building counts, prices and output.</summary>
         public ColonyEconomyModel Model => model;
 
-        /// <summary>Credits earned while the game was closed, paid out at start. 0 if none.</summary>
         public double LastOfflineEarnings { get; private set; }
 
-        /// <summary>How long the game was closed before this start. Zero if there was no save.</summary>
         public TimeSpan LastOfflineDuration { get; private set; }
 
         // Unity calls Awake once, when the object is created, before the first frame.
@@ -106,10 +103,6 @@ namespace Driftward.Economy
             SaveNow();
         }
 
-        /// <summary>
-        /// Buys one of the building at this position in the catalog, if the
-        /// player can afford it. Returns true if it was bought.
-        /// </summary>
         public bool TryBuyBuilding(int index)
         {
             bool bought = model.TryBuy(index);
@@ -121,7 +114,6 @@ namespace Driftward.Economy
             return bought;
         }
 
-        /// <summary>Pays for and starts the next terraforming project. Returns true if it started.</summary>
         public bool TryStartProject()
         {
             bool started = model.TryStartProject();
