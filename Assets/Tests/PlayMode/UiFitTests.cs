@@ -6,6 +6,7 @@ using System.Reflection;
 using Driftward.Daily;
 using Driftward.Economy;
 using Driftward.Minigames;
+using Driftward.Onboarding;
 using Driftward.Research;
 using Driftward.Save;
 using Driftward.UI;
@@ -127,7 +128,23 @@ namespace Driftward.Tests
             canvasRect.sizeDelta = Screens[0].canvas;
             yield return Frames(3);
 
-            // The tutorial's coach card first, on a fresh colony.
+            // The first-launch story, every line, on a fresh colony.
+            StoryIntroPanel story = Object.FindAnyObjectByType<StoryIntroPanel>();
+            Assert.That(story, Is.Not.Null);
+            Assert.That(story.IsShowing, Is.True, "a new player should see the story first");
+            for (int i = 0; i < StoryIntro.Lines.Length - 1; i++)
+            {
+                yield return CheckAllSizes(canvasRect, $"story line {i + 1}", null);
+                story.Next();
+                yield return new WaitForSecondsRealtime(0.6f);
+            }
+
+            yield return CheckAllSizes(canvasRect, "story last line", null);
+            story.Next();
+            Assert.That(economy.Intro.Seen, Is.True);
+            yield return new WaitForSecondsRealtime(0.6f);
+
+            // Then the tutorial's coach card.
             yield return CheckAllSizes(canvasRect, "tutorial", null);
             economy.Tutorial?.Skip();
 

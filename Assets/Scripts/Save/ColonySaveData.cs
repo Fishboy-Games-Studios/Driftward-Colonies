@@ -25,8 +25,10 @@ namespace Driftward.Save
         /// 8: the tutorial step and whether it's done. Older saves count it as done,
         ///    because those players already know the game.
         /// 9: building upgrades chosen in this colony. Older saves have none chosen.
+        /// 10: whether the first-launch story was seen. Older saves count it as seen,
+        ///     because those players already know the game.
         /// </summary>
-        public const int CurrentVersion = 9;
+        public const int CurrentVersion = 10;
 
         public int version;
         public double credits;
@@ -108,6 +110,9 @@ namespace Driftward.Save
 
         /// <summary>True once the tutorial is finished or skipped (version 8 and later).</summary>
         public bool tutorialDone;
+
+        /// <summary>True once the first-launch story was read or skipped (version 10 and later).</summary>
+        public bool introSeen;
 
         /// <summary>When the game was saved, in UTC, as DateTime ticks.</summary>
         public long savedAtUtcTicks;

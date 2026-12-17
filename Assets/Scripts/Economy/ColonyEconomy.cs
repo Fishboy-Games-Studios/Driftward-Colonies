@@ -48,6 +48,7 @@ namespace Driftward.Economy
         private ResearchLab research;
         private DailyRewards daily;
         private Tutorial tutorial = new Tutorial();
+        private readonly StoryIntro intro = new StoryIntro();
         private float secondsUntilAutoSave;
 
         /// <summary>This colony's Research Lab. Null when no Research Settings asset is set.</summary>
@@ -58,6 +59,9 @@ namespace Driftward.Economy
 
         /// <summary>The first-time tutorial. Lasts across drifts; done for good once finished or skipped.</summary>
         public Tutorial Tutorial => tutorial;
+
+        /// <summary>The story shown the very first time the game opens, before the tutorial. Never comes back once seen.</summary>
+        public StoryIntro Intro => intro;
 
         /// <summary>Raised when a research item finishes, with that item.</summary>
         public event Action<ResearchItem> ResearchFinished;
@@ -95,6 +99,7 @@ namespace Driftward.Economy
             daily = dailySettings != null ? new DailyRewards(dailySettings) : null;
             daily?.ReadFrom(save);
             tutorial.ReadFrom(save);
+            intro.ReadFrom(save);
             ObserveClock();
             model = NewColony();
             research?.ReadFrom(save);
@@ -409,6 +414,7 @@ namespace Driftward.Economy
                 research?.WriteTo(data);
                 daily?.WriteTo(data);
                 tutorial.WriteTo(data);
+                intro.WriteTo(data);
                 SaveSystem.Save(data, SaveSystem.DefaultPath);
             }
             catch (Exception e)
