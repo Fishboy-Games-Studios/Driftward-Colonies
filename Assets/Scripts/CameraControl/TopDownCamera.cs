@@ -7,12 +7,26 @@ using Touch = UnityEngine.InputSystem.EnhancedTouch.Touch;
 
 namespace Driftward.CameraControl
 {
-    /// <summary>
-    /// Angled top-down view of the colony for a portrait phone screen.
-    /// Put this on an empty "CameraRig" object that sits on the ground. The camera is
-    /// placed above and behind the rig, looking down at it at a fixed angle.
-    /// Drag (one finger or left mouse) to move around, pinch or mouse wheel to zoom.
-    /// </summary>
+    /*
+    ┏━ TopDownCamera ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  angles the camera down at the colony; drag pans, pinch zooms
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      MonoBehaviour
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      targetCamera          Camera
+    ┃      pitch                 float     55°, 30 to 90
+    ┃      yaw                   float     45°, diamond grid
+    ┃      distance              float     40, clipping only
+    ┃      zoom                  float     10
+    ┃      minZoom, maxZoom      float     5, 18
+    ┃      mouseWheelZoomSpeed   float     0.01
+    ┃      panLimit              Vector2   15 m each way, X and Z
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      ClampZoom(float, float, float)        →  float
+    ┃      ClampPan(Vector3, Vector3, Vector2)   →  Vector3
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      "CameraRig" object on the ground   lives for the scene
+    */
     [DisallowMultipleComponent]
     public class TopDownCamera : MonoBehaviour
     {
@@ -220,7 +234,12 @@ namespace Driftward.CameraControl
             return Mathf.Clamp(value, min, Mathf.Max(min, max));
         }
 
-        /// <summary>Keeps the rig within the limit box around where it started, on the ground.</summary>
+        /*
+        ┌─ TopDownCamera ─────────────────────────────────
+        │  keeps the rig inside the box around its start, on the ground
+        ├─ example ───────────────────────────────────────
+        │      (20, 3, 0), origin 0, limit (15, 15)  →  (15, 0, 0)
+        */
         public static Vector3 ClampPan(Vector3 position, Vector3 origin, Vector2 limit)
         {
             return new Vector3(

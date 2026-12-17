@@ -1,9 +1,22 @@
+/*
+╔═ ICrystalWallet.cs ═══════════════════════════════════════════════════════════════════
+║  minigames · rewards
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      MinigameRound  →  pays into ColonyEconomy
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 namespace Driftward.Minigames
 {
-    /// <summary>Where minigame Crystals go. ColonyEconomy is the real one; tests use a fake.</summary>
+    /*
+    ┏━ ICrystalWallet ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  receives minigame Crystals; ColonyEconomy is the real one
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      AddCrystals(int, string)   →  void, reason "minigame:meteor_shower"
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      ColonyEconomy, test fakes
+    */
     public interface ICrystalWallet
     {
-        /// <summary>Adds Crystals. The reason, such as "minigame:meteor_shower", is for logs and analytics later.</summary>
         void AddCrystals(int crystals, string reason);
     }
 }

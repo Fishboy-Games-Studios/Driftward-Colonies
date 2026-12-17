@@ -1,14 +1,36 @@
+/*
+╔═ MinigameSchedule.cs ═════════════════════════════════════════════════════════════════
+║  minigames · framework
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      MinigameRunner  →  offer bubble
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System;
 
 namespace Driftward.Minigames
 {
-    /// <summary>
-    /// When minigames are offered. Every so often (8 to 12 minutes by
-    /// default) a bubble offers one; if the player ignores it, it goes away
-    /// after a minute and the wait starts again. Playing is never required.
-    /// The wait only runs while the game is open. Pure C#, so it can be
-    /// tested without a scene.
-    /// </summary>
+    /*
+    ┏━ MinigameSchedule ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  times minigame bubbles: wait, offer for a minute, repeat
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      MinWaitSeconds      float          480
+    ┃      MaxWaitSeconds      float          720
+    ┃      OfferSeconds        float          60, bubble lifetime
+    ┃      SecondsUntilOffer   float          while waiting
+    ┃      IsOffering          bool           bubble up
+    ┃      OfferSecondsLeft    float          while offering
+    ┃      IsPlaying           bool           accepted until round over
+    ┃      OfferedGame         int            index, -1 if none
+    ┃      Offered             event Action<int>
+    ┃      Expired             event Action   bubble ignored
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Tick(float)   →  void
+    ┃      SkipWait()    →  void
+    ┃      Accept()      →  int
+    ┃      RoundOver()   →  void
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      MinigameRunner   open-game time only
+    */
     public sealed class MinigameSchedule
     {
         private readonly Random random;
@@ -29,28 +51,20 @@ namespace Driftward.Minigames
 
         public float MaxWaitSeconds { get; }
 
-        /// <summary>How long a bubble stays before it goes away.</summary>
         public float OfferSeconds { get; }
 
-        /// <summary>Seconds until the next bubble, while waiting.</summary>
         public float SecondsUntilOffer { get; private set; }
 
-        /// <summary>True while a bubble is up.</summary>
         public bool IsOffering { get; private set; }
 
-        /// <summary>Seconds before the bubble goes away, while it's up.</summary>
         public float OfferSecondsLeft { get; private set; }
 
-        /// <summary>True from accepting a bubble until the round is over.</summary>
         public bool IsPlaying { get; private set; }
 
-        /// <summary>Which minigame the bubble offers (an index into the list), or -1.</summary>
         public int OfferedGame { get; private set; }
 
-        /// <summary>Raised when a bubble appears, with the minigame's index.</summary>
         public event Action<int> Offered;
 
-        /// <summary>Raised when a bubble goes away because nobody tapped it.</summary>
         public event Action Expired;
 
         private int lastGame = -1;
@@ -87,7 +101,6 @@ namespace Driftward.Minigames
             }
         }
 
-        /// <summary>Ends the wait now, so the next Tick offers a minigame. For testing in the Editor.</summary>
         public void SkipWait()
         {
             if (!IsOffering && !IsPlaying)
@@ -96,7 +109,12 @@ namespace Driftward.Minigames
             }
         }
 
-        /// <summary>The player tapped the bubble. Returns the minigame to play, or -1 if none is offered.</summary>
+        /*
+        ┌─ MinigameSchedule ──────────────────────────────
+        │  takes the offered bubble when the player taps it
+        ├─ example ───────────────────────────────────────
+        │      bubble for game 2 up  →  2; no bubble  →  -1
+        */
         public int Accept()
         {
             if (!IsOffering)
@@ -111,7 +129,6 @@ namespace Driftward.Minigames
             return game;
         }
 
-        /// <summary>The round is over (paid or closed): start waiting for the next bubble.</summary>
         public void RoundOver()
         {
             if (!IsPlaying)

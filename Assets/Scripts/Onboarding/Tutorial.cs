@@ -1,53 +1,82 @@
+/*
+╔═ Tutorial.cs ═════════════════════════════════════════════════════════════════════════
+║  onboarding · tutorial
+╠═ declares ════════════════════════════════════════════════════════════════════════════
+║      TutorialStep   enum
+║      Tutorial       class
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      ColonyEconomy  →  TutorialPanel
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System;
 using Driftward.Save;
 
 namespace Driftward.Onboarding
 {
-    /// <summary>The tutorial's steps, in order.</summary>
+    /*
+    ┏━ TutorialStep ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  names the tutorial's four steps, in order
+    ┣━ cases ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Welcome         0, hello; tap to go on
+    ┃      FirstBuilding   1, buy one building
+    ┃      FollowGoal      2, buy a few more by the goal line
+    ┃      WrapUp          3, what comes next; tap to finish
+    */
     public enum TutorialStep
     {
-        /// <summary>Hello; tap to go on.</summary>
         Welcome = 0,
 
-        /// <summary>Buy one building. Points at the goal line.</summary>
         FirstBuilding = 1,
 
-        /// <summary>Buy a few more, following the goal line.</summary>
         FollowGoal = 2,
 
-        /// <summary>What comes next; tap to finish.</summary>
         WrapUp = 3,
     }
 
-    /// <summary>
-    /// A short, skippable first-time tutorial. It doesn't script the game; it
-    /// teaches the player to follow the goal line at the top of the screen
-    /// (ColonyGoals), which already knows the next step. Four steps: a hello,
-    /// buy one building, buy a couple more as the goal line says, and a
-    /// wrap-up. The step is saved, and Skip ends it for good.
-    /// </summary>
+    /*
+    ┏━ Tutorial ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  teaches following the goal line in four skippable steps
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      FollowGoalBuys   const int      2
+    ┃      StepCount        const int      4
+    ┃      Step             TutorialStep   Welcome at start
+    ┃      Done             bool           finished or skipped, never comes back
+    ┃      BoughtThisStep   int
+    ┃      WaitsForTap      bool           Welcome and WrapUp
+    ┃      ButtonText       string         null when waiting for the game
+    ┃      Changed          event Action
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      RecordBuy()                →  bool
+    ┃      Acknowledge()              →  bool
+    ┃      Skip()                     →  void
+    ┃      GoalPart(string)           →  string
+    ┃      Text(string)               →  string
+    ┃      ReadFrom(ColonySaveData)   →  void
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      ColonyEconomy   lives across drifts
+    */
     public sealed class Tutorial
     {
-        /// <summary>Buildings to buy in the Follow the goal step.</summary>
         public const int FollowGoalBuys = 2;
 
         public const int StepCount = 4;
 
         public TutorialStep Step { get; private set; } = TutorialStep.Welcome;
 
-        /// <summary>True once finished or skipped. A finished tutorial never comes back, even after a drift.</summary>
         public bool Done { get; private set; }
 
-        /// <summary>Buildings bought during the current step.</summary>
         public int BoughtThisStep { get; private set; }
 
-        /// <summary>True if this step waits for a tap rather than something done in the game.</summary>
         public bool WaitsForTap => !Done && (Step == TutorialStep.Welcome || Step == TutorialStep.WrapUp);
 
-        /// <summary>Raised when the step changes or the tutorial ends.</summary>
         public event Action Changed;
 
-        /// <summary>Call when a building is bought. Returns true if that moved the tutorial on.</summary>
+        /*
+        ┌─ Tutorial ──────────────────────────────────────
+        │  counts a bought building; true if the step moved on
+        ├─ example ───────────────────────────────────────
+        │      FirstBuilding, 1 buy  →  true, now FollowGoal
+        */
         public bool RecordBuy()
         {
             if (Done || (Step != TutorialStep.FirstBuilding && Step != TutorialStep.FollowGoal))
@@ -67,7 +96,10 @@ namespace Driftward.Onboarding
             return true;
         }
 
-        /// <summary>The player tapped the card's button. Moves on from a tap step; does nothing otherwise.</summary>
+        /*
+        ┌─ Tutorial ──────────────────────────────────────
+        │  moves on from a tap step; false on other steps
+        */
         public bool Acknowledge()
         {
             if (!WaitsForTap)
@@ -79,7 +111,6 @@ namespace Driftward.Onboarding
             return true;
         }
 
-        /// <summary>Ends the tutorial for good.</summary>
         public void Skip()
         {
             if (!Done)
@@ -104,9 +135,14 @@ namespace Driftward.Onboarding
             Changed?.Invoke();
         }
 
-        // ---------- Text ----------
+        // ─── text ────────────────────────────────────────────────────────
 
-        /// <summary>"Goal: build your first Sun Catcher." becomes "build your first Sun Catcher."</summary>
+        /*
+        ┌─ Tutorial ──────────────────────────────────────
+        │  drops the "Goal: " prefix from the goal line
+        ├─ example ───────────────────────────────────────
+        │      "Goal: build your first Sun Catcher."  →  "build your first Sun Catcher."
+        */
         public static string GoalPart(string goalLine)
         {
             if (string.IsNullOrEmpty(goalLine))
@@ -118,7 +154,6 @@ namespace Driftward.Onboarding
             return goalLine.StartsWith(prefix, StringComparison.Ordinal) ? goalLine.Substring(prefix.Length) : goalLine;
         }
 
-        /// <summary>What the card says for the current step, using the current goal line.</summary>
         public string Text(string goalLine)
         {
             string goal = GoalPart(goalLine);
@@ -139,10 +174,9 @@ namespace Driftward.Onboarding
             }
         }
 
-        /// <summary>The label on the card's button for tap steps, null when the step waits for the game.</summary>
         public string ButtonText => !WaitsForTap ? null : Step == TutorialStep.Welcome ? "Let's go" : "Got it";
 
-        // ---------- Saving ----------
+        // ─── saving ──────────────────────────────────────────────────────
 
         public void WriteTo(ColonySaveData data)
         {
@@ -150,10 +184,13 @@ namespace Driftward.Onboarding
             data.tutorialDone = Done;
         }
 
-        /// <summary>
-        /// No save means a new player: the tutorial starts. A save from before
-        /// version 8 belongs to someone who already plays, so it counts as done.
-        /// </summary>
+        /*
+        ┌─ Tutorial ──────────────────────────────────────
+        │  loads the step; pre-8 saves count as done
+        ├─ example ───────────────────────────────────────
+        │      null  →  Welcome, not done
+        │      version 7 save  →  done
+        */
         public void ReadFrom(ColonySaveData data)
         {
             BoughtThisStep = 0;

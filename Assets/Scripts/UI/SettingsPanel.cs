@@ -1,3 +1,10 @@
+/*
+╔═ SettingsPanel.cs ════════════════════════════════════════════════════════════════════
+║  ui · settings
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      MoneyLoopTest scene  →  Settings button
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using Driftward.Economy;
 using Driftward.Save;
 using Driftward.Settings;
@@ -7,11 +14,26 @@ using UnityEngine.UI;
 
 namespace Driftward.UI
 {
-    /// <summary>
-    /// The Settings button and popup, built from code (UiKit) like the other
-    /// panels: music and sound volume, the game and save versions, and a
-    /// "Reset progress" button that asks before erasing anything.
-    /// </summary>
+    /*
+    ┏━ SettingsPanel ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  builds the Settings popup: volumes, versions, guarded reset
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      MonoBehaviour
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      economy             ColonyEconomy
+    ┃      canvas              RectTransform   built here with UiKit
+    ┃      position            Vector2         (0, 340)
+    ┃      IsConfirmingReset   bool            "are you sure?" showing
+    ┃      ResetWarning        const string
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      VolumeText(AudioChannel, float)   →  string
+    ┃      VersionText(string, int)          →  string
+    ┃      Open()                            →  void
+    ┃      Close()                           →  void
+    ┃      ConfirmReset()                    →  void
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      one scene object   lives for the scene
+    */
     public sealed class SettingsPanel : MonoBehaviour
     {
         private static readonly Color Slate = new Color(0.33f, 0.36f, 0.42f);
@@ -30,7 +52,6 @@ namespace Driftward.UI
         private TextMeshProUGUI musicText;
         private TextMeshProUGUI soundText;
 
-        /// <summary>True while the "are you sure?" step of a reset is showing.</summary>
         public bool IsConfirmingReset { get; private set; }
 
         private void Start()
@@ -44,7 +65,7 @@ namespace Driftward.UI
             UiKit.Button(UiKit.Box(canvas, "SettingsButton", new Vector2(300, 60), position), "Settings", 28, Slate, Open);
         }
 
-        // ---------- Text ----------
+        // ─── text ────────────────────────────────────────────────────────
 
         public static string VolumeText(AudioChannel channel, float volume) =>
             $"{(channel == AudioChannel.Music ? "Music" : "Sound")}: {(volume <= 0 ? "Off" : $"{Mathf.RoundToInt(volume * 100)}%")}";
@@ -56,7 +77,7 @@ namespace Driftward.UI
             "This erases everything: this colony, every past colony, your council, research, Crystals and daily streak. " +
             "It can't be undone.\n\nYour volume settings are kept.";
 
-        // ---------- Popup ----------
+        // ─── popup ───────────────────────────────────────────────────────
 
         public void Open()
         {
@@ -110,7 +131,12 @@ namespace Driftward.UI
             }
         }
 
-        /// <summary>Shows the "are you sure?" step. Nothing is erased until it's confirmed.</summary>
+        /*
+        ┌─ SettingsPanel ─────────────────────────────────
+        │  shows the "are you sure?" step; nothing is erased yet
+        ├─ example ───────────────────────────────────────
+        │      tap Reset progress  →  IsConfirmingReset true
+        */
         public void ConfirmReset()
         {
             Close();

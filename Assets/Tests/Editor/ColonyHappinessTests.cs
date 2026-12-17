@@ -1,3 +1,10 @@
+/*
+╔═ ColonyHappinessTests.cs ═════════════════════════════════════════════════════════════
+║  tests · economy
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      Unity Test Runner  →  EditMode
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System.Collections.Generic;
 using Driftward.Economy;
 using Driftward.Save;

@@ -1,3 +1,10 @@
+/*
+╔═ TutorialTests.cs ════════════════════════════════════════════════════════════════════
+║  tests · tutorial
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      Unity Test Runner  →  EditMode
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System.Reflection;
 using Driftward.Economy;
 using Driftward.Onboarding;
@@ -29,7 +36,7 @@ namespace Driftward.Tests
             return t;
         }
 
-        // ---------- Steps ----------
+        // ─── steps ───────────────────────────────────────────────────────
 
         [Test]
         public void A_new_player_starts_at_the_welcome()
@@ -103,7 +110,7 @@ namespace Driftward.Tests
             Assert.That(changes, Is.EqualTo(4));
         }
 
-        // ---------- Text ----------
+        // ─── text ────────────────────────────────────────────────────────
 
         [Test]
         public void The_card_uses_the_goal_lines_own_words()
@@ -141,7 +148,7 @@ namespace Driftward.Tests
             Assert.That(t.Text(goal).Length, Is.LessThan(170), "short enough for the card");
         }
 
-        // ---------- Saving ----------
+        // ─── saving ──────────────────────────────────────────────────────
 
         [Test]
         public void The_step_is_saved_and_loaded()
@@ -185,7 +192,7 @@ namespace Driftward.Tests
             Assert.That(ColonySaveData.CurrentVersion, Is.GreaterThanOrEqualTo(8));
         }
 
-        // ---------- In the game ----------
+        // ─── in the game ─────────────────────────────────────────────────
 
         private ColonyEconomy Economy()
         {
