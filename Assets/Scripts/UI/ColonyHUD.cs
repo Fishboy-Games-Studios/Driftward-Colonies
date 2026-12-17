@@ -14,7 +14,7 @@ namespace Driftward.UI
 {
     /*
     ┏━ ColonyHUD ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃  shows credits, resources, level, goal line and the building list
+    ┃  shows credits, resources, level, goal, terraforming and the building list
     ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      MonoBehaviour
     ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -25,6 +25,10 @@ namespace Driftward.UI
     ┃      levelText                TextMeshProUGUI
     ┃      populationText           TextMeshProUGUI
     ┃      goalText                 TextMeshProUGUI
+    ┃      projectText              TextMeshProUGUI
+    ┃      projectButton            Button            starts the current project
+    ┃      projectButtonText        TextMeshProUGUI
+    ┃      celebrationSeconds       float             6 s, min 0
     ┃      rowTemplate              BuildingRow       hidden, copied per building
     ┃      rowContainer             Transform         usually a Vertical Layout Group
     ┃      welcomeBackPanel         GameObject        optional, hidden at start
@@ -32,12 +36,12 @@ namespace Driftward.UI
     ┃      welcomeBackCloseButton   Button            optional
     ┃      Suffixes                 string[]          "", K, M, B … Dc
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      ResourceLine(ColonyEconomyModel)       →  string
-    ┃      LevelLine(ColonyEconomyModel)          →  string
-    ┃      PopulationLine(ColonyEconomyModel)     →  string
-    ┃      WelcomeBackMessage(double, TimeSpan)   →  string
-    ┃      FormatDuration(TimeSpan)               →  string
-    ┃      FormatNumber(double)                   →  string
+    ┃      ResourceLine(ColonyEconomyModel)        →  string
+    ┃      LevelLine(ColonyEconomyModel)           →  string
+    ┃      PopulationLine(ColonyEconomyModel)      →  string
+    ┃      ProjectLine(ColonyEconomyModel)         →  string
+    ┃      BonusLine(TerraformProjectDefinition)   →  string
+    ┃      FormatNumber(double)                    →  string
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      Canvas in the scene   lives for the scene
     */
@@ -308,10 +312,12 @@ namespace Driftward.UI
             }
         }
 
-        /// <summary>
-        /// The terraforming line, for example
-        /// "Fresh Air 42%: spare Sunlight +18/sec, about 3m left".
-        /// </summary>
+        /*
+        ┌─ ColonyHUD ─────────────────────────────────────
+        │  writes the running project's progress, feed and time left
+        ├─ example ───────────────────────────────────────
+        │      Fresh Air at 42%  →  "Fresh Air 42%: spare Sunlight +18/sec, about 3m left"
+        */
         public static string ProjectLine(ColonyEconomyModel model)
         {
             TerraformProjectDefinition p = model.CurrentProject;
@@ -341,7 +347,12 @@ namespace Driftward.UI
             return $"<b>{p.displayName} {percent}%</b>: spare {feeds} +{FormatNumber(rate)}/sec, about {FormatDuration(System.TimeSpan.FromSeconds(model.ProjectSecondsLeft))} left";
         }
 
-        /// <summary>What a finished project gives, for example "Happiness can go 20% higher."</summary>
+        /*
+        ┌─ ColonyHUD ─────────────────────────────────────
+        │  says what a finished project gives
+        ├─ example ───────────────────────────────────────
+        │      happinessCapBonus 0.2  →  "Happiness can go 20% higher."
+        */
         public static string BonusLine(TerraformProjectDefinition p)
         {
             var parts = new System.Collections.Generic.List<string>();
@@ -396,12 +407,12 @@ namespace Driftward.UI
             return string.Join(", ", names.GetRange(0, names.Count - 1)) + " and " + names[names.Count - 1];
         }
 
-        /// <summary>
-        /// The resource bar's text, for example "Sunlight 12/8   Water 3/6".
-        /// Made / needed per second. Green when there's enough, red when
-        /// short, grey when nothing uses it yet. Colonists have their own
-        /// line (PopulationLine).
-        /// </summary>
+        /*
+        ┌─ ColonyHUD ─────────────────────────────────────
+        │  writes made / needed per resource, coloured green, red or grey
+        ├─ example ───────────────────────────────────────
+        │      Sunlight 12 of 8, Water 3 of 6  →  "Sunlight 12/8   Water 3/6"
+        */
         public static string ResourceLine(ColonyEconomyModel model)
         {
             var parts = new System.Collections.Generic.List<string>();

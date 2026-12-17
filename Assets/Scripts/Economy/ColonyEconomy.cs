@@ -25,6 +25,7 @@ namespace Driftward.Economy
     ┃      LastOfflineDuration   TimeSpan          zero if no save
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      TryBuyBuilding(int)   →  bool
+    ┃      TryStartProject()     →  bool
     ┃      SaveNow()             →  void
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      "Colony" scene object   lives for the scene
@@ -129,7 +130,6 @@ namespace Driftward.Economy
             return bought;
         }
 
-        /// <summary>Pays for and starts the next terraforming project. Returns true if it started.</summary>
         public bool TryStartProject()
         {
             bool started = model.TryStartProject();
@@ -141,7 +141,6 @@ namespace Driftward.Economy
             return started;
         }
 
-        /// <summary>Writes progress to the device now.</summary>
         public void SaveNow()
         {
             if (!useSaveFile || model == null)

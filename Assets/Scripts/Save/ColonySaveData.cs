@@ -23,6 +23,9 @@ namespace Driftward.Save
     ┃      upgradeLevel      int                       version 1 saves only
     ┃      buildings         List<BuildingSaveEntry>   by building id, version 2+
     ┃      level             int                       0 = first, missing in older saves
+    ┃      projectsDone      int                       terraforming projects finished
+    ┃      projectRunning    bool                      current project started
+    ┃      projectProgress   double                    on the current project
     ┃      savedAtUtcTicks   long                      UTC DateTime ticks
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      ColonyEconomyModel.ToSaveData   one per save
@@ -41,16 +44,12 @@ namespace Driftward.Save
 
         public int level;
 
-        /// <summary>How many terraforming projects are finished.</summary>
         public int projectsDone;
 
-        /// <summary>True when the current project has been started.</summary>
         public bool projectRunning;
 
-        /// <summary>Progress on the current project.</summary>
         public double projectProgress;
 
-        /// <summary>When the game was saved, in UTC, as DateTime ticks.</summary>
         public long savedAtUtcTicks;
 
         public DateTime SavedAtUtc => new DateTime(savedAtUtcTicks, DateTimeKind.Utc);

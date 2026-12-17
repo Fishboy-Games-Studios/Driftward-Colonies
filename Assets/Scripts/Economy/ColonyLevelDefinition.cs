@@ -14,9 +14,10 @@ namespace Driftward.Economy
     ┏━ ColonyLevelDefinition ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃  describes one growth step; reached automatically, never lost
     ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      displayName   string   "Outpost", "Village"
-    ┃      population    double   colonists needed
-    ┃      happiness     double   0 to 1 minimum
+    ┃      displayName        string         "Outpost", "Village"
+    ┃      population         double         colonists needed
+    ┃      happiness          double         0 to 1 minimum
+    ┃      requiredProjects   List<string>   project ids, all needed
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      BuildingCatalog.levels   first level's needs are ignored
     */
@@ -29,10 +30,6 @@ namespace Driftward.Economy
 
         public double happiness;
 
-        /// <summary>
-        /// Ids of terraforming projects that must all be finished first.
-        /// Empty for none. Thriving Colony needs both Living Soil and Blooming Life.
-        /// </summary>
         public List<string> requiredProjects = new List<string>();
 
         public ColonyLevelDefinition() { }

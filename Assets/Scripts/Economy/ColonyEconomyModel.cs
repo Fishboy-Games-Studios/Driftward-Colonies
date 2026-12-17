@@ -33,7 +33,7 @@ namespace Driftward.Economy
 
     /*
     ┏━ ColonyEconomyModel ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃  runs the resource chain, Happiness, levels and credits without Unity
+    ┃  runs the resource chain, Happiness, levels, terraforming and credits
     ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      MaxPasses          const int           200 chain passes
     ┃      settings           EconomySettings
@@ -47,16 +47,22 @@ namespace Driftward.Economy
     ┃      cheer              double              colonists kept cheerful
     ┃      happiness          double              0 to cap
     ┃      incomeMultiplier   double              ×0.5 to ×1.5 by default
+    ┃      creditsBonus       double              1, raised by finished projects
+    ┃      outputBonus        double[]            per resource, from finished projects
     ┃      Credits            double              the only thing saved up
     ┃      Level              int                 0 = Landing Pod
+    ┃      ProjectsDone       int                 finished, in order
+    ┃      IsProjectRunning   bool                paid to start
+    ┃      ProjectProgress    double              on the current project
     ┃      LevelReached       event Action<int>   new level
+    ┃      ProjectFinished    event Action<TerraformProjectDefinition>
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      TryBuy(int)                        →  bool
-    ┃      Tick(double)                       →  void
-    ┃      ApplyOfflineEarnings(TimeSpan)     →  double
-    ┃      PreviewCreditsPerSecondGain(int)   →  double
-    ┃      ToSaveData(DateTime)               →  ColonySaveData
-    ┃      LoadFrom(ColonySaveData)           →  void
+    ┃      TryBuy(int)                      →  bool
+    ┃      TryStartProject()                →  bool
+    ┃      Tick(double)                     →  void
+    ┃      ApplyOfflineEarnings(TimeSpan)   →  double
+    ┃      ToSaveData(DateTime)             →  ColonySaveData
+    ┃      LoadFrom(ColonySaveData)         →  void
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      ColonyEconomy.Awake, tests, balance sim   lives for the scene
     */
@@ -236,10 +242,8 @@ namespace Driftward.Economy
 
         private bool MeetsNextLevel() => HasPopulationForNextLevel && HasHappinessForNextLevel && HasProjectForNextLevel;
 
-        /// <summary>True when every project the next level needs is finished (or it needs none).</summary>
         public bool HasProjectForNextLevel => NextLevel != null && ProjectsNeededForNextLevel.Count == 0;
 
-        /// <summary>The first project the next level still waits on, or null if none.</summary>
         public TerraformProjectDefinition ProjectNeededForNextLevel
         {
             get
@@ -249,7 +253,6 @@ namespace Driftward.Economy
             }
         }
 
-        /// <summary>Every project the next level still waits on, in the order they're done. Empty if none.</summary>
         public List<TerraformProjectDefinition> ProjectsNeededForNextLevel
         {
             get
@@ -272,10 +275,12 @@ namespace Driftward.Economy
             }
         }
 
-        /// <summary>
-        /// How far along a project looks, from 0 to 1, for visuals: 1 once
-        /// it's finished, its progress while it runs, 0 before it starts.
-        /// </summary>
+        /*
+        ┌─ ColonyEconomyModel ────────────────────────────
+        │  how far along a project looks, 0 to 1, for visuals
+        ├─ example ───────────────────────────────────────
+        │      done  →  1; running at 40%  →  0.4; not started  →  0
+        */
         public double GetProjectStage(string id)
         {
             for (int i = 0; i < rules.Projects.Length; i++)
@@ -296,29 +301,29 @@ namespace Driftward.Economy
             return 0;
         }
 
-        // ---------- Terraforming ----------
+        // ─── terraforming ────────────────────────────────────────────────
 
-        /// <summary>How many projects are finished. They go in order, so these are the first ones.</summary>
         public int ProjectsDone { get; private set; }
 
         public int ProjectCount => rules.Projects.Length;
 
         public TerraformProjectDefinition GetProject(int index) => rules.Projects[index];
 
-        /// <summary>The project to work on now (running or not started yet), or null when all are done.</summary>
         public TerraformProjectDefinition CurrentProject => ProjectsDone < rules.Projects.Length ? rules.Projects[ProjectsDone] : null;
 
-        /// <summary>True once the player has paid to start the current project.</summary>
         public bool IsProjectRunning { get; private set; }
 
-        /// <summary>Progress on the current project.</summary>
         public double ProjectProgress { get; private set; }
 
-        /// <summary>Progress on the current project from 0 to 1.</summary>
         public double ProjectFraction =>
             CurrentProject == null ? 1 : CurrentProject.progressNeeded <= 0 ? 1 : Math.Min(1, ProjectProgress / CurrentProject.progressNeeded);
 
-        /// <summary>Progress per second the current project would get from the colony's spare resources.</summary>
+        /*
+        ┌─ ColonyEconomyModel ────────────────────────────
+        │  progress per second from spare resources
+        ├─ example ───────────────────────────────────────
+        │      feeds Sunlight 1, 10 spare Sunlight/s  →  10
+        */
         public double ProjectRate
         {
             get
@@ -339,7 +344,12 @@ namespace Driftward.Economy
             }
         }
 
-        /// <summary>Seconds until the running project is done at today's rate; infinity if it isn't moving.</summary>
+        /*
+        ┌─ ColonyEconomyModel ────────────────────────────
+        │  seconds until the running project finishes at today's rate
+        ├─ example ───────────────────────────────────────
+        │      600 left, 10/s  →  60; not moving  →  ∞
+        */
         public double ProjectSecondsLeft
         {
             get
@@ -349,15 +359,18 @@ namespace Driftward.Economy
             }
         }
 
-        /// <summary>What buildings make beyond what other buildings use, per second. Never below 0.</summary>
+        /*
+        ┌─ ColonyEconomyModel ────────────────────────────
+        │  what buildings make beyond what others use, per second
+        ├─ example ───────────────────────────────────────
+        │      Sunlight 12 made, 8 used  →  4; short  →  0
+        */
         public double GetSpare(ResourceType resource) => Math.Max(0, supply[(int)resource] - demand[(int)resource]);
 
-        /// <summary>True when the current project could be started if the player had the credits.</summary>
         public bool IsProjectAvailable => CurrentProject != null && !IsProjectRunning && Level >= CurrentProject.requiredLevel;
 
         public bool CanStartProject => IsProjectAvailable && Credits >= CurrentProject.startCost;
 
-        /// <summary>Pays for and starts the current project. Returns true if it started.</summary>
         public bool TryStartProject()
         {
             if (!CanStartProject)
@@ -371,7 +384,6 @@ namespace Driftward.Economy
             return true;
         }
 
-        /// <summary>Raised when a project is finished, with the project.</summary>
         public event Action<TerraformProjectDefinition> ProjectFinished;
 
         public bool IsProjectDone(string id)
@@ -429,7 +441,12 @@ namespace Driftward.Economy
             return bonus;
         }
 
-        /// <summary>What all credits are multiplied by because of finished projects.</summary>
+        /*
+        ┌─ ColonyEconomyModel ────────────────────────────
+        │  credit multiplier from finished projects
+        ├─ example ───────────────────────────────────────
+        │      one project with creditsBonus 0.25 done  →  1.25
+        */
         public double CreditsBonus
         {
             get
@@ -534,7 +551,6 @@ namespace Driftward.Economy
 
         // ─── time ────────────────────────────────────────────────────────
 
-        /// <summary>Adds the earnings and project progress for the given number of seconds.</summary>
         public void Tick(double seconds)
         {
             Advance(seconds);
@@ -571,13 +587,16 @@ namespace Driftward.Economy
             }
         }
 
-        /// <summary>
-        /// Gives the player what the colony earned while the game was closed,
-        /// capped at maxOfflineHours, and moves the running project along.
-        /// Returns the credits added. A project that finishes while away
-        /// gives its bonus from that moment on.
-        /// A negative time (the phone's clock was moved back) earns nothing.
-        /// </summary>
+        /*
+        ┌─ ColonyEconomyModel ────────────────────────────
+        │  pays time away and moves the running project, capped at maxOfflineHours
+        ├─ in ────────────────────────────────────────────
+        │      timeAway   TimeSpan   negative (clock moved back) earns 0
+        ├─ out ───────────────────────────────────────────
+        │      double   credits added, bonus from when a project finished
+        ├─ example ───────────────────────────────────────
+        │      1/s, away 2 h, no project  →  7200
+        */
         public double ApplyOfflineEarnings(TimeSpan timeAway)
         {
             double seconds = Math.Min(timeAway.TotalSeconds, settings.maxOfflineHours * 3600.0);
@@ -686,7 +705,6 @@ namespace Driftward.Economy
             incomeMultiplier = h.minIncome + (h.maxIncome - h.minIncome) * happiness;
         }
 
-        /// <summary>The highest Happiness can go right now.</summary>
         public double HappinessCap
         {
             get

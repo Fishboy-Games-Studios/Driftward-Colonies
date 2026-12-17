@@ -15,7 +15,7 @@ namespace Driftward.Tests.Balance
 {
     /*
     ┏━ BalanceSimTests ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃  plays two simulated hours with bots and writes a balance report
+    ┃  plays three simulated hours with bots and writes a balance report
     ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      CatalogPath   const string   "Assets/Data/BuildingCatalog.asset"
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

@@ -11,14 +11,17 @@ namespace Driftward.Tests.Balance
     ┏━ BalanceSimulator ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃  plays the real economy model with a bot, deterministically
     ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      AllStrategies   Strategy[]   Greedy, Guided, Cheapest (report order)
-    ┃      ReportMinutes   int[]        1, 3, 5, 15, 30, 60, 120, 180
-    ┃      buildings       IReadOnlyList<BuildingDefinition>
-    ┃      rules           BuildingRules
-    ┃      settings        EconomySettings
+    ┃      AllStrategies     Strategy[]   Greedy, Guided, Cheapest (report order)
+    ┃      ReportMinutes     int[]        1, 3, 5, 15, 30, 60, 120, 180
+    ┃      buildings         IReadOnlyList<BuildingDefinition>
+    ┃      rules             BuildingRules
+    ┃      settings          EconomySettings
+    ┃      TimelineMinutes   const int    120, where pacing matters most
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      Run(Strategy, int)   →  Result
     ┃      Describe(Result)     →  string
+    ┃      Timeline(Result)     →  List<NewThing>
+    ┃      BiggestGap(Result)   →  (int from, int to)
     ┃      Duration(int)        →  string
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      BalanceSimTests   one per test run
@@ -73,6 +76,7 @@ namespace Driftward.Tests.Balance
         ┃      FirstMilestoneAt                         Dictionary<int, int>
         ┃      FinalCounts                              Dictionary<string, int>
         ┃      LevelReachedAt                           SortedDictionary<int, int>         by level number
+        ┃      ProjectStartedAt, ProjectDoneAt          Dictionary<string, int>            seconds, by project id
         ┃      Purchases                                int
         ┃      LongestWaitSeconds, LongestWaitEndedAt   int
         ┃      LongestWaitFirstHour                     int
@@ -547,14 +551,18 @@ namespace Driftward.Tests.Balance
             return s.ToString();
         }
 
-        /// <summary>Minutes the timeline covers: the first two hours, where pacing matters most.</summary>
         public const int TimelineMinutes = 120;
 
-        /// <summary>
-        /// Something new for the player at a moment in time: a building
-        /// unlocking, a colony level, or a terraforming project finishing.
-        /// Project starts are listed too, but don't count as new.
-        /// </summary>
+        /*
+        ┏━ NewThing ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        ┃  marks something new for the player at a moment
+        ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        ┃      Seconds   int
+        ┃      What      string   unlock, level or project
+        ┃      Counts    bool     false for project starts
+        ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        ┃      BalanceSimulator.Timeline   one per event
+        */
         public readonly struct NewThing
         {
             public NewThing(int seconds, string what, bool counts)
@@ -569,7 +577,6 @@ namespace Driftward.Tests.Balance
             public bool Counts { get; }
         }
 
-        /// <summary>Everything new in the first TimelineMinutes, in time order.</summary>
         public List<NewThing> Timeline(Result r)
         {
             var things = new List<NewThing>();
@@ -606,7 +613,12 @@ namespace Driftward.Tests.Balance
             return things.OrderBy(x => x.Seconds).ThenBy(x => x.Counts ? 0 : 1).ToList();
         }
 
-        /// <summary>The longest stretch in the first TimelineMinutes with nothing new: (from, to) in seconds.</summary>
+        /*
+        ┌─ BalanceSimulator ──────────────────────────────
+        │  the longest early stretch with nothing new
+        ├─ example ───────────────────────────────────────
+        │      new things at 300 s and 900 s only  →  (300, 900)
+        */
         public (int from, int to) BiggestGap(Result r)
         {
             int end = TimelineMinutes * 60;

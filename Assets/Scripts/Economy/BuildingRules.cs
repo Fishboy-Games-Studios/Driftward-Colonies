@@ -17,9 +17,10 @@ namespace Driftward.Economy
     ┏━ BuildingRules ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃  holds unlock, milestone and Happiness rules shared by a roster
     ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      Levels                  ColonyLevelDefinition[]   first is the start
-    ┃      UnlockAtPreviousCount   int                       3 by default
-    ┃      Milestones              int[]                     ×2 output each, smallest first
+    ┃      Levels                  ColonyLevelDefinition[]        first is the start
+    ┃      Projects                TerraformProjectDefinition[]   done in order
+    ┃      UnlockAtPreviousCount   int                            3 by default
+    ┃      Milestones              int[]                          ×2 output each, smallest first
     ┃      Happiness               HappinessSettings
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      BuildingCatalog.Rules, BuildingRules.Default   new copy each read
@@ -45,10 +46,8 @@ namespace Driftward.Economy
 
         public ColonyLevelDefinition[] Levels { get; }
 
-        /// <summary>Terraforming projects, in the order they're done.</summary>
         public TerraformProjectDefinition[] Projects { get; }
 
-        /// <summary>How many of the building above you need before the next one unlocks.</summary>
         public int UnlockAtPreviousCount { get; }
 
         public int[] Milestones { get; }

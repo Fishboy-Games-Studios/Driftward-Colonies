@@ -16,11 +16,12 @@ namespace Driftward.Economy
     ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      ScriptableObject
     ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      buildings               List<BuildingDefinition>      top to bottom
-    ┃      unlockAtPreviousCount   int                           3, min 0
-    ┃      milestones              int[]                         25, 50, 100, 200
+    ┃      buildings               List<BuildingDefinition>           top to bottom
+    ┃      unlockAtPreviousCount   int                                3, min 0
+    ┃      milestones              int[]                              25, 50, 100, 200
     ┃      happiness               HappinessSettings
-    ┃      levels                  List<ColonyLevelDefinition>   first is the start
+    ┃      levels                  List<ColonyLevelDefinition>        first is the start
+    ┃      projects                List<TerraformProjectDefinition>   done in order
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      Assets > Create > Driftward > Building Catalog   asset file
     */
