@@ -22,6 +22,8 @@ namespace Driftward.Economy
     ┃      happiness               HappinessSettings
     ┃      levels                  List<ColonyLevelDefinition>        first is the start
     ┃      projects                List<TerraformProjectDefinition>   done in order
+    ┃      boosts                  BoostSettings                      Crystal boost prices
+    ┃      upgradeAtCount          int                                10, min 1
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      Assets > Create > Driftward > Building Catalog   asset file
     */
@@ -46,8 +48,14 @@ namespace Driftward.Economy
         [Tooltip("Terraforming projects, done one at a time in this order (Fresh Air first).")]
         [SerializeField] private List<TerraformProjectDefinition> projects = new List<TerraformProjectDefinition>();
 
+        [Tooltip("How many of a building the player needs before choosing one of its two upgrades.")]
+        [SerializeField, Min(1)] private int upgradeAtCount = 10;
+
+        [Tooltip("What the Crystal boosts (Sunny Spell, Time Skip) cost and do.")]
+        [SerializeField] private BoostSettings boosts = new BoostSettings();
+
         public IReadOnlyList<BuildingDefinition> Buildings => buildings;
 
-        public BuildingRules Rules => new BuildingRules(unlockAtPreviousCount, milestones, happiness, levels.ToArray(), projects.ToArray());
+        public BuildingRules Rules => new BuildingRules(unlockAtPreviousCount, milestones, happiness, levels.ToArray(), projects.ToArray(), boosts, upgradeAtCount);
     }
 }

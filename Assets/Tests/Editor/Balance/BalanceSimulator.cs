@@ -11,12 +11,16 @@ namespace Driftward.Tests.Balance
     ┏━ BalanceSimulator ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃  plays the real economy model with a bot, deterministically
     ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      AllStrategies     Strategy[]   Greedy, Guided, Cheapest (report order)
-    ┃      ReportMinutes     int[]        1, 3, 5, 15, 30, 60, 120, 180
-    ┃      buildings         IReadOnlyList<BuildingDefinition>
-    ┃      rules             BuildingRules
-    ┃      settings          EconomySettings
-    ┃      TimelineMinutes   const int    120, where pacing matters most
+    ┃      AllStrategies          Strategy[]                        Greedy, Guided, Cheapest (report order)
+    ┃      ReportMinutes          int[]                             1, 3, 5, 15, 30, 60, 120, 180
+    ┃      buildings              IReadOnlyList<BuildingDefinition>
+    ┃      rules                  BuildingRules
+    ┃      settings               EconomySettings
+    ┃      TimelineMinutes        const int                         120, where pacing matters most
+    ┃      CrystalsPerMinigame    double                            5, set from the minigame assets
+    ┃      MinigameEverySeconds   int                               600
+    ┃      Modifiers              ColonyModifiers                   null for none, simulates a drifted colony
+    ┃      EverySecond            Action<ColonyEconomyModel, int>   hook for systems bots skip, like research
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      Run(Strategy, int)   →  Result
     ┃      Describe(Result)     →  string
@@ -32,18 +36,35 @@ namespace Driftward.Tests.Balance
         ┏━ Strategy ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
         ┃  names how the bot chooses what to buy
         ┣━ cases ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-        ┃      Greedy     best credits/sec per credit, support included
-        ┃      Cheapest   cheapest affordable, right away
-        ┃      Guided     follows the goal line, else cheapest
+        ┃      Greedy           best credits/sec per credit, support included
+        ┃      Cheapest         cheapest affordable, right away
+        ┃      Guided           follows the goal line, else cheapest
+        ┃      GuidedTimeSkip   Guided, plays minigames, buys Time Skips
+        ┃      GuidedSunny      Guided, plays minigames, buys Sunny Spells
         */
         public enum Strategy
         {
             Greedy,
             Cheapest,
             Guided,
+            GuidedTimeSkip,
+            GuidedSunny,
         }
 
-        public static readonly Strategy[] AllStrategies = { Strategy.Greedy, Strategy.Guided, Strategy.Cheapest };
+        public static readonly Strategy[] AllStrategies =
+            { Strategy.Greedy, Strategy.Guided, Strategy.Cheapest, Strategy.GuidedTimeSkip, Strategy.GuidedSunny };
+
+        public double CrystalsPerMinigame { get; set; } = 5;
+
+        public ColonyModifiers Modifiers { get; set; }
+
+        public Action<ColonyEconomyModel, int> EverySecond { get; set; }
+
+        public int MinigameEverySeconds { get; set; } = 600;
+
+        private static bool IsGuided(Strategy s) => s == Strategy.Guided || s == Strategy.GuidedTimeSkip || s == Strategy.GuidedSunny;
+
+        private static bool PlaysMinigames(Strategy s) => s == Strategy.GuidedTimeSkip || s == Strategy.GuidedSunny;
 
         private static readonly int[] ReportMinutes = { 1, 3, 5, 15, 30, 60, 120, 180 };
         private static readonly ResourceType[] Resources = (ResourceType[])Enum.GetValues(typeof(ResourceType));
@@ -77,6 +98,9 @@ namespace Driftward.Tests.Balance
         ┃      FinalCounts                              Dictionary<string, int>
         ┃      LevelReachedAt                           SortedDictionary<int, int>         by level number
         ┃      ProjectStartedAt, ProjectDoneAt          Dictionary<string, int>            seconds, by project id
+        ┃      CrystalsEarned, BoostsBought             int
+        ┃      BoostCredits                             double                             Time Skip pay, or Sunny Spell's extra
+        ┃      TotalCredits                             double                             boosts included
         ┃      Purchases                                int
         ┃      LongestWaitSeconds, LongestWaitEndedAt   int
         ┃      LongestWaitFirstHour                     int
@@ -108,11 +132,15 @@ namespace Driftward.Tests.Balance
             public int LongestWaitEndedAt;
             public int LongestWaitFirstHour;
             public double FinalCreditsPerSecond;
+            public int CrystalsEarned;
+            public int BoostsBought;
+            public double BoostCredits;
+            public double TotalCredits;
         }
 
         public Result Run(Strategy strategy, int seconds = 7200)
         {
-            var model = new ColonyEconomyModel(settings, buildings, rules);
+            var model = new ColonyEconomyModel(settings, buildings, rules, Modifiers);
             var result = new Result { Strategy = strategy, Seconds = seconds };
             var shortRun = new Dictionary<ResourceType, int>();
             foreach (ResourceType r in Resources)
@@ -128,14 +156,51 @@ namespace Driftward.Tests.Balance
             int lastPurchase = 0;
             Record(model, result, 0);
 
+            double crystalPart = 0;
             for (int t = 1; t <= seconds; t++)
             {
+                double earning = model.BoostedCreditsPerSecond;
+                result.TotalCredits += earning;
+                if (model.IsSunny)
+                {
+                    result.BoostCredits += earning - model.CreditsPerSecond;
+                }
+
                 model.Tick(1);
+                EverySecond?.Invoke(model, t);
+
+                if (PlaysMinigames(strategy))
+                {
+                    if (t % MinigameEverySeconds == 0)
+                    {
+                        // Fractions carry over, so 5.5 a game pays 5, 6, 5, 6...
+                        crystalPart += CrystalsPerMinigame;
+                        int whole = (int)Math.Floor(crystalPart);
+                        crystalPart -= whole;
+                        model.AddCrystals(whole);
+                        result.CrystalsEarned += whole;
+                    }
+
+                    if (strategy == Strategy.GuidedTimeSkip)
+                    {
+                        double paid = model.TryBuyTimeSkip();
+                        if (paid > 0)
+                        {
+                            result.BoostsBought++;
+                            result.BoostCredits += paid;
+                            result.TotalCredits += paid;
+                        }
+                    }
+                    else if (!model.IsSunny && model.TryBuySunnySpell())
+                    {
+                        result.BoostsBought++;
+                    }
+                }
 
                 // Every strategy starts the next project as soon as it can
                 // pay; the guided player waits until the goal line says so.
                 if (model.CanStartProject &&
-                    (strategy != Strategy.Guided || ColonyGoals.Next(model).Kind == GoalKind.StartProject) &&
+                    (!IsGuided(strategy) || ColonyGoals.Next(model).Kind == GoalKind.StartProject) &&
                     model.TryStartProject())
                 {
                     result.ProjectStartedAt[model.CurrentProject.id] = t;
@@ -282,6 +347,8 @@ namespace Driftward.Tests.Balance
                 case Strategy.Cheapest:
                     return ChooseCheapest(model);
                 case Strategy.Guided:
+                case Strategy.GuidedTimeSkip:
+                case Strategy.GuidedSunny:
                     return ChooseGuided(model);
                 default:
                     return ChooseGreedy(model);
@@ -294,6 +361,20 @@ namespace Driftward.Tests.Balance
             if (goal.Kind == GoalKind.StartProject)
             {
                 return -1; // Saving up for the project.
+            }
+
+            if (goal.Kind == GoalKind.ChooseUpgrade)
+            {
+                // A new player takes the first upgrade they can pay for.
+                for (int c = 0; c < model.GetUpgradeCount(goal.BuildingIndex); c++)
+                {
+                    if (model.TryChooseUpgrade(goal.BuildingIndex, c))
+                    {
+                        break;
+                    }
+                }
+
+                return -1;
             }
 
             if (goal.BuildingIndex < 0)
@@ -470,7 +551,7 @@ namespace Driftward.Tests.Balance
         {
             var data = model.ToSaveData(DateTime.UtcNow);
             data.credits = credits;
-            var copy = new ColonyEconomyModel(settings, buildings, rules);
+            var copy = new ColonyEconomyModel(settings, buildings, rules, Modifiers);
             copy.LoadFrom(data);
             return copy;
         }
@@ -547,6 +628,15 @@ namespace Driftward.Tests.Balance
 
             s.AppendLine();
             s.AppendLine($"  Longest wait between purchases: {Duration(r.LongestWaitFirstHour)} in the first hour, {Duration(r.LongestWaitSeconds)} overall (ending at {Duration(r.LongestWaitEndedAt)})");
+            if (PlaysMinigames(r.Strategy))
+            {
+                double hours = r.Seconds / 3600.0;
+                s.AppendLine(string.Format(CultureInfo.InvariantCulture,
+                    "  Crystals: {0} earned ({1:0} an hour, one minigame every {2}), {3} boosts bought, boosts added {4:0.0}% of all credits",
+                    r.CrystalsEarned, r.CrystalsEarned / hours, Duration(MinigameEverySeconds), r.BoostsBought,
+                    r.TotalCredits > 0 ? 100 * r.BoostCredits / r.TotalCredits : 0));
+            }
+
             AppendTimeline(s, r);
             return s.ToString();
         }

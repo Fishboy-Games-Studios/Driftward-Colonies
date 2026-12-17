@@ -26,6 +26,9 @@ MonoBehaviour:
     happinessAffectsIncome: 0
     cheers: 0
     requiredLevel: 0
+    onlyOnPlanet: 
+    glowsAtNight: 0
+    upgrades: []
   - id: sun_catcher
     displayName: Sun Catcher
     description: Petal-shaped panels that turn to follow the sun.
@@ -41,6 +44,31 @@ MonoBehaviour:
     happinessAffectsIncome: 0
     cheers: 0
     requiredLevel: 0
+    onlyOnPlanet: 
+    glowsAtNight: 0
+    upgrades:
+    - id: mirror_array
+      displayName: Mirror Array
+      description: Polished mirrors make 60% more Sunlight by day, but nothing extra at night.
+      cost: 500
+      outputMultiplier: 1.6
+      useMultiplier: 1
+      cheersMultiplier: 1
+      extraCredits: 0
+      extraCheers: 0
+      extraMakes: []
+      glowsAtNight: 0
+    - id: sun_battery
+      displayName: Sun Battery
+      description: Stores sunshine to glow all night. 25% more Sunlight, day and night.
+      cost: 500
+      outputMultiplier: 1.25
+      useMultiplier: 1
+      cheersMultiplier: 1
+      extraCredits: 0
+      extraCheers: 0
+      extraMakes: []
+      glowsAtNight: 1
   - id: dew_collector
     displayName: Dew Collector
     description: Gathers morning dew into clean, cool water.
@@ -58,6 +86,31 @@ MonoBehaviour:
     happinessAffectsIncome: 0
     cheers: 0
     requiredLevel: 0
+    onlyOnPlanet: 
+    glowsAtNight: 0
+    upgrades:
+    - id: deep_well
+      displayName: Deep Well
+      description: Pumps up 80% more Water, but needs twice the Sunlight.
+      cost: 1000
+      outputMultiplier: 1.8
+      useMultiplier: 2
+      cheersMultiplier: 1
+      extraCredits: 0
+      extraCheers: 0
+      extraMakes: []
+      glowsAtNight: 0
+    - id: fog_net
+      displayName: Fog Net
+      description: Soft nets catch the fog. Same Water, and no Sunlight needed at all.
+      cost: 1000
+      outputMultiplier: 1
+      useMultiplier: 0
+      cheersMultiplier: 1
+      extraCredits: 0
+      extraCheers: 0
+      extraMakes: []
+      glowsAtNight: 0
   - id: garden_dome
     displayName: Garden Dome
     description: A warm glass dome full of growing greens.
@@ -77,6 +130,31 @@ MonoBehaviour:
     happinessAffectsIncome: 0
     cheers: 0
     requiredLevel: 0
+    onlyOnPlanet: 
+    glowsAtNight: 0
+    upgrades:
+    - id: tall_greenhouse
+      displayName: Tall Greenhouse
+      description: Stacked shelves grow 70% more Harvest, and drink 60% more.
+      cost: 2500
+      outputMultiplier: 1.7
+      useMultiplier: 1.6
+      cheersMultiplier: 1
+      extraCredits: 0
+      extraCheers: 0
+      extraMakes: []
+      glowsAtNight: 0
+    - id: dry_garden
+      displayName: Dry Garden
+      description: Hardy plants. 10% less Harvest from half the Sunlight and Water.
+      cost: 2500
+      outputMultiplier: 0.9
+      useMultiplier: 0.5
+      cheersMultiplier: 1
+      extraCredits: 0
+      extraCheers: 0
+      extraMakes: []
+      glowsAtNight: 0
   - id: cozy_home
     displayName: Cozy Home
     description: A snug little home for four colonists, who each earn their keep.
@@ -96,6 +174,91 @@ MonoBehaviour:
     happinessAffectsIncome: 1
     cheers: 0
     requiredLevel: 0
+    onlyOnPlanet: 
+    glowsAtNight: 0
+    upgrades:
+    - id: family_home
+      displayName: Family Home
+      description: Room for 50% more colonists, who eat 50% more.
+      cost: 6000
+      outputMultiplier: 1.5
+      useMultiplier: 1.5
+      cheersMultiplier: 1
+      extraCredits: 0
+      extraCheers: 0
+      extraMakes: []
+      glowsAtNight: 0
+    - id: hearth_home
+      displayName: Hearth Home
+      description: A crackling fireplace in every home cheers up 6 colonists.
+      cost: 6000
+      outputMultiplier: 1
+      useMultiplier: 1
+      cheersMultiplier: 1
+      extraCredits: 0
+      extraCheers: 6
+      extraMakes: []
+      glowsAtNight: 0
+  - id: warm_lantern
+    displayName: Warm Lantern
+    description: Burns harvest oil for a steady glow through the long night.
+    purchasable: 1
+    startingCount: 0
+    baseCost: 150
+    costGrowth: 1.14
+    uses:
+    - resource: 2
+      amount: 1
+    makes:
+    - resource: 0
+      amount: 5
+    creditsPerSecond: 0
+    happinessAffectsIncome: 0
+    cheers: 0
+    requiredLevel: 0
+    onlyOnPlanet: frost_moon
+    glowsAtNight: 1
+    upgrades: []
+  - id: shade_sail
+    displayName: Shade Sail
+    description: Cool shade where dew gathers, even in the desert. Needs no oasis.
+    purchasable: 1
+    startingCount: 0
+    baseCost: 200
+    costGrowth: 1.14
+    uses:
+    - resource: 0
+      amount: 4
+    makes:
+    - resource: 1
+      amount: 3
+    creditsPerSecond: 0
+    happinessAffectsIncome: 0
+    cheers: 0
+    requiredLevel: 0
+    onlyOnPlanet: desert
+    glowsAtNight: 0
+    upgrades: []
+  - id: fishing_pier
+    displayName: Fishing Pier
+    description: Fishers bring in Harvest and sell the extra. One plot, two jobs.
+    purchasable: 1
+    startingCount: 0
+    baseCost: 300
+    costGrowth: 1.15
+    uses:
+    - resource: 3
+      amount: 2
+    makes:
+    - resource: 2
+      amount: 4
+    creditsPerSecond: 2
+    happinessAffectsIncome: 1
+    cheers: 0
+    requiredLevel: 0
+    onlyOnPlanet: archipelago
+    glowsAtNight: 0
+    upgrades: []
   - id: campfire
     displayName: Campfire
     description: Songs, stories and roasted snacks. Cheers up 12 colonists.
@@ -111,6 +274,31 @@ MonoBehaviour:
     happinessAffectsIncome: 0
     cheers: 12
     requiredLevel: 1
+    onlyOnPlanet: 
+    glowsAtNight: 0
+    upgrades:
+    - id: bonfire
+      displayName: Bonfire
+      description: A big blaze cheers up twice as many, and burns twice the Harvest.
+      cost: 8000
+      outputMultiplier: 1
+      useMultiplier: 2
+      cheersMultiplier: 2
+      extraCredits: 0
+      extraCheers: 0
+      extraMakes: []
+      glowsAtNight: 0
+    - id: story_circle
+      displayName: Story Circle
+      description: Storytellers pass the hat. Each one earns 3 credits a second too.
+      cost: 8000
+      outputMultiplier: 1
+      useMultiplier: 1
+      cheersMultiplier: 1
+      extraCredits: 3
+      extraCheers: 0
+      extraMakes: []
+      glowsAtNight: 0
   - id: pebble_quarry
     displayName: Pebble Quarry
     description: A crew of six sifts the hills for useful ore.
@@ -130,6 +318,33 @@ MonoBehaviour:
     happinessAffectsIncome: 0
     cheers: 0
     requiredLevel: 1
+    onlyOnPlanet: 
+    glowsAtNight: 0
+    upgrades:
+    - id: deep_mine
+      displayName: Deep Mine
+      description: Digs deeper for 70% more Ore, with a 50% bigger crew.
+      cost: 60000
+      outputMultiplier: 1.7
+      useMultiplier: 1.5
+      cheersMultiplier: 1
+      extraCredits: 0
+      extraCheers: 0
+      extraMakes: []
+      glowsAtNight: 0
+    - id: sifting_sluice
+      displayName: Sifting Sluice
+      description: Washes the ore and pours 4 Water a second back out.
+      cost: 60000
+      outputMultiplier: 1
+      useMultiplier: 1
+      cheersMultiplier: 1
+      extraCredits: 0
+      extraCheers: 0
+      extraMakes:
+      - resource: 1
+        amount: 4
+      glowsAtNight: 0
   - id: trading_post
     displayName: Trading Post
     description: Passing traders swap credits for your ore, 15 for each one.
@@ -149,6 +364,9 @@ MonoBehaviour:
     happinessAffectsIncome: 0
     cheers: 0
     requiredLevel: 1
+    onlyOnPlanet: 
+    glowsAtNight: 0
+    upgrades: []
   - id: mist_tower
     displayName: Mist Tower
     description: A tall tower that wrings fresh water out of the morning mist.
@@ -166,6 +384,9 @@ MonoBehaviour:
     happinessAffectsIncome: 0
     cheers: 0
     requiredLevel: 2
+    onlyOnPlanet: 
+    glowsAtNight: 0
+    upgrades: []
   - id: orchard_terrace
     displayName: Orchard Terrace
     description: Step-farmed fruit trees that feed a whole village.
@@ -185,6 +406,9 @@ MonoBehaviour:
     happinessAffectsIncome: 0
     cheers: 0
     requiredLevel: 2
+    onlyOnPlanet: 
+    glowsAtNight: 0
+    upgrades: []
   - id: treetop_lodge
     displayName: Treetop Lodge
     description: Twenty colonists live up among the leaves, with a lovely view.
@@ -204,6 +428,9 @@ MonoBehaviour:
     happinessAffectsIncome: 1
     cheers: 0
     requiredLevel: 2
+    onlyOnPlanet: 
+    glowsAtNight: 0
+    upgrades: []
   - id: tea_house
     displayName: Tea House
     description: Warm drinks and good company. Cheers up lots of colonists.
@@ -221,6 +448,9 @@ MonoBehaviour:
     happinessAffectsIncome: 0
     cheers: 80
     requiredLevel: 2
+    onlyOnPlanet: 
+    glowsAtNight: 0
+    upgrades: []
   - id: sun_spire
     displayName: Sun Spire
     description: Ore-crystal mirrors gather sunlight for the whole town. Needs a crew.
@@ -240,6 +470,9 @@ MonoBehaviour:
     happinessAffectsIncome: 0
     cheers: 0
     requiredLevel: 3
+    onlyOnPlanet: 
+    glowsAtNight: 0
+    upgrades: []
   - id: sky_market
     displayName: Sky Market
     description: Traders from across the stars buy your goods for a fine price.
@@ -261,6 +494,9 @@ MonoBehaviour:
     happinessAffectsIncome: 0
     cheers: 0
     requiredLevel: 3
+    onlyOnPlanet: 
+    glowsAtNight: 0
+    upgrades: []
   - id: festival_green
     displayName: Festival Green
     description: Music, lanterns and dancing every evening. The whole town joins in.
@@ -278,6 +514,9 @@ MonoBehaviour:
     happinessAffectsIncome: 0
     cheers: 600
     requiredLevel: 3
+    onlyOnPlanet: 
+    glowsAtNight: 0
+    upgrades: []
   unlockAtPreviousCount: 3
   milestones: 190000003200000064000000c8000000i
   happiness:
@@ -377,3 +616,10 @@ MonoBehaviour:
     - resource: 3
       amount: 0.25
     creditsBonus: 0.25
+  upgradeAtCount: 10
+  boosts:
+    sunnySpellCost: 20
+    sunnySpellMinutes: 10
+    sunnySpellMultiplier: 2
+    timeSkipCost: 45
+    timeSkipMinutes: 30

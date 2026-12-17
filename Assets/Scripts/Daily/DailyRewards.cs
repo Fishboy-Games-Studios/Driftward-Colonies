@@ -1,0 +1,268 @@
+/*
+╔═ DailyRewards.cs ═════════════════════════════════════════════════════════════════════
+║  game logic · daily rewards
+╠═ declares ════════════════════════════════════════════════════════════════════════════
+║      Mission        class
+║      DailyRewards   class
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      ColonyEconomy  →  lasts across drifts
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Driftward.Save;
+
+namespace Driftward.Daily
+{
+    /*
+    ┏━ Mission ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  tracks one of today's missions and its progress
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Definition   MissionDefinition
+    ┃      Progress     double   toward Definition.target
+    ┃      Claimed      bool
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      DailyRewards   drawn each day, saved with the colony
+    */
+    public sealed class Mission
+    {
+        public Mission(MissionDefinition definition, double progress = 0, bool claimed = false)
+        {
+            Definition = definition ?? throw new ArgumentNullException(nameof(definition));
+            Progress = Math.Max(0, progress);
+            Claimed = claimed;
+        }
+
+        public MissionDefinition Definition { get; }
+        public double Progress { get; internal set; }
+        public bool Claimed { get; internal set; }
+        public bool IsComplete => Progress >= Definition.target - 1e-9;
+        public bool CanClaim => IsComplete && !Claimed;
+        public double Fraction => Math.Min(1, Progress / Math.Max(1e-9, Definition.target));
+    }
+
+    /*
+    ┏━ DailyRewards ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  runs the login gift and missions by local day, guarding the clock
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      settings         DailySettings
+    ┃      missions         List<Mission>   today's
+    ┃      LatestSeenUtc    DateTime        never trusted to go back past this
+    ┃      ClockMovedBack   bool            beyond the slack, day held
+    ┃      Today            int             days since 0001-01-01 local, -1 before Observe
+    ┃      GiftClaimedDay   int             -1 if never
+    ┃      Streak           int             days in a row, counting the last claim
+    ┃      MissionDay       int             day the missions were drawn
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Observe(DateTime, TimeSpan)   →  void
+    ┃      ClaimGift()                   →  int
+    ┃      Record(MissionKind, double)   →  void
+    ┃      ClaimMission(int)             →  int
+    ┃      WriteTo(ColonySaveData)       →  void
+    ┃      ReadFrom(ColonySaveData)      →  void
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      ColonyEconomy   lasts across drifts
+    */
+    public sealed class DailyRewards
+    {
+        private readonly DailySettings settings;
+        private readonly List<Mission> missions = new List<Mission>();
+
+        public DailyRewards(DailySettings settings)
+        {
+            this.settings = settings ?? throw new ArgumentNullException(nameof(settings));
+        }
+
+        public DailySettings Settings => settings;
+
+        public DateTime LatestSeenUtc { get; private set; } = DateTime.MinValue;
+
+        public bool ClockMovedBack { get; private set; }
+
+        public int Today { get; private set; } = -1;
+
+        public int GiftClaimedDay { get; private set; } = -1;
+
+        public int Streak { get; private set; }
+
+        public int MissionDay { get; private set; } = -1;
+
+        public IReadOnlyList<Mission> Missions => missions;
+
+        public bool GiftReady => Today >= 0 && Today > GiftClaimedDay;
+
+        /*
+        ┌─ DailyRewards ──────────────────────────────────
+        │  the streak day the next gift counts as
+        ├─ example ───────────────────────────────────────
+        │      claimed yesterday on day 3  →  4; missed a day  →  1
+        */
+        public int NextStreakDay => GiftClaimedDay >= 0 && Today == GiftClaimedDay + 1 ? Streak + 1 : 1;
+
+        public int NextGift => settings.GiftFor(NextStreakDay);
+
+        public bool AnythingToClaim => GiftReady || missions.Any(m => m.CanClaim);
+
+        /*
+        ┌─ DailyRewards ──────────────────────────────────
+        │  moves the day forward; a new day draws new missions
+        ├─ in ────────────────────────────────────────────
+        │      nowUtc        DateTime
+        │      localOffset   TimeSpan   time zone's offset from UTC now
+        ├─ example ───────────────────────────────────────
+        │      clock set back 2 h  →  ClockMovedBack, day held
+        */
+        public void Observe(DateTime nowUtc, TimeSpan localOffset)
+        {
+            ClockMovedBack = LatestSeenUtc != DateTime.MinValue && nowUtc < LatestSeenUtc - settings.ClockSlack;
+            DateTime trusted = nowUtc > LatestSeenUtc ? nowUtc : LatestSeenUtc;
+            LatestSeenUtc = trusted;
+            Today = Math.Max(Today, DayNumber(trusted, localOffset));
+            if (Today != MissionDay)
+            {
+                DrawMissions(Today);
+            }
+        }
+
+        public static int DayNumber(DateTime utc, TimeSpan localOffset) => (int)((utc + localOffset).Ticks / TimeSpan.TicksPerDay);
+
+        /*
+        ┌─ DailyRewards ──────────────────────────────────
+        │  claims today's gift and moves the streak on
+        ├─ out ───────────────────────────────────────────
+        │      int   Crystals to pay, 0 if none
+        ├─ example ───────────────────────────────────────
+        │      streak day 7  →  15
+        */
+        public int ClaimGift()
+        {
+            if (!GiftReady)
+            {
+                return 0;
+            }
+
+            Streak = NextStreakDay;
+            GiftClaimedDay = Today;
+            return settings.GiftFor(Streak);
+        }
+
+        public void Record(MissionKind kind, double amount = 1)
+        {
+            if (amount <= 0)
+            {
+                return;
+            }
+
+            foreach (Mission m in missions.Where(m => m.Definition.kind == kind && !m.Claimed))
+            {
+                m.Progress = Math.Min(m.Definition.target, m.Progress + amount);
+            }
+        }
+
+        /*
+        ┌─ DailyRewards ──────────────────────────────────
+        │  claims a finished mission
+        ├─ out ───────────────────────────────────────────
+        │      int   Crystals to pay, 0 if not claimable
+        ├─ example ───────────────────────────────────────
+        │      "Buy 10 buildings" done, 5 Crystals  →  5
+        */
+        public int ClaimMission(int index)
+        {
+            if (index < 0 || index >= missions.Count || !missions[index].CanClaim)
+            {
+                return 0;
+            }
+
+            missions[index].Claimed = true;
+            return missions[index].Definition.crystals;
+        }
+
+        /*
+        ┌─ DailyRewards ──────────────────────────────────
+        │  draws a day's missions, one per kind where possible
+        ├─ example ───────────────────────────────────────
+        │      same day number twice  →  same missions
+        */
+        private void DrawMissions(int day)
+        {
+            missions.Clear();
+            MissionDay = day;
+            var random = new Random(day * 7919 + 17);
+            var pool = settings.MissionPool.Where(m => m != null).OrderBy(_ => random.Next()).ToList();
+            var kinds = new HashSet<MissionKind>();
+            foreach (MissionDefinition m in pool)
+            {
+                if (missions.Count >= settings.MissionsPerDay)
+                {
+                    break;
+                }
+
+                if (kinds.Add(m.kind))
+                {
+                    missions.Add(new Mission(m));
+                }
+            }
+
+            // A small pool may not have enough kinds: fill up with anything left.
+            foreach (MissionDefinition m in pool.Where(m => missions.All(x => x.Definition != m)))
+            {
+                if (missions.Count >= settings.MissionsPerDay)
+                {
+                    break;
+                }
+
+                missions.Add(new Mission(m));
+            }
+        }
+
+        // ─── saving ──────────────────────────────────────────────────────
+
+        public void WriteTo(ColonySaveData data)
+        {
+            data.dailyLatestSeenUtcTicks = LatestSeenUtc.Ticks;
+            data.dailyToday = Today;
+            data.giftClaimedDay = GiftClaimedDay;
+            data.giftStreak = Streak;
+            data.missionDay = MissionDay;
+            data.missions = missions.Select(m => new MissionSave { id = m.Definition.id, progress = m.Progress, claimed = m.Claimed }).ToList();
+        }
+
+        /*
+        ┌─ DailyRewards ──────────────────────────────────
+        │  restores the gift, streak, missions and clock guard
+        ├─ example ───────────────────────────────────────
+        │      version 6 save  →  no gift claimed, no missions
+        */
+        public void ReadFrom(ColonySaveData data)
+        {
+            missions.Clear();
+            LatestSeenUtc = DateTime.MinValue;
+            Today = -1;
+            GiftClaimedDay = -1;
+            Streak = 0;
+            MissionDay = -1;
+            if (data == null || data.version < 7)
+            {
+                return;
+            }
+
+            LatestSeenUtc = data.dailyLatestSeenUtcTicks > 0 && data.dailyLatestSeenUtcTicks <= DateTime.MaxValue.Ticks
+                ? new DateTime(data.dailyLatestSeenUtcTicks, DateTimeKind.Utc)
+                : DateTime.MinValue;
+            Today = data.dailyToday;
+            GiftClaimedDay = data.giftClaimedDay;
+            Streak = Math.Max(0, data.giftStreak);
+            MissionDay = data.missionDay;
+            foreach (MissionSave m in data.missions ?? new List<MissionSave>())
+            {
+                MissionDefinition d = m == null ? null : settings.FindMission(m.id);
+                if (d != null)
+                {
+                    missions.Add(new Mission(d, Math.Min(d.target, m.progress), m.claimed));
+                }
+            }
+        }
+    }
+}
