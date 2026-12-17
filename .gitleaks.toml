@@ -1,0 +1,15 @@
+# DRIFT-24: gitleaks config for the Secret scan workflow.
+# Starts from gitleaks' default rules and skips Unity-generated files whose
+# GUIDs and hashes look like keys but aren't. Keep this list short: a path
+# allowlisted here is never scanned.
+title = "Driftward Colonies"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Unity-generated files: .meta GUIDs and package hashes"
+paths = [
+  '''\.meta$''',
+  '''^Packages/packages-lock\.json$''',
+]

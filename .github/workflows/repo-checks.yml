@@ -1,0 +1,22 @@
+# DRIFT-22: .meta files, file names, letter case, conflict markers and LFS.
+# Plain git and Python, so it needs no Unity license.
+name: Repo checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  repo-checks:
+    name: Repo checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          lfs: false # checks the pointers, not the files they point to
+      - run: python3 tools/ci/check_repo.py

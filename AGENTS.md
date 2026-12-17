@@ -68,6 +68,18 @@ When a developer asks for a ticket artifact, follow `.claude/skills/ticket-artif
 
 When a developer asks for a PR, follow `.claude/skills/open-pr/SKILL.md` (in Claude Code: `/open-pr`). It runs through naming, which files to include, project checks, the PR description, and the reviewer.
 
+### Checks on pull requests
+
+GitHub Actions runs these on every PR. Run them locally before pushing with `python3 tools/ci/check_repo.py` (`python` on Windows).
+
+| Check | Workflow | What it catches |
+|---|---|---|
+| Repo checks | `repo-checks.yml` | Missing or orphaned `.meta` files, disallowed file names, paths that differ only by case, conflict markers, LFS files committed without LFS |
+| Naming | `naming.yml` | A branch, PR title or commit message that doesn't follow the rules below. Dev prefixes come from the developer table, so add new developers there |
+| Secret scan | `secret-scan.yml` | Keys, tokens and passwords in the PR's commits (gitleaks, configured in `.gitleaks.toml`). If it finds a real one, rotate it: deleting the commit doesn't un-leak it |
+
+The checks become required on `main` through the ruleset in `.github/rulesets/main.json`. [docs/repo-settings.md](docs/repo-settings.md) says how to apply it and lists the other GitHub settings. Only a repo admin changes those; agents never do.
+
 ## Rules that are easy to break
 
 - **This repo is public.** Never commit API keys, signing files, store credentials, or purchased Asset Store content.
@@ -76,7 +88,7 @@ When a developer asks for a PR, follow `.claude/skills/open-pr/SKILL.md` (in Cla
 - **Use the Unity version in `ProjectSettings/ProjectVersion.txt`.** Upgrading Unity is its own ticket and PR.
 - **Gameplay code is C#.** Unity's IL2CPP turns it into C++ when it builds, so don't write C++ unless a ticket asks for a native plugin.
 - **Developers use both macOS and Windows.** Don't rename a file only by changing its letter case, because neither system treats that as a change. Keep paths short, and use only letters, numbers, dashes, underscores and spaces in file names. Write scripts so they run on both, or provide a PowerShell version.
-- **Scenes and prefabs merge badly.** Keep edits to them small and list every one you touched in the PR.
+- **Scenes and prefabs merge badly.** Keep edits to them small and list every one you touched in the PR. Unity's Smart Merge helps once `tools/setup-smart-merge.sh` (or `.ps1`) has been run in the clone.
 - **Don't add a package or SDK** unless the ticket calls for it or a developer agrees.
 
 ## Code comments
@@ -209,6 +221,8 @@ For example: `will/feature/DRIFT-12-colony-upgrade-timer`
 | `will` | `Willpatbarr` |
 | `devin` | `devinjburch` |
 
+A new developer goes in this table and in `.github/CODEOWNERS`, which requests their review on every PR.
+
 If you don't know who you are working for, run `gh api user --jq .login` and match the account.
 
 **`<type>`** is one of:
@@ -262,4 +276,6 @@ With no ticket: `[chore]: Update gitignore`
 
 ## Releases
 
-Releases are tagged on `main` as `v<major>.<minor>.<patch>`, for example `v0.1.0`. Only create a tag when a developer asks.
+Releases are tagged on `main` as `v<major>.<minor>.<patch>`, for example `v0.1.0`. Only create a tag when a developer asks. Follow [docs/releasing.md](docs/releasing.md) for the version bump, smoke test and tag.
+
+Pushing a tag publishes a GitHub Release (`release.yml`) whose notes list the merged PRs grouped by type. The type labels come from PR titles (`pr-labels.yml`), so a correct title is what puts a PR in the right section.

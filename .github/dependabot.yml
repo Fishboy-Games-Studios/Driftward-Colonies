@@ -1,0 +1,15 @@
+# DRIFT-26: monthly PRs that bump the GitHub Actions our workflows use.
+# Unity packages aren't supported by Dependabot, and upgrading Unity is its
+# own ticket, so only Actions are covered. The Naming check skips bot PRs.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      github-actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: "[chore]"
+    labels: [chore]

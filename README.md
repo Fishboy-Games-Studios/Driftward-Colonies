@@ -8,6 +8,7 @@ An incremental mobile game about building colonies on different planets. Made wi
 2. Clone this repo.
 3. In Unity Hub, install the editor version listed in `ProjectSettings/ProjectVersion.txt` (currently 6.7 LTS, `6000.7.0f1`), with iOS and Android Build Support.
 4. Add the cloned folder to Unity Hub and open it.
+5. Set up Unity's Smart Merge for scenes and prefabs, from the repo root: `tools/setup-smart-merge.sh` on macOS, or `tools\setup-smart-merge.ps1` in PowerShell on Windows. Run it again after upgrading Unity.
 
 ## Windows
 

@@ -1,0 +1,28 @@
+# DRIFT-31: publish a GitHub Release when a version tag is pushed.
+# Tags are created on main only when a developer asks (AGENTS.md, Releases).
+# Building and attaching the APK and IPA is DRIFT-9's job.
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Publish release
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - name: Create the release with notes grouped by type
+        run: |
+          flags=(--title "$TAG" --generate-notes --verify-tag)
+          # v0.2.0-beta.1 and similar are pre-releases
+          case "$TAG" in *-*) flags+=(--prerelease) ;; esac
+          gh release create "$TAG" "${flags[@]}"
