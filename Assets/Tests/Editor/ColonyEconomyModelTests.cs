@@ -1,3 +1,10 @@
+/*
+╔═ ColonyEconomyModelTests.cs ══════════════════════════════════════════════════════════
+║  tests · economy
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      Unity Test Runner  →  EditMode
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System;
 using System.Collections.Generic;
 using System.IO;

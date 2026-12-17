@@ -1,3 +1,10 @@
+/*
+╔═ ColonyHUD.cs ════════════════════════════════════════════════════════════════════════
+║  ui · hud
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      Canvas  →  MoneyLoopTest scene
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using Driftward.Economy;
 using TMPro;
 using UnityEngine;
@@ -254,13 +261,23 @@ namespace Driftward.UI
             return $"{people}   {mood}";
         }
 
-        /// <summary>The popup's text, for example "Welcome back!\nYou were away 2h 5m\nand earned 7.50K credits."</summary>
+        /*
+        ┌─ ColonyHUD ─────────────────────────────────────
+        │  builds the welcome back popup's text
+        ├─ example ───────────────────────────────────────
+        │      7500, 2 h 5 m  →  "Welcome back!\nYou were away 2h 5m\nand earned 7.50K credits."
+        */
         public static string WelcomeBackMessage(double earned, System.TimeSpan away)
         {
             return $"Welcome back!\nYou were away {FormatDuration(away)}\nand earned {FormatNumber(earned)} credits.";
         }
 
-        /// <summary>Short, friendly time: "45s", "12m", "2h 5m", "8h".</summary>
+        /*
+        ┌─ ColonyHUD ─────────────────────────────────────
+        │  writes a time span as short, friendly text
+        ├─ example ───────────────────────────────────────
+        │      2 h 5 m  →  "2h 5m"
+        */
         public static string FormatDuration(System.TimeSpan time)
         {
             if (time.TotalMinutes < 1)
@@ -277,10 +294,12 @@ namespace Driftward.UI
             return time.Minutes == 0 ? $"{hours}h" : $"{hours}h {time.Minutes}m";
         }
 
-        /// <summary>
-        /// Turns a number into short text: 950 → "950", 1234 → "1.23K",
-        /// 3400000 → "3.40M".
-        /// </summary>
+        /*
+        ┌─ ColonyHUD ─────────────────────────────────────
+        │  shortens a number with K, M, B suffixes, rounding down
+        ├─ example ───────────────────────────────────────
+        │      1234  →  "1.23K"
+        */
         public static string FormatNumber(double value)
         {
             if (value < 1000)

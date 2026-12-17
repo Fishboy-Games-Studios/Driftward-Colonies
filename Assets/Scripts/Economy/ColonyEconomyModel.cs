@@ -14,7 +14,6 @@ namespace Driftward.Economy
         /// <summary>Credits a new game starts with.</summary>
         public double startingCredits = 50;
 
-        /// <summary>Most hours of earnings the player can collect while away.</summary>
         public double maxOfflineHours = 8;
     }
 
@@ -67,7 +66,6 @@ namespace Driftward.Economy
             Recalculate();
         }
 
-        /// <summary>Credits the player has right now.</summary>
         public double Credits { get; private set; }
 
         /// <summary>Credits earned per second by the whole colony.</summary>
@@ -292,7 +290,6 @@ namespace Driftward.Economy
 
         // ---------- Time ----------
 
-        /// <summary>Adds the earnings for the given number of seconds.</summary>
         public void Tick(double seconds)
         {
             if (seconds > 0)

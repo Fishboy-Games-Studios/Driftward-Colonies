@@ -37,10 +37,8 @@ namespace Driftward.Economy
         /// <summary>The money math, for reading building counts, prices and output.</summary>
         public ColonyEconomyModel Model => model;
 
-        /// <summary>Credits earned while the game was closed, paid out at start. 0 if none.</summary>
         public double LastOfflineEarnings { get; private set; }
 
-        /// <summary>How long the game was closed before this start. Zero if there was no save.</summary>
         public TimeSpan LastOfflineDuration { get; private set; }
 
         // Unity calls Awake once, when the object is created, before the first frame.
@@ -120,7 +118,6 @@ namespace Driftward.Economy
             return bought;
         }
 
-        /// <summary>Writes progress to the device now.</summary>
         public void SaveNow()
         {
             if (!useSaveFile || model == null)

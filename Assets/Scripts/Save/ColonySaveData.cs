@@ -3,10 +3,18 @@ using System.Collections.Generic;
 
 namespace Driftward.Save
 {
-    /// <summary>
-    /// What gets written to the save file. [Serializable] lets Unity's
-    /// JsonUtility turn it into text and back.
-    /// </summary>
+    /*
+    ┏━ ColonySaveData ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  holds what the save file stores, as JsonUtility text
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      CurrentVersion    const int   1, bump when the format changes
+    ┃      version           int
+    ┃      credits           double
+    ┃      upgradeLevel      int
+    ┃      savedAtUtcTicks   long        UTC DateTime ticks
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      ColonyEconomyModel.ToSaveData   one per save
+    */
     [Serializable]
     public class ColonySaveData
     {
