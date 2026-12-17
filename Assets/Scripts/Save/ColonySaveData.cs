@@ -1,3 +1,17 @@
+/*
+╔═ ColonySaveData.cs ═══════════════════════════════════════════════════════════════════
+║  save · save file
+╠═ declares ════════════════════════════════════════════════════════════════════════════
+║      ColonySaveData      class
+║      BuildingSaveEntry   class
+║      UpgradeSaveEntry    class
+║      PastColonySave      class
+║      MissionSave         class
+║      LeaderSave          class
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      SaveSystem  →  JsonUtility, on load and save
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System;
 using System.Collections.Generic;
 

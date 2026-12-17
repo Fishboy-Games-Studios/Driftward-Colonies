@@ -1,3 +1,14 @@
+/*
+╔═ BalanceSimulator.cs ═════════════════════════════════════════════════════════════════
+║  tests · balance
+╠═ declares ════════════════════════════════════════════════════════════════════════════
+║      BalanceSimulator   class
+║      Strategy           enum
+║      Result             class
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      BalanceSimTests  →  one simulator per run
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System;
 using System.Collections.Generic;
 using System.Globalization;

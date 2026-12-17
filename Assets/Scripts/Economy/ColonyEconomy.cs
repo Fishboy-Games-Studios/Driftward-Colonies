@@ -1,3 +1,10 @@
+/*
+╔═ ColonyEconomy.cs ════════════════════════════════════════════════════════════════════
+║  game logic · economy
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      "Colony" object  →  FullGame and MoneyLoopTest scenes
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System;
 using System.Collections.Generic;
 using Driftward.Daily;

@@ -1,3 +1,11 @@
+/*
+╔═ BalanceSimTests.cs ══════════════════════════════════════════════════════════════════
+║  tests · balance
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      Unity Test Runner  →  EditMode, by hand
+║      /balance-sim skill
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System;
 using System.Collections.Generic;
 using System.IO;

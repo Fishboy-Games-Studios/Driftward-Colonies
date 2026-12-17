@@ -1,3 +1,10 @@
+/*
+╔═ TopDownCamera.cs ════════════════════════════════════════════════════════════════════
+║  camera · colony view
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      "CameraRig" object  →  FullGame and TopDownViewTest scenes
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System;
 using UnityEngine;
 using UnityEngine.EventSystems;
