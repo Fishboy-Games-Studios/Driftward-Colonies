@@ -104,15 +104,17 @@ namespace Driftward.Minigames
             tryIndex = 0;
             total = 0f;
             pauseUntil = 0f;
-            UiKit.Panel(UiKit.Fill(Area, "Space"), new Color(0.1f, 0.08f, 0.2f), false);
-            UiKit.Panel(UiKit.Box(Area, "Sun", new Vector2(360, 360), new Vector2(0, 170)), UiKit.Sun, false)
-                .transform.localRotation = Quaternion.Euler(0, 0, 45);
-            UiKit.Panel(UiKit.Box(Area, "Track", new Vector2(TrackWidth, 60), new Vector2(0, -200)), new Color(0.35f, 0.25f, 0.2f), false);
-            zone = UiKit.Box(Area, "BrightZone", new Vector2(TrackWidth * SolarFlareRules.ZoneHalfWidth, 60), new Vector2(0, -200));
-            UiKit.Panel(zone, new Color(1f, 0.9f, 0.4f), false);
-            marker = UiKit.Box(Area, "Marker", new Vector2(24, 130), new Vector2(0, -200));
-            UiKit.Panel(marker, Color.white, false);
-            flash = UiKit.Panel(UiKit.Fill(Area, "Flash"), new Color(1f, 1f, 0.8f, 0f), false);
+            MinigameLook.Backdrop(Area, "Space", Theme.Hex("#1a1633"));
+            MinigameLook.Blob(Area, "Corona", new Vector2(480, 480), new Vector2(0, 170), Theme.WithAlpha(Theme.Sun, 0.18f));
+            MinigameLook.Blob(Area, "Sun", new Vector2(340, 340), new Vector2(0, 170), Theme.Sun);
+            MinigameLook.Blob(Area, "Spot", new Vector2(70, 70), new Vector2(-70, 230), Theme.WithAlpha(Theme.Coral, 0.5f));
+            RectTransform track = UiKit.Box(Area, "Track", new Vector2(TrackWidth, 64), new Vector2(0, -200));
+            UiKit.Rounded(track, Theme.NightDeep, 32f);
+            zone = UiKit.Box(Area, "BrightZone", new Vector2(TrackWidth * SolarFlareRules.ZoneHalfWidth, 64), new Vector2(0, -200));
+            UiKit.Rounded(zone, Theme.Sun, 32f);
+            marker = UiKit.Box(Area, "Marker", new Vector2(28, 130), new Vector2(0, -200));
+            UiKit.Rounded(marker, Theme.Cream, 14f);
+            flash = UiKit.Rounded(UiKit.Fill(Area, "Flash"), new Color(1f, 1f, 0.8f, 0f), 32f);
 
             // Tap anywhere in the play area.
             UiKit.Button(UiKit.Fill(Area, "TapArea"), null, 0, new Color(0, 0, 0, 0), Tap);

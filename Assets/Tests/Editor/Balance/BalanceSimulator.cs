@@ -363,6 +363,20 @@ namespace Driftward.Tests.Balance
                 return -1; // Saving up for the project.
             }
 
+            if (goal.Kind == GoalKind.ChooseUpgrade)
+            {
+                // A new player takes the first upgrade they can pay for.
+                for (int c = 0; c < model.GetUpgradeCount(goal.BuildingIndex); c++)
+                {
+                    if (model.TryChooseUpgrade(goal.BuildingIndex, c))
+                    {
+                        break;
+                    }
+                }
+
+                return -1;
+            }
+
             if (goal.BuildingIndex < 0)
             {
                 return ChooseCheapest(model);

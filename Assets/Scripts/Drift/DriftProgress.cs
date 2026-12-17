@@ -73,11 +73,12 @@ namespace Driftward.Drift
     ┏━ DriftProgress ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃  keeps what lasts between colonies: planet, past colonies, council, seed
     ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      settings      DriftSettings
-    ┃      past          List<PastColony>   oldest first
-    ┃      council       List<Leader>
-    ┃      PlanetIndex   int                0 = first planet
-    ┃      Seed          int                same draw when reopened
+    ┃      settings             DriftSettings
+    ┃      past                 List<PastColony>   oldest first
+    ┃      council              List<Leader>
+    ┃      PlanetIndex          int                0 = first planet
+    ┃      Planet, NextPlanet   PlanetRules        from DriftSettings.PlanetType
+    ┃      Seed                 int                same draw when reopened
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      DriftRequirement(ColonyEconomyModel)                  →  string, "" when ready
     ┃      Modifiers()                                           →  ColonyModifiers
@@ -105,6 +106,10 @@ namespace Driftward.Drift
         public int PlanetIndex { get; private set; }
 
         public string PlanetName => settings.PlanetName(PlanetIndex);
+
+        public PlanetRules Planet => settings.PlanetType(PlanetIndex);
+
+        public PlanetRules NextPlanet => settings.PlanetType(PlanetIndex + 1);
 
         public int ColonyNumber => past.Count + 1;
 
@@ -149,6 +154,7 @@ namespace Driftward.Drift
         public ColonyModifiers Modifiers()
         {
             ColonyModifiers m = LegacyBonus();
+            m.Add(Planet.effects);
             foreach (Leader leader in council)
             {
                 leader.AddTo(m);
@@ -199,6 +205,15 @@ namespace Driftward.Drift
             }
 
             return true;
+        }
+
+        /*
+        ┌─ DriftProgress ─────────────────────────────────
+        │  moves straight to a planet, for playtesting; past and council kept
+        */
+        public void JumpToPlanet(int planetIndex)
+        {
+            PlanetIndex = Math.Max(0, planetIndex);
         }
 
         // ─── saving ──────────────────────────────────────────────────────

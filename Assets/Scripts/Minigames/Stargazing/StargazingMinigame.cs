@@ -63,8 +63,8 @@ namespace Driftward.Minigames
     public sealed class StargazingMinigame : MinigameBase
     {
         private const float StarSize = 120f;
-        private static readonly Color Gold = new Color(1f, 0.82f, 0.3f);
-        private static readonly Color Pale = new Color(0.85f, 0.88f, 1f, 0.85f);
+        private static readonly Color Gold = Theme.Sun;
+        private static readonly Color Pale = Theme.WithAlpha(Theme.Hex("#dbe6ff"), 0.85f);
 
         private readonly List<GameObject> stars = new List<GameObject>();
         private readonly List<Image> twinkling = new List<Image>();
@@ -78,7 +78,7 @@ namespace Driftward.Minigames
         protected override void OnBegin()
         {
             shown = foundHere = found = misses = 0;
-            UiKit.Panel(UiKit.Fill(Area, "Night"), new Color(0.06f, 0.07f, 0.18f), false);
+            MinigameLook.Backdrop(Area, "Night", Theme.Hex("#111c38"));
             ShowNext();
         }
 
@@ -133,8 +133,12 @@ namespace Driftward.Minigames
                 cells.RemoveAt(pick);
                 bool real = i < StargazingRules.StarsEach;
                 RectTransform star = UiKit.Box(Area, real ? "Star" : "Decoy", Vector2.one * (real ? StarSize : StarSize * 0.8f), at);
-                star.localRotation = Quaternion.Euler(0, 0, 45);
                 Button button = UiKit.Button(star, null, 0, real ? Gold : Pale, null);
+                Image look = (Image)button.targetGraphic;
+                look.sprite = Icons.Get(Icon.Star, true);
+                look.type = Image.Type.Simple;
+                button.GetComponent<ButtonLook>().DriveFill = false;
+                button.GetComponent<Shadow>().enabled = false;
                 button.onClick.AddListener(() => Tap(star.gameObject, real));
                 stars.Add(star.gameObject);
                 if (real)
@@ -154,11 +158,12 @@ namespace Driftward.Minigames
             if (!real)
             {
                 misses++;
-                star.GetComponent<Image>().color = new Color(0.4f, 0.4f, 0.5f, 0.6f);
+                star.GetComponent<Image>().color = Theme.WithAlpha(Theme.Rose, 0.5f);
                 star.GetComponent<Button>().interactable = false;
                 return;
             }
 
+            MinigameLook.Pop(star.transform, "+1", Theme.Sun);
             twinkling.Remove(star.GetComponent<Image>());
             stars.Remove(star);
             Destroy(star);
