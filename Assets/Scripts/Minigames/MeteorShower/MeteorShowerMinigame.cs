@@ -66,9 +66,15 @@ namespace Driftward.Minigames
             spawned = caught = landed = 0;
             falling.Clear();
             landsAt.Clear();
-            UiKit.Panel(UiKit.Fill(Area, "Sky"), new Color(0.16f, 0.14f, 0.3f), false);
-            UiKit.Panel(UiKit.Box(Area, "Ground", new Vector2(Area.rect.width, 60), new Vector2(0, -Area.rect.height / 2 + 30)),
-                new Color(0.55f, 0.38f, 0.28f), false);
+            MinigameLook.Backdrop(Area, "Sky", Theme.Hex("#152a45"));
+            for (int i = 0; i < 18; i++)
+            {
+                var at = new Vector2(Mathf.Lerp(-420f, 420f, (i * 0.618f) % 1f), Mathf.Lerp(-300f, 420f, (i * 0.377f) % 1f));
+                MinigameLook.Blob(Area, "Star", Vector2.one * (6 + i % 3 * 3), at, Theme.WithAlpha(Theme.Cream, 0.5f));
+            }
+
+            RectTransform ground = UiKit.Box(Area, "Ground", new Vector2(Area.rect.width, 60), new Vector2(0, -Area.rect.height / 2 + 30));
+            UiKit.Rounded(ground, Theme.Clay, 30f);
         }
 
         protected override void OnTick(float secondsLeft)
@@ -94,7 +100,7 @@ namespace Driftward.Minigames
 
                 Vector2 p = falling[i].anchoredPosition;
                 falling[i].anchoredPosition = new Vector2(p.x, Mathf.Lerp(top, bottom, t));
-                falling[i].localRotation = Quaternion.Euler(0, 0, 45 + Elapsed * 90);
+                falling[i].localRotation = Quaternion.Euler(0, 0, Mathf.Sin(Elapsed * 6f + i) * 8f);
             }
 
             if (caught + landed >= MeteorShowerRules.Meteors)
@@ -108,7 +114,7 @@ namespace Driftward.Minigames
             float half = Area.rect.width / 2 - MeteorSize;
             float x = Mathf.Lerp(-half, half, (float)Random.NextDouble());
             RectTransform meteor = UiKit.Box(Area, "Meteor", Vector2.one * MeteorSize, new Vector2(x, Area.rect.height / 2));
-            UiKit.Button(meteor, null, 0, new Color(1f, 0.55f, 0.2f), () => Catch(meteor));
+            MinigameLook.IconButton(meteor, Icon.Meteor, Theme.WithAlpha(Theme.Coral, 0.35f), () => Catch(meteor), inset: 0.08f);
             falling.Add(meteor);
             landsAt.Add(MeteorShowerRules.SpawnTime(spawned) + MeteorShowerRules.FallSeconds);
             spawned++;
@@ -124,6 +130,7 @@ namespace Driftward.Minigames
 
             falling.RemoveAt(i);
             landsAt.RemoveAt(i);
+            MinigameLook.Pop(meteor, "+1", Theme.Sun);
             Destroy(meteor.gameObject);
             caught++;
         }

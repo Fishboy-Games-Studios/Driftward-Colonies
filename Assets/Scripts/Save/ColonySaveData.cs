@@ -1,13 +1,3 @@
-﻿/*
-╔═ ColonySaveData.cs ═══════════════════════════════════════════════════════════════════
-║  save · colony save
-╠═ declares ════════════════════════════════════════════════════════════════════════════
-║      ColonySaveData      class
-║      BuildingSaveEntry   class
-╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      SaveSystem  →  read and written as JSON
-╚═══════════════════════════════════════════════════════════════════════════════════════
-*/
 using System;
 using System.Collections.Generic;
 
@@ -17,11 +7,13 @@ namespace Driftward.Save
     ┏━ ColonySaveData ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃  holds what the save file stores, as JsonUtility text
     ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      CurrentVersion            const int                 7, bump when the format changes
-    ┃      version                   int                       1 upgrade level, 2 per building, 3 cozy roster, 4 Crystals, 5 drifting, 6 research, 7 daily
+    ┃      CurrentVersion            const int                 10, bump when the format changes
+    ┃      version                   int                       1 upgrade level, 2 per building, 3 cozy roster, 4 Crystals, 5 drifting, 6 research, 7 daily, 8 tutorial, 9 upgrades, 10 story
     ┃      credits                   double
     ┃      upgradeLevel              int                       version 1 saves only
     ┃      buildings                 List<BuildingSaveEntry>   by building id, version 2+
+    ┃      upgrades                  List<UpgradeSaveEntry>    by building id, version 9+
+    ┃      introSeen                 bool                      version 10+, story read or skipped
     ┃      level                     int                       0 = first, missing in older saves
     ┃      projectsDone              int                       terraforming projects finished
     ┃      projectRunning            bool                      current project started
@@ -43,6 +35,8 @@ namespace Driftward.Save
     ┃      giftStreak                int                       version 7+
     ┃      missionDay                int                       version 7+, -1 if none
     ┃      missions                  List<MissionSave>         version 7+
+    ┃      tutorialStep              int                       version 8+
+    ┃      tutorialDone              bool                      version 8+, finished or skipped
     ┃      savedAtUtcTicks           long                      UTC DateTime ticks
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      ColonyEconomyModel.ToSaveData   one per save
@@ -50,7 +44,7 @@ namespace Driftward.Save
     [Serializable]
     public class ColonySaveData
     {
-        public const int CurrentVersion = 7;
+        public const int CurrentVersion = 10;
 
         public int version;
         public double credits;
@@ -58,6 +52,8 @@ namespace Driftward.Save
         public int upgradeLevel;
 
         public List<BuildingSaveEntry> buildings = new List<BuildingSaveEntry>();
+
+        public List<UpgradeSaveEntry> upgrades = new List<UpgradeSaveEntry>();
 
         public int level;
 
@@ -101,6 +97,12 @@ namespace Driftward.Save
 
         public List<MissionSave> missions = new List<MissionSave>();
 
+        public int tutorialStep;
+
+        public bool tutorialDone;
+
+        public bool introSeen;
+
         public long savedAtUtcTicks;
 
         public DateTime SavedAtUtc => new DateTime(savedAtUtcTicks, DateTimeKind.Utc);
@@ -120,6 +122,22 @@ namespace Driftward.Save
     {
         public string id;
         public int count;
+    }
+
+    /*
+    ┏━ UpgradeSaveEntry ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  saves which upgrade a colony chose for a building
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      buildingId   string
+    ┃      upgradeId    string
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      ColonyEconomyModel.ToSaveData   one per chosen upgrade
+    */
+    [Serializable]
+    public class UpgradeSaveEntry
+    {
+        public string buildingId;
+        public string upgradeId;
     }
 
     /*
