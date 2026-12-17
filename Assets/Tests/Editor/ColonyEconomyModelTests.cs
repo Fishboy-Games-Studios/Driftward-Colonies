@@ -1,3 +1,10 @@
+/*
+╔═ ColonyEconomyModelTests.cs ══════════════════════════════════════════════════════════
+║  tests · economy
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      Unity Test Runner  →  EditMode
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System;
 using System.IO;
 using Driftward.Economy;
@@ -7,8 +14,12 @@ using NUnit.Framework;
 
 namespace Driftward.Tests
 {
-    // Each [Test] is a small check that runs in the Unity Test Runner
-    // (Window > General > Test Runner > EditMode). Green means it passed.
+    /*
+    ┏━ ColonyEconomyModelTests ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  checks the money math, offline pay, saving and number text
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Unity Test Runner   Window > General > Test Runner > EditMode
+    */
     public class ColonyEconomyModelTests
     {
         private static EconomySettings DefaultSettings() => new EconomySettings

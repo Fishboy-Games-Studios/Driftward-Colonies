@@ -1,22 +1,35 @@
-﻿using System;
+﻿/*
+╔═ ColonySaveData.cs ═══════════════════════════════════════════════════════════════════
+║  save · colony save
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      SaveSystem  →  read and written as JSON
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
+using System;
 
 namespace Driftward.Save
 {
-    /// <summary>
-    /// What gets written to the save file. [Serializable] lets Unity's
-    /// JsonUtility turn it into text and back.
-    /// </summary>
+    /*
+    ┏━ ColonySaveData ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  holds what the save file stores, as JsonUtility text
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      CurrentVersion    const int   1, bump when the format changes
+    ┃      version           int
+    ┃      credits           double
+    ┃      upgradeLevel      int
+    ┃      savedAtUtcTicks   long        UTC DateTime ticks
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      ColonyEconomyModel.ToSaveData   one per save
+    */
     [Serializable]
     public class ColonySaveData
     {
-        /// <summary>Bump this when the save format changes, so old saves can be upgraded.</summary>
         public const int CurrentVersion = 1;
 
         public int version;
         public double credits;
         public int upgradeLevel;
 
-        /// <summary>When the game was saved, in UTC, as DateTime ticks.</summary>
         public long savedAtUtcTicks;
 
         public DateTime SavedAtUtc => new DateTime(savedAtUtcTicks, DateTimeKind.Utc);

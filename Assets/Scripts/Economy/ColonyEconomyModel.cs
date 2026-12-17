@@ -1,12 +1,31 @@
-﻿using System;
+﻿/*
+╔═ ColonyEconomyModel.cs ═══════════════════════════════════════════════════════════════
+║  game logic · economy
+╠═ declares ════════════════════════════════════════════════════════════════════════════
+║      EconomySettings      class
+║      ColonyEconomyModel   class
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      ColonyEconomy  →  one model per colony
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
+using System;
 using Driftward.Save;
 
 namespace Driftward.Economy
 {
-    /// <summary>
-    /// The tuning numbers for the colony's economy. Shown in the Inspector
-    /// on ColonyEconomy so they can be changed without editing code.
-    /// </summary>
+    /*
+    ┏━ EconomySettings ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  holds the economy's tuning numbers
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      startingCredits           double   0
+    ┃      baseProductionPerSecond   double   1
+    ┃      productionPerUpgrade      double   1
+    ┃      baseUpgradeCost           double   10
+    ┃      upgradeCostGrowth         double   1.15 a level
+    ┃      maxOfflineHours           double   8 h cap on offline pay
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      ColonyEconomy   serialized, tuned in the Inspector
+    */
     [Serializable]
     public class EconomySettings
     {
@@ -16,15 +35,25 @@ namespace Driftward.Economy
         public double baseUpgradeCost = 10;
         public double upgradeCostGrowth = 1.15;
 
-        /// <summary>Most hours of earnings the player can collect while away.</summary>
         public double maxOfflineHours = 8;
     }
 
-    /// <summary>
-    /// The money math on its own, with no Unity objects involved. Keeping it
-    /// separate means the automatic tests can check it directly, and the
-    /// MonoBehaviour (ColonyEconomy) just passes time and taps to it.
-    /// </summary>
+    /*
+    ┏━ ColonyEconomyModel ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  does the money math without Unity, so tests can check it
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      settings       EconomySettings   never null
+    ┃      Credits        double            ≥ 0
+    ┃      UpgradeLevel   int               ≥ 0
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Tick(double)                     →  void
+    ┃      TryBuyUpgrade()                  →  bool
+    ┃      ApplyOfflineEarnings(TimeSpan)   →  double
+    ┃      ToSaveData(DateTime)             →  ColonySaveData
+    ┃      LoadFrom(ColonySaveData)         →  void
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      ColonyEconomy.Awake   lives for the scene
+    */
     public class ColonyEconomyModel
     {
         private readonly EconomySettings settings;
@@ -35,24 +64,24 @@ namespace Driftward.Economy
             Credits = settings.startingCredits;
         }
 
-        /// <summary>Credits the player has right now.</summary>
         public double Credits { get; private set; }
 
-        /// <summary>How many upgrades the player has bought.</summary>
         public int UpgradeLevel { get; private set; }
 
-        /// <summary>Credits earned per second at the current upgrade level.</summary>
         public double ProductionPerSecond =>
             settings.baseProductionPerSecond + settings.productionPerUpgrade * UpgradeLevel;
 
-        /// <summary>Price of the next upgrade: baseCost Ã— growth ^ level.</summary>
+        /*
+        ┌─ ColonyEconomyModel ────────────────────────────
+        │  price of the next upgrade, growing each level
+        ├─ example ───────────────────────────────────────
+        │      base 10, ×1.15 a level, level 2  →  13.225
+        */
         public double UpgradeCost =>
             settings.baseUpgradeCost * Math.Pow(settings.upgradeCostGrowth, UpgradeLevel);
 
-        /// <summary>True when the player has enough credits for the next upgrade.</summary>
         public bool CanAffordUpgrade => Credits >= UpgradeCost;
 
-        /// <summary>Adds the earnings for the given number of seconds.</summary>
         public void Tick(double seconds)
         {
             if (seconds > 0)
@@ -61,10 +90,6 @@ namespace Driftward.Economy
             }
         }
 
-        /// <summary>
-        /// Buys one upgrade if the player can afford it.
-        /// Returns true if it was bought, false if there weren't enough credits.
-        /// </summary>
         public bool TryBuyUpgrade()
         {
             double cost = UpgradeCost;
@@ -78,11 +103,16 @@ namespace Driftward.Economy
             return true;
         }
 
-        /// <summary>
-        /// Gives the player what the colony earned while the game was closed,
-        /// capped at maxOfflineHours. Returns the credits added.
-        /// A negative time (the phone's clock was moved back) earns nothing.
-        /// </summary>
+        /*
+        ┌─ ColonyEconomyModel ────────────────────────────
+        │  pays earnings for time away, capped at maxOfflineHours
+        ├─ in ────────────────────────────────────────────
+        │      timeAway   TimeSpan   negative (clock moved back) earns 0
+        ├─ out ───────────────────────────────────────────
+        │      double   credits added
+        ├─ example ───────────────────────────────────────
+        │      1/s, away 2 h  →  7200
+        */
         public double ApplyOfflineEarnings(TimeSpan timeAway)
         {
             double seconds = Math.Min(timeAway.TotalSeconds, settings.maxOfflineHours * 3600.0);
@@ -96,7 +126,6 @@ namespace Driftward.Economy
             return earned;
         }
 
-        /// <summary>Copies the current progress into a save file record.</summary>
         public ColonySaveData ToSaveData(DateTime nowUtc)
         {
             return new ColonySaveData
@@ -108,7 +137,6 @@ namespace Driftward.Economy
             };
         }
 
-        /// <summary>Restores progress from a save file record.</summary>
         public void LoadFrom(ColonySaveData data)
         {
             if (data == null)

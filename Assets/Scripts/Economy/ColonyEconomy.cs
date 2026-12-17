@@ -1,17 +1,33 @@
+/*
+╔═ ColonyEconomy.cs ════════════════════════════════════════════════════════════════════
+║  game logic · economy
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      Colony object  →  MoneyLoopTest scene
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System;
 using Driftward.Save;
 using UnityEngine;
 
 namespace Driftward.Economy
 {
-    /// <summary>
-    /// Connects the money math (ColonyEconomyModel) to Unity: it adds
-    /// earnings every frame, loads the save when the game starts, pays out
-    /// what the colony earned while the game was closed, and saves progress.
-    ///
-    /// Put this on one GameObject in the scene (for example an empty object
-    /// called "Colony"). The HUD reads its numbers and calls TryBuyUpgrade().
-    /// </summary>
+    /*
+    ┏━ ColonyEconomy ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  runs the money model each frame, pays offline time, saves
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      MonoBehaviour
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      settings              EconomySettings   tuned in the Inspector
+    ┃      useSaveFile           bool              true
+    ┃      autoSaveInterval      float             30 s, min 1
+    ┃      LastOfflineEarnings   double            0 if no save
+    ┃      LastOfflineDuration   TimeSpan          zero if no save
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      TryBuyUpgrade()   →  bool
+    ┃      SaveNow()         →  void
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      "Colony" scene object   lives for the scene
+    */
     public class ColonyEconomy : MonoBehaviour
     {
         // [SerializeField] makes a private field show up in the Inspector,
@@ -33,10 +49,8 @@ namespace Driftward.Economy
         public double UpgradeCost => model.UpgradeCost;
         public bool CanAffordUpgrade => model.CanAffordUpgrade;
 
-        /// <summary>Credits earned while the game was closed, paid out at start. 0 if none.</summary>
         public double LastOfflineEarnings { get; private set; }
 
-        /// <summary>How long the game was closed before this start. Zero if there was no save.</summary>
         public TimeSpan LastOfflineDuration { get; private set; }
 
         // Unity calls Awake once, when the object is created, before the first frame.
@@ -94,10 +108,6 @@ namespace Driftward.Economy
             SaveNow();
         }
 
-        /// <summary>
-        /// Buys one upgrade if the player can afford it.
-        /// Returns true if it was bought, false if there weren't enough credits.
-        /// </summary>
         public bool TryBuyUpgrade()
         {
             bool bought = model.TryBuyUpgrade();
@@ -109,7 +119,6 @@ namespace Driftward.Economy
             return bought;
         }
 
-        /// <summary>Writes progress to the device now.</summary>
         public void SaveNow()
         {
             if (!useSaveFile || model == null)
