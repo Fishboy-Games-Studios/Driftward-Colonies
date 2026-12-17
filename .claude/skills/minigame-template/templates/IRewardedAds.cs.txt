@@ -1,0 +1,48 @@
+// Reference sketch. The ad SDK isn't chosen (AGENTS.md), so code only sees this interface.
+using System;
+
+namespace Driftward.Minigames
+{
+    /*
+    ┏━ IRewardedAds ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  shows rewarded ads, so code never sees the ad SDK
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      interface
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      IsReady              →  bool, false offline or before loading
+    ┃      Show(Action<bool>)   →  void, true only if watched to the end
+    */
+    public interface IRewardedAds
+    {
+        bool IsReady { get; }
+
+        void Show(Action<bool> onDone);
+    }
+
+    /*
+    ┏━ NoAds ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  stands in until an ad SDK is chosen; never ready
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      IRewardedAds
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      MinigameRunner by default, tests   Double stays hidden
+    */
+    public sealed class NoAds : IRewardedAds
+    {
+        public bool IsReady => false;
+        public void Show(Action<bool> onDone) => onDone(false);
+    }
+
+    /*
+    ┏━ ICrystalWallet ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  takes Crystals in, with a reason
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      interface
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Add(int, string)   →  void
+    */
+    public interface ICrystalWallet
+    {
+        void Add(int crystals, string reason);
+    }
+}
