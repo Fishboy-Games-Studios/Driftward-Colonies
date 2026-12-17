@@ -352,11 +352,12 @@ namespace Driftward.UI
             }
         }
 
-        /// <summary>
-        /// What one of this building uses and makes, for example
-        /// "Uses 2 Sunlight, 2 Water  ->  Makes 3 Harvest /sec each", or
-        /// "Uses 2 Harvest  ->  Cheers up 12 colonists each".
-        /// </summary>
+        /*
+        ┌─ BuildingRow ───────────────────────────────────
+        │  describes what one of a building uses and makes
+        ├─ example ───────────────────────────────────────
+        │      Hydroponics Farm  →  "Uses 2 Sunlight, 2 Water  ->  Makes 3 Harvest /sec each"
+        */
         public static string FlowLine(BuildingDefinition building)
         {
             string uses = Amounts(building.uses);
@@ -378,12 +379,12 @@ namespace Driftward.UI
             return string.IsNullOrEmpty(uses) ? result : $"Uses {uses}  ->  {result}";
         }
 
-        /// <summary>
-        /// Why this building matters: which other buildings use what it makes,
-        /// for example "Needed by: Ice Extractor, Hydroponics Farm +3 more".
-        /// Locked buildings stay secret and are only counted. Buildings that
-        /// earn credits say so.
-        /// </summary>
+        /*
+        ┌─ BuildingRow ───────────────────────────────────
+        │  lists which buildings use this one's output; locked ones only counted
+        ├─ example ───────────────────────────────────────
+        │      Sun Catcher  →  "Needed by: Ice Extractor, Hydroponics Farm +3 more"
+        */
         public static string NeededByLine(ColonyEconomyModel model, int index)
         {
             BuildingDefinition building = model.GetDefinition(index);

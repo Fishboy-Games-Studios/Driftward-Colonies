@@ -1,37 +1,64 @@
+/*
+╔═ ColonyModifiers.cs ══════════════════════════════════════════════════════════════════
+║  game logic · lasting bonuses
+╠═ declares ════════════════════════════════════════════════════════════════════════════
+║      EffectKind        enum
+║      ColonyEffect      class
+║      ColonyModifiers   class
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      ColonyEconomyModel  →  one per colony
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System;
 using System.Collections.Generic;
 using System.Globalization;
 
 namespace Driftward.Economy
 {
-    /// <summary>The kinds of lasting change a leader, a past colony or research can make to a colony.</summary>
+    /*
+    ┏━ EffectKind ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  names a lasting change from leaders, past colonies or research
+    ┣━ cases ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Credits             0    0.1 = +10% credits
+    ┃      BuildingCost        1    -0.1 = 10% cheaper
+    ┃      Happiness           2    0.05 = +5 points
+    ┃      ResourceOutput      3    fraction, for one resource
+    ┃      ProjectSpeed        4    fraction
+    ┃      Crystals            5    fraction, from minigames
+    ┃      OfflineHours        6    extra hours away
+    ┃      StartingCredits     7    extra at a new colony
+    ┃      ResearchSpeed       8    fraction
+    ┃      MinigameFrequency   9    0.1 = waits 10% shorter
+    ┃      CouncilBonus        10   0.1 = leader bonuses 10% bigger
+    */
     public enum EffectKind
     {
-        /// <summary>All credits, as a fraction: 0.1 = +10%.</summary>
         Credits = 0,
-        /// <summary>Building prices, as a fraction: -0.1 = 10% cheaper.</summary>
         BuildingCost = 1,
-        /// <summary>Happiness, in points out of 1: 0.05 = +5%.</summary>
         Happiness = 2,
-        /// <summary>One resource's output, as a fraction (set resource).</summary>
         ResourceOutput = 3,
-        /// <summary>Terraforming speed, as a fraction.</summary>
         ProjectSpeed = 4,
-        /// <summary>Crystals from minigames, as a fraction.</summary>
         Crystals = 5,
-        /// <summary>Extra hours of earnings collected while away.</summary>
         OfflineHours = 6,
-        /// <summary>Extra credits a new colony starts with.</summary>
         StartingCredits = 7,
-        /// <summary>Research speed in the Research Lab, as a fraction.</summary>
         ResearchSpeed = 8,
-        /// <summary>Minigame pop-ups come sooner, as a fraction: 0.1 = waits 10% shorter.</summary>
         MinigameFrequency = 9,
-        /// <summary>Council leaders' bonuses, as a fraction: 0.1 = every leader's bonus 10% bigger.</summary>
         CouncilBonus = 10,
     }
 
-    /// <summary>One change: a kind, an amount, and for ResourceOutput the resource.</summary>
+    /*
+    ┏━ ColonyEffect ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  holds one lasting change: kind, amount, resource if needed
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      kind       EffectKind
+    ┃      resource   ResourceType   ResourceOutput only
+    ┃      amount     double
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Scaled(double)   →  ColonyEffect
+    ┃      Describe()       →  string
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      LeaderArchetype lists, Leader   serialized or scaled per rarity
+    */
     [Serializable]
     public class ColonyEffect
     {
@@ -50,7 +77,12 @@ namespace Driftward.Economy
 
         public ColonyEffect Scaled(double scale) => new ColonyEffect(kind, amount * scale, resource);
 
-        /// <summary>A short player-facing line, for example "+20% Harvest" or "-10% building prices".</summary>
+        /*
+        ┌─ ColonyEffect ──────────────────────────────────
+        │  writes a short player-facing line
+        ├─ example ───────────────────────────────────────
+        │      ResourceOutput Harvest 0.2  →  "+20% Harvest"
+        */
         public string Describe()
         {
             string sign = amount >= 0 ? "+" : "-";
@@ -74,11 +106,27 @@ namespace Driftward.Economy
         }
     }
 
-    /// <summary>
-    /// Every lasting change applied to one colony, added together: bonuses
-    /// from past colonies, the council's leaders and (later) research.
-    /// Pure C#, so the economy model and the tests can use it directly.
-    /// </summary>
+    /*
+    ┏━ ColonyModifiers ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  sums every lasting change on a colony: past colonies, council, research
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      None                               ColonyModifiers   static, no changes
+    ┃      Credits, BuildingCost              double            fractions
+    ┃      Happiness                          double            points out of 1
+    ┃      ProjectSpeed, Crystals             double            fractions
+    ┃      OfflineHours                       double            extra hours
+    ┃      StartingCredits                    double
+    ┃      ResearchSpeed, MinigameFrequency   double            fractions
+    ┃      CouncilBonus                       double            fraction
+    ┃      output                             double[]          per resource, fractions
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Add(ColonyEffect)                →  void
+    ┃      Add(ColonyModifiers)             →  void
+    ┃      OutputMultiplier(ResourceType)   →  double
+    ┃      ToEffects()                      →  List<ColonyEffect>
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      DriftProgress.Modifiers   fixed for a colony's life
+    */
     public class ColonyModifiers
     {
         private static readonly int ResourceCount = Enum.GetValues(typeof(ResourceType)).Length;
@@ -107,7 +155,12 @@ namespace Driftward.Economy
         public double CrystalMultiplier => Math.Max(0, 1 + Crystals);
         public double ResearchSpeedMultiplier => Math.Max(0.1, 1 + ResearchSpeed);
 
-        /// <summary>What minigame waits are multiplied by: 0.1 more minigames = waits / 1.1.</summary>
+        /*
+        ┌─ ColonyModifiers ───────────────────────────────
+        │  what minigame waits are multiplied by
+        ├─ example ───────────────────────────────────────
+        │      MinigameFrequency 0.1  →  1 / 1.1 ≈ 0.909
+        */
         public double MinigameWaitMultiplier => 1 / Math.Max(0.1, 1 + MinigameFrequency);
         public double OutputMultiplier(ResourceType resource) => Math.Max(0.1, 1 + output[(int)resource]);
 
@@ -175,7 +228,6 @@ namespace Driftward.Economy
             return this;
         }
 
-        /// <summary>Every non-zero change as a list of effects, for showing to the player.</summary>
         public List<ColonyEffect> ToEffects()
         {
             var list = new List<ColonyEffect>();

@@ -1,3 +1,10 @@
+/*
+╔═ TutorialPanel.cs ════════════════════════════════════════════════════════════════════
+║  ui · tutorial
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      MoneyLoopTest scene  →  coach card
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using Driftward.Economy;
 using Driftward.Onboarding;
 using TMPro;

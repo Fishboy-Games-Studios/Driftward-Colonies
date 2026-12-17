@@ -1,3 +1,14 @@
+/*
+╔═ MinigameScoringTests.cs ═════════════════════════════════════════════════════════════
+║  tests · minigames
+╠═ declares ════════════════════════════════════════════════════════════════════════════
+║      MeteorShowerMinigameTests      class
+║      SolarFlareMinigameTests        class
+║      GreenhouseBloomMinigameTests   class
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      Unity Test Runner  →  EditMode
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System;
 using Driftward.Minigames;
 using NUnit.Framework;

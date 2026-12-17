@@ -1,3 +1,10 @@
+/*
+╔═ UiKit.cs ════════════════════════════════════════════════════════════════════════════
+║  ui · helpers
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      MinigameRunner, CrystalBoostBar
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System;
 using TMPro;
 using UnityEngine;
@@ -22,7 +29,6 @@ namespace Driftward.UI
 
         // ---------- Rects ----------
 
-        /// <summary>A RectTransform child stretched to fill its parent, minus a margin.</summary>
         public static RectTransform Fill(Transform parent, string name, float margin = 0)
         {
             var rt = NewRect(parent, name);
@@ -33,7 +39,6 @@ namespace Driftward.UI
             return rt;
         }
 
-        /// <summary>A RectTransform child of a set size, centered at a position in its parent.</summary>
         public static RectTransform Box(Transform parent, string name, Vector2 size, Vector2 position)
         {
             var rt = NewRect(parent, name);

@@ -1,3 +1,10 @@
+/*
+╔═ SettingsPanel.cs ════════════════════════════════════════════════════════════════════
+║  ui · settings
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      MoneyLoopTest scene  →  Settings button
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using Driftward.Economy;
 using Driftward.Save;
 using Driftward.Settings;
@@ -22,7 +29,6 @@ namespace Driftward.UI
         private UiShell shell;
         private RectTransform popup;
 
-        /// <summary>True while the "are you sure?" step of a reset is showing.</summary>
         public bool IsConfirmingReset { get; private set; }
 
         private void Start()
@@ -60,7 +66,7 @@ namespace Driftward.UI
             UiKit.Secondary(reset, "Reset progress", ConfirmReset, Theme.Body, Theme.Rose);
         }
 
-        // ---------- Text ----------
+        // ─── text ────────────────────────────────────────────────────────
 
         public static string VolumeText(AudioChannel channel, float volume) =>
             $"{(channel == AudioChannel.Music ? "Music" : "Sound")}: {(volume <= 0 ? "Off" : $"{Mathf.RoundToInt(volume * 100)}%")}";

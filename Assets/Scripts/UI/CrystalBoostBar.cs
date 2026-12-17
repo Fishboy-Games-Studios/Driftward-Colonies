@@ -1,3 +1,10 @@
+/*
+╔═ CrystalBoostBar.cs ══════════════════════════════════════════════════════════════════
+║  ui · crystal boosts
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      MoneyLoopTest scene  →  above the building list
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using Driftward.Economy;
 using TMPro;
 using UnityEngine;

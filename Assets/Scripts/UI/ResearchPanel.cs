@@ -1,3 +1,10 @@
+/*
+╔═ ResearchPanel.cs ════════════════════════════════════════════════════════════════════
+║  ui · research
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      MoneyLoopTest scene  →  Research Lab button
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System.Collections.Generic;
 using System.Linq;
 using Driftward.Economy;
@@ -472,7 +479,12 @@ namespace Driftward.UI
             return $"{branch} {done}/{total}  <size=24><color=#555555>{reward}</color></size>";
         }
 
-        /// <summary>One item row: its state, name, effects, and cost and time when it's next.</summary>
+        /*
+        ┌─ ResearchPanel ─────────────────────────────────
+        │  writes an item row: state, name, effects, and cost when next
+        ├─ example ───────────────────────────────────────
+        │      studied item  →  a done row without cost or time
+        */
         public static string ItemLabel(ResearchLab lab, ResearchItem item, ColonyEconomyModel model)
         {
             string effects = string.Join(", ", item.effects.Select(e => e.Describe()));

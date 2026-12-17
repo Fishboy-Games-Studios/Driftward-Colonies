@@ -1,3 +1,10 @@
+/*
+╔═ DriftPanel.cs ═══════════════════════════════════════════════════════════════════════
+║  ui · drifting
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      MoneyLoopTest scene  →  Drift and Road So Far buttons
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -342,7 +349,12 @@ namespace Driftward.UI
             }
         }
 
-        /// <summary>One leader card: name and rarity, then the bonus and the drawback.</summary>
+        /*
+        ┌─ DriftPanel ────────────────────────────────────
+        │  writes a leader card: name, rarity, bonus, drawback
+        ├─ example ───────────────────────────────────────
+        │      Legendary Gardener  →  "<b>Legendary Gardener</b>\n+70% Harvest\n<size=24>No drawback</size>"
+        */
         public static string LeaderCardText(Leader leader)
         {
             string plus = string.Join(", ", leader.Bonus.Select(e => e.Describe()));
@@ -360,7 +372,12 @@ namespace Driftward.UI
                    $"<size=24>Each leader has a {legendary}% chance to be Legendary. Staying longer and growing bigger raises it.</size>";
         }
 
-        /// <summary>Every past colony with how far it got, then the bonus they give and the current council.</summary>
+        /*
+        ┌─ DriftPanel ────────────────────────────────────
+        │  lists past colonies, their total bonus and the council
+        ├─ example ───────────────────────────────────────
+        │      no past colonies  →  "No colonies left behind yet. Reach Village to drift…" …
+        */
         public static string RoadSoFarText(DriftProgress d, ColonyEconomyModel model)
         {
             var s = new StringBuilder();

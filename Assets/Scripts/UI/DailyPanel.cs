@@ -322,7 +322,7 @@ namespace Driftward.UI
             }
         }
 
-        // ---------- Text (static so the tests can check it) ----------
+        // ─── text, static so the tests can check it ──────────────────────
 
         public static string ButtonText(DailyRewards d)
         {
@@ -344,7 +344,12 @@ namespace Driftward.UI
             ? $"<b>Login gift</b>\nDay {d.NextStreakDay} of the week: {d.NextGift} Crystals"
             : $"<b>Login gift</b>\nCome back tomorrow for day {(d.Streak % d.Settings.GiftByDay.Count) + 1}";
 
-        /// <summary>The seven days of the week with their Crystals, the day reached so far in brackets.</summary>
+        /*
+        ┌─ DailyPanel ────────────────────────────────────
+        │  lists the week's gifts, highlighting the days reached
+        ├─ example ───────────────────────────────────────
+        │      day 1 claimed  →  "<color=#7A5FD9><b>D1:3</b></color>  D2:3  D3:4 …"
+        */
         public static string WeekText(DailyRewards d)
         {
             int reached = d.GiftReady ? (d.NextStreakDay - 1) % d.Settings.GiftByDay.Count : ((d.Streak - 1) % d.Settings.GiftByDay.Count) + 1;

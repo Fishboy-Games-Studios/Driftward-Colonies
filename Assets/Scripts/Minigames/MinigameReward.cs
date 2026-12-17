@@ -1,11 +1,35 @@
+/*
+╔═ MinigameReward.cs ═══════════════════════════════════════════════════════════════════
+║  minigames · rewards
+╠═ declares ════════════════════════════════════════════════════════════════════════════
+║      MinigameReward   static class
+║      MinigameRound    class
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      MinigameRunner  →  result panel
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System;
 
 namespace Driftward.Minigames
 {
-    /// <summary>The shared reward rules: a score from 0 to 1 becomes Crystals. No losing.</summary>
+    /*
+    ┏━ MinigameReward ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  turns a 0 to 1 score into Crystals, never below the minimum
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      static class
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Base(int, int, float)             →  int
+    ┃      Base(MinigameDefinition, float)   →  int
+    ┃      Doubled(int)                      →  int
+    */
     public static class MinigameReward
     {
-        /// <summary>Crystals for a score from 0 to 1. A bad round still pays the minimum.</summary>
+        /*
+        ┌─ MinigameReward ────────────────────────────────
+        │  Crystals for a score, from min to max
+        ├─ example ───────────────────────────────────────
+        │      2, 8, score 0.5  →  5
+        */
         public static int Base(int minReward, int maxReward, float score)
         {
             float s = float.IsNaN(score) ? 0f : Math.Max(0f, Math.Min(1f, score));
@@ -18,11 +42,21 @@ namespace Driftward.Minigames
         public static int Doubled(int baseReward) => baseReward * 2;
     }
 
-    /// <summary>
-    /// The payout for one finished round. It pays exactly once: either
-    /// Collect, or Double (watch an ad for twice the Crystals). If the ad
-    /// isn't watched to the end, the player still gets the base payout.
-    /// </summary>
+    /*
+    ┏━ MinigameRound ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  pays a finished round exactly once: Collect, or Double via an ad
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      BaseReward       int
+    ┃      IsPaid           bool
+    ┃      Paid             int   0 until paid
+    ┃      IsWaitingForAd   bool
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      CanDouble(IRewardedAds)             →  bool
+    ┃      Collect()                           →  void
+    ┃      Double(IRewardedAds, Action<int>)   →  void
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      MinigameRunner   one per finished round
+    */
     public sealed class MinigameRound
     {
         private readonly ICrystalWallet wallet;
@@ -37,25 +71,25 @@ namespace Driftward.Minigames
 
         public int BaseReward { get; }
 
-        /// <summary>True once the round has paid out.</summary>
         public bool IsPaid { get; private set; }
 
-        /// <summary>Crystals actually paid, 0 until then.</summary>
         public int Paid { get; private set; }
 
-        /// <summary>True while an ad for Double is showing.</summary>
         public bool IsWaitingForAd { get; private set; }
 
-        /// <summary>Double is offered only before paying, and only when an ad is ready.</summary>
         public bool CanDouble(IRewardedAds ads) => !IsPaid && !IsWaitingForAd && ads != null && ads.IsReady;
 
-        /// <summary>Takes the base payout.</summary>
         public void Collect() => Pay(BaseReward);
 
-        /// <summary>
-        /// Shows an ad; pays double if it was watched to the end, otherwise
-        /// the base payout. Calls back with what was paid.
-        /// </summary>
+        /*
+        ┌─ MinigameRound ─────────────────────────────────
+        │  shows an ad; pays double if watched to the end
+        ├─ in ────────────────────────────────────────────
+        │      ads      IRewardedAds
+        │      onPaid   Action<int>   optional, gets what was paid
+        ├─ example ───────────────────────────────────────
+        │      base 5, ad closed early  →  pays 5
+        */
         public void Double(IRewardedAds ads, Action<int> onPaid = null)
         {
             if (!CanDouble(ads))
