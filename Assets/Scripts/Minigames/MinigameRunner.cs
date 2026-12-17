@@ -1,3 +1,10 @@
+/*
+╔═ MinigameRunner.cs ═══════════════════════════════════════════════════════════════════
+║  minigames · framework
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      MoneyLoopTest scene  →  minigame popup
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System.Collections.Generic;
 using Driftward.Economy;
 using Driftward.UI;
@@ -7,16 +14,25 @@ using UnityEngine.UI;
 
 namespace Driftward.Minigames
 {
-    /// <summary>
-    /// Runs the pop-up minigames. Every 8 to 12 minutes a bubble offers one
-    /// (MinigameSchedule); tapping it opens a popup over the colony with the
-    /// minigame, a timer bar and, at the end, the Crystals won with Collect
-    /// and "Watch ad: x2" buttons. The colony keeps earning the whole time.
-    ///
-    /// The popup and bubble are built from code (UiKit), so the only scene
-    /// setup is this component on one object: drag in the Colony, the
-    /// Canvas and the minigame assets.
-    /// </summary>
+    /*
+    ┏━ MinigameRunner ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  offers pop-up minigames, plays them in a popup, pays Crystals
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      MonoBehaviour
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      economy          ColonyEconomy
+    ┃      canvas           RectTransform   popup and bubble built here
+    ┃      minigames        List<MinigameDefinition>
+    ┃      minWaitMinutes   float           8, min 1
+    ┃      maxWaitMinutes   float           12, min 1
+    ┃      offerSeconds     float           60, min 1
+    ┃      bubblePosition   Vector2         (260, 200)
+    ┃      Ads              IRewardedAds    fake in Editor and dev builds
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      OfferNow()   →  void, also a context menu item
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      one scene object   lives for the scene
+    */
     public sealed class MinigameRunner : MonoBehaviour
     {
         [SerializeField] private ColonyEconomy economy;
@@ -50,11 +66,6 @@ namespace Driftward.Minigames
         private MinigameBase game;
         private MinigameRound round;
 
-        /// <summary>
-        /// The rewarded ads to offer Double with. A pretend one in the Editor
-        /// and development builds, none in release builds until an ad
-        /// company is chosen (AGENTS.md). Set this when one is.
-        /// </summary>
         public IRewardedAds Ads { get; set; }
 
         public MinigameSchedule Schedule => schedule;
@@ -115,7 +126,6 @@ namespace Driftward.Minigames
             }
         }
 
-        /// <summary>Offers a minigame right away. Handy for testing in the Editor.</summary>
         [ContextMenu("Offer a minigame now")]
         public void OfferNow()
         {

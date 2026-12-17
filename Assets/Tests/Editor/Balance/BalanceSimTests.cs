@@ -14,20 +14,21 @@ using UnityEngine;
 
 namespace Driftward.Tests.Balance
 {
-    /// <summary>
-    /// Plays two simulated hours with bot players, using the real building
-    /// catalog, and writes a report. It takes a while, so it's [Explicit]:
-    /// it only runs when picked by hand in the Test Runner
-    /// (Window > General > Test Runner > EditMode > BalanceSimTests > right-click > Run).
-    /// The report goes to the Console and to Temp/balance_report.txt.
-    /// </summary>
+    /*
+    ┏━ BalanceSimTests ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  plays three simulated hours with bots and writes a balance report
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      CatalogPath    const string   "Assets/Data/BuildingCatalog.asset"
+    ┃      AssumedScore   const float    0.6, an average minigame round
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Test Runner, by hand only   [Explicit], report to Console and Temp/balance_report.txt
+    */
     [Explicit("Slow. Run by hand after changing the building numbers.")]
     [Category("Balance")]
     public class BalanceSimTests
     {
         private const string CatalogPath = "Assets/Data/BuildingCatalog.asset";
 
-        /// <summary>The score an average player gets in a minigame, from 0 to 1.</summary>
         private const float AssumedScore = 0.6f;
 
         // Crystals an average round pays, averaged over every minigame asset.

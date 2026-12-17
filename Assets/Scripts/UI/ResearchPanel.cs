@@ -1,3 +1,10 @@
+/*
+╔═ ResearchPanel.cs ════════════════════════════════════════════════════════════════════
+║  ui · research
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      MoneyLoopTest scene  →  Research Lab button
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System.Collections.Generic;
 using System.Linq;
 using Driftward.Economy;
@@ -8,13 +15,24 @@ using UnityEngine.UI;
 
 namespace Driftward.UI
 {
-    /// <summary>
-    /// The Research Lab button and popup, built from code (UiKit) like the
-    /// Drift panel. The popup lists the three branches with each item's
-    /// state; tapping the next item in a branch pays for it and starts the
-    /// study. When Community is finished, it offers the choice of one
-    /// community building for this colony.
-    /// </summary>
+    /*
+    ┏━ ResearchPanel ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  builds the Research Lab button and popup of branches and items
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      MonoBehaviour
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      economy    ColonyEconomy
+    ┃      canvas     RectTransform   built here with UiKit
+    ┃      position   Vector2         (0, 160)
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      ButtonText(…)                                              →  string
+    ┃      IntroText(…)                                               →  string
+    ┃      BranchTitle(…)                                             →  string
+    ┃      ItemLabel(ResearchLab, ResearchItem, ColonyEconomyModel)   →  string
+    ┃      BuildingChoiceText(…)                                      →  string
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      one scene object   lives for the scene
+    */
     public sealed class ResearchPanel : MonoBehaviour
     {
         private static readonly Color Lab = new Color(0.27f, 0.45f, 0.62f);
@@ -64,7 +82,7 @@ namespace Driftward.UI
             }
         }
 
-        // ---------- Popup ----------
+        // ─── popup ───────────────────────────────────────────────────────
 
         private void Close()
         {
@@ -136,7 +154,7 @@ namespace Driftward.UI
             $"{lab.DoneCount}|{lab.Current?.id}|{(int)(lab.CurrentFraction * 100)}|{lab.CommunityBuildingId}|" +
             string.Concat(lab.Settings.Items.Select(i => lab.CanStart(i, model) ? "1" : "0"));
 
-        // ---------- Text (static so the tests can check it) ----------
+        // ─── text, static so the tests can check it ──────────────────────
 
         public static string ButtonText(ResearchLab lab, ColonyEconomyModel model)
         {
@@ -183,7 +201,12 @@ namespace Driftward.UI
             return $"{branch} {done}/{total}  <size=24><color=#555555>{reward}</color></size>";
         }
 
-        /// <summary>One item row: its state, name, effects, and cost and time when it's next.</summary>
+        /*
+        ┌─ ResearchPanel ─────────────────────────────────
+        │  writes an item row: state, name, effects, and cost when next
+        ├─ example ───────────────────────────────────────
+        │      studied item  →  a done row without cost or time
+        */
         public static string ItemLabel(ResearchLab lab, ResearchItem item, ColonyEconomyModel model)
         {
             string effects = string.Join(", ", item.effects.Select(e => e.Describe()));

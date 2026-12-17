@@ -1,15 +1,30 @@
+/*
+╔═ CrystalBoostBar.cs ══════════════════════════════════════════════════════════════════
+║  ui · crystal boosts
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      MoneyLoopTest scene  →  above the building list
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using Driftward.Economy;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace Driftward.UI
 {
-    /// <summary>
-    /// Two buttons for spending Crystals: Sunny Spell (more credits for a
-    /// while) and Time Skip (collect some minutes of credits now). Built
-    /// from code (UiKit) just above the building list. Greyed out until
-    /// the player has the Crystals.
-    /// </summary>
+    /*
+    ┏━ CrystalBoostBar ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  builds Sunny Spell and Time Skip buttons, greyed until affordable
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      MonoBehaviour
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      economy    ColonyEconomy
+    ┃      canvas     RectTransform   built here with UiKit
+    ┃      position   Vector2         (0, -50), above the building list
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      SunnyLabel(ColonyEconomyModel)   →  string
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      one scene object   lives for the scene
+    */
     public sealed class CrystalBoostBar : MonoBehaviour
     {
         [SerializeField] private ColonyEconomy economy;
@@ -50,7 +65,12 @@ namespace Driftward.UI
             skip.interactable = model.Crystals >= b.timeSkipCost && model.CreditsPerSecond > 0;
         }
 
-        /// <summary>The Sunny Spell button's text, with the time left while one runs.</summary>
+        /*
+        ┌─ CrystalBoostBar ───────────────────────────────
+        │  the Sunny Spell button's text, with time left while running
+        ├─ example ───────────────────────────────────────
+        │      4 min left  →  "Sunny Spell: 4m left\n<size=24>20 Crystals for more</size>"
+        */
         public static string SunnyLabel(ColonyEconomyModel model)
         {
             BoostSettings b = model.Boosts;

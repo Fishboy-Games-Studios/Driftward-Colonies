@@ -1,3 +1,10 @@
+/*
+╔═ DriftPanel.cs ═══════════════════════════════════════════════════════════════════════
+║  ui · drifting
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      MoneyLoopTest scene  →  Drift and Road So Far buttons
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -10,14 +17,22 @@ using UnityEngine.UI;
 
 namespace Driftward.UI
 {
-    /// <summary>
-    /// Two buttons, Drift and The Road So Far, and the two popups they open.
-    /// Built from code (UiKit), like the Crystal boost bar.
-    ///
-    /// Drift: shows the council draw. The player taps leaders to fill the
-    /// seats, then drifts to the next planet. The Road So Far: every past
-    /// colony, how far it got, and the lasting bonus they give together.
-    /// </summary>
+    /*
+    ┏━ DriftPanel ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  builds the Drift and Road So Far buttons and their popups
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      MonoBehaviour
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      economy    ColonyEconomy
+    ┃      canvas     RectTransform   built here with UiKit
+    ┃      position   Vector2         (0, 60)
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      LeaderCardText(Leader)                             →  string
+    ┃      DriftIntroText(…)                                  →  string
+    ┃      RoadSoFarText(DriftProgress, ColonyEconomyModel)   →  string
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      one scene object   lives for the scene
+    */
     public sealed class DriftPanel : MonoBehaviour
     {
         private static readonly Color Coral = new Color(1f, 0.55f, 0.43f);
@@ -61,7 +76,7 @@ namespace Driftward.UI
             UiKit.SetLabel(driftButton, can ? $"Drift to {economy.Drift.Settings.PlanetName(economy.Drift.PlanetIndex + 1)}" : economy.Drift.DriftRequirement(economy.Model));
         }
 
-        // ---------- Popups ----------
+        // ─── popups ──────────────────────────────────────────────────────
 
         private RectTransform NewPopup(string title)
         {
@@ -144,7 +159,7 @@ namespace Driftward.UI
             }
         }
 
-        // ---------- Text (static so the tests can check it) ----------
+        // ─── text, static so the tests can check it ──────────────────────
 
         public static Color RarityColor(Rarity r)
         {
@@ -158,7 +173,12 @@ namespace Driftward.UI
             }
         }
 
-        /// <summary>One leader card: name and rarity, then the bonus and the drawback.</summary>
+        /*
+        ┌─ DriftPanel ────────────────────────────────────
+        │  writes a leader card: name, rarity, bonus, drawback
+        ├─ example ───────────────────────────────────────
+        │      Legendary Gardener  →  "<b>Legendary Gardener</b>\n+70% Harvest\n<size=24>No drawback</size>"
+        */
         public static string LeaderCardText(Leader leader)
         {
             string plus = string.Join(", ", leader.Bonus.Select(e => e.Describe()));
@@ -176,7 +196,12 @@ namespace Driftward.UI
                    $"<size=24>Each leader has a {legendary}% chance to be Legendary. Staying longer and growing bigger raises it.</size>";
         }
 
-        /// <summary>Every past colony with how far it got, then the bonus they give and the current council.</summary>
+        /*
+        ┌─ DriftPanel ────────────────────────────────────
+        │  lists past colonies, their total bonus and the council
+        ├─ example ───────────────────────────────────────
+        │      no past colonies  →  "No colonies left behind yet. Reach Village to drift…" …
+        */
         public static string RoadSoFarText(DriftProgress d, ColonyEconomyModel model)
         {
             var s = new StringBuilder();

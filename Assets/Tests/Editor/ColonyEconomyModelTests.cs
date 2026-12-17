@@ -1,3 +1,10 @@
+/*
+╔═ ColonyEconomyModelTests.cs ══════════════════════════════════════════════════════════
+║  tests · economy
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      Unity Test Runner  →  EditMode
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -50,7 +57,12 @@ namespace Driftward.Tests
         private static ColonyEconomyModel NewModel(List<BuildingDefinition> roster = null, double credits = 50) =>
             new ColonyEconomyModel(Settings(credits), roster ?? Colony());
 
-        /// <summary>Sets building counts directly, the way a save file would.</summary>
+        /*
+        ┌─ ColonyEconomyModelTests ───────────────────────
+        │  sets building counts through a save record
+        ├─ example ───────────────────────────────────────
+        │      50 credits, ("sun_catcher", 3)  →  model owns 3 Sun Catchers
+        */
         private static void SetCounts(ColonyEconomyModel model, double credits, params (string id, int count)[] counts)
         {
             var data = new ColonySaveData { version = ColonySaveData.CurrentVersion, credits = credits };

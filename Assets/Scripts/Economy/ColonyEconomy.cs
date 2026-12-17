@@ -9,15 +9,34 @@ using UnityEngine;
 
 namespace Driftward.Economy
 {
-    /// <summary>
-    /// Connects the money math (ColonyEconomyModel) to Unity: it adds
-    /// earnings every frame, loads the save when the game starts, pays out
-    /// what the colony earned while the game was closed, and saves progress.
-    ///
-    /// Put this on one GameObject in the scene (for example an empty object
-    /// called "Colony") and drag the BuildingCatalog asset into its slot.
-    /// The HUD reads its numbers and calls TryBuyBuilding().
-    /// </summary>
+    /*
+    ┏━ ColonyEconomy ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  runs the colony model each frame, pays offline time, saves
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      MonoBehaviour, ICrystalWallet
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      settings              EconomySettings    tuned in the Inspector
+    ┃      catalog               BuildingCatalog    buildings, prices, output
+    ┃      driftSettings         DriftSettings      null turns drifting off
+    ┃      researchSettings      ResearchSettings   null turns research off
+    ┃      useSaveFile           bool               true
+    ┃      autoSaveInterval      float              30 s, min 1
+    ┃      LastOfflineEarnings   double             0 if no save
+    ┃      LastOfflineDuration   TimeSpan           zero if no save
+    ┃      Drift                 DriftProgress      null without Drift Settings
+    ┃      Drifted               event Action       after the new colony exists
+    ┃      Research              ResearchLab        null without Research Settings
+    ┃      ResearchFinished      event Action<ResearchItem>
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      TryBuyBuilding(int)                             →  bool
+    ┃      TryStartProject()                               →  bool
+    ┃      TryStartResearch(ResearchItem)                  →  bool
+    ┃      TryDrift(IEnumerable<Leader>)                   →  bool
+    ┃      AddCrystals(int, string)                        →  void
+    ┃      ResearchModifiers(ResearchLab, DriftProgress)   →  ColonyModifiers
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      "Colony" scene object   lives for the scene
+    */
     public class ColonyEconomy : MonoBehaviour, ICrystalWallet
     {
         // [SerializeField] makes a private field show up in the Inspector,
@@ -48,7 +67,6 @@ namespace Driftward.Economy
         private DailyRewards daily;
         private float secondsUntilAutoSave;
 
-        /// <summary>This colony's Research Lab. Null when no Research Settings asset is set.</summary>
         public ResearchLab Research => research;
 
         /// <summary>The daily gift and missions. Null when no Daily Settings asset is set. Lasts across drifts.</summary>
@@ -57,22 +75,17 @@ namespace Driftward.Economy
         /// <summary>Raised when a research item finishes, with that item.</summary>
         public event Action<ResearchItem> ResearchFinished;
 
-        /// <summary>Planets, past colonies and the council. Null when no Drift Settings asset is set.</summary>
         public DriftProgress Drift => drift;
 
-        /// <summary>Raised after a drift, once the new colony exists.</summary>
         public event Action Drifted;
 
         public double Credits => model.Credits;
         public double CreditsPerSecond => model.CreditsPerSecond;
 
-        /// <summary>The money math, for reading building counts, prices and output.</summary>
         public ColonyEconomyModel Model => model;
 
-        /// <summary>Credits earned while the game was closed, paid out at start. 0 if none.</summary>
         public double LastOfflineEarnings { get; private set; }
 
-        /// <summary>How long the game was closed before this start. Zero if there was no save.</summary>
         public TimeSpan LastOfflineDuration { get; private set; }
 
         // Unity calls Awake once, when the object is created, before the first frame.
@@ -123,12 +136,12 @@ namespace Driftward.Economy
                 : new ColonyEconomyModel(settings, null, null, modifiers);
         }
 
-        /// <summary>
-        /// Leaves this colony behind and starts a new one on the next planet
-        /// with the chosen leaders on its council. Crystals come along;
-        /// credits, buildings, terraforming and boosts start over.
-        /// Returns false if the colony can't drift yet.
-        /// </summary>
+        /*
+        ┌─ ColonyEconomy ─────────────────────────────────
+        │  starts a new colony on the next planet; only Crystals carry over
+        ├─ example ───────────────────────────────────────
+        │      Village colony, 3 leaders picked  →  true, fresh colony with council
+        */
         public bool TryDrift(IEnumerable<Leader> chosen)
         {
             if (drift == null || !drift.Drift(model, chosen, research?.DoneCount ?? 0))
@@ -190,10 +203,6 @@ namespace Driftward.Economy
             SaveNow();
         }
 
-        /// <summary>
-        /// Buys one of the building at this position in the catalog, if the
-        /// player can afford it. Returns true if it was bought.
-        /// </summary>
         public bool TryBuyBuilding(int index)
         {
             bool bought = model.TryBuy(index);
@@ -206,7 +215,6 @@ namespace Driftward.Economy
             return bought;
         }
 
-        /// <summary>Pays for and starts the next terraforming project. Returns true if it started.</summary>
         public bool TryStartProject()
         {
             bool started = model.TryStartProject();
@@ -219,7 +227,6 @@ namespace Driftward.Economy
             return started;
         }
 
-        /// <summary>Pays for and starts studying a research item. Returns true if it started.</summary>
         public bool TryStartResearch(ResearchItem item)
         {
             bool started = research != null && research.TryStart(item, model);
@@ -232,7 +239,6 @@ namespace Driftward.Economy
             return started;
         }
 
-        /// <summary>Builds the chosen community building in this colony. Returns true if built.</summary>
         public bool TryChooseCommunityBuilding(string id)
         {
             bool built = research != null && research.TryChooseCommunityBuilding(id);
@@ -245,16 +251,17 @@ namespace Driftward.Economy
             return built;
         }
 
-        /// <summary>
-        /// Applies finished research and special buildings to the colony.
-        /// Council research (Town Meetings) makes every leader's bonus bigger.
-        /// </summary>
         private void RefreshResearchModifiers()
         {
             model.SetExtraModifiers(ResearchModifiers(research, drift));
         }
 
-        /// <summary>What research adds to a colony, council perks included. Static so the balance sim can use it.</summary>
+        /*
+        ┌─ ColonyEconomy ─────────────────────────────────
+        │  what research adds, council perks included; static for the sim
+        ├─ example ───────────────────────────────────────
+        │      no lab, no council  →  no changes
+        */
         public static ColonyModifiers ResearchModifiers(ResearchLab lab, DriftProgress drift)
         {
             ColonyModifiers extra = lab?.Modifiers() ?? new ColonyModifiers();
@@ -270,7 +277,6 @@ namespace Driftward.Economy
             return extra;
         }
 
-        /// <summary>Adds Crystals (from a minigame) and saves.</summary>
         public void AddCrystals(int crystals, string reason)
         {
             // Leaders such as the Explorer change what minigames pay.
@@ -284,7 +290,6 @@ namespace Driftward.Economy
             SaveNow();
         }
 
-        /// <summary>Spends Crystals on a Sunny Spell. Returns true if bought.</summary>
         public bool TryBuySunnySpell()
         {
             bool bought = model.TryBuySunnySpell();
@@ -297,7 +302,14 @@ namespace Driftward.Economy
             return bought;
         }
 
-        /// <summary>Spends Crystals on a Time Skip. Returns the credits it paid, 0 if not bought.</summary>
+        /*
+        ┌─ ColonyEconomy ─────────────────────────────────
+        │  spends Crystals on a Time Skip and saves
+        ├─ out ───────────────────────────────────────────
+        │      double   credits paid, 0 if not bought
+        ├─ example ───────────────────────────────────────
+        │      45 Crystals, 10/s, 30 min skip  →  18000
+        */
         public double TryBuyTimeSkip()
         {
             double credits = model.TryBuyTimeSkip();

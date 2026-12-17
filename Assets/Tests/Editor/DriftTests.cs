@@ -1,3 +1,10 @@
+/*
+╔═ DriftTests.cs ═══════════════════════════════════════════════════════════════════════
+║  tests · drifting
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      Unity Test Runner  →  EditMode
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -53,7 +60,7 @@ namespace Driftward.Tests
 
         private Leader L(string id, Rarity r) => new Leader(settings.FindLeader(id), r, settings.Council);
 
-        // ---------- Drifting ----------
+        // ─── drifting ────────────────────────────────────────────────────
 
         [Test]
         public void Drifting_needs_Village()
@@ -106,7 +113,7 @@ namespace Driftward.Tests
             Assert.That(fresh.Modifiers.Credits, Is.EqualTo(0.4).Within(1e-9));
         }
 
-        // ---------- Past-colony bonus ----------
+        // ─── past-colony bonus ───────────────────────────────────────────
 
         [Test]
         public void The_past_colony_bonus_scales_with_how_far_it_got()
@@ -163,7 +170,7 @@ namespace Driftward.Tests
             Assert.That(model.ToSaveData(DateTime.UtcNow).secondsPlayed, Is.EqualTo(630).Within(1e-6));
         }
 
-        // ---------- Leaders and the council ----------
+        // ─── leaders and the council ─────────────────────────────────────
 
         [Test]
         public void Legendary_leaders_have_no_drawback()
@@ -303,7 +310,7 @@ namespace Driftward.Tests
             Assert.That(m.Happiness, Is.EqualTo(-0.05).Within(1e-9));
         }
 
-        // ---------- Saving ----------
+        // ─── saving ──────────────────────────────────────────────────────
 
         [Test]
         public void Drift_progress_survives_save_and_load()
@@ -365,7 +372,7 @@ namespace Driftward.Tests
             Assert.That(ColonySaveData.CurrentVersion, Is.GreaterThanOrEqualTo(5));
         }
 
-        // ---------- Text and the real asset ----------
+        // ─── text and the real asset ─────────────────────────────────────
 
         [Test]
         public void The_Road_So_Far_lists_past_colonies_with_level_terraforming_and_time()
