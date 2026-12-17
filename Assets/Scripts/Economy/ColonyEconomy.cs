@@ -33,6 +33,7 @@ namespace Driftward.Economy
     ┃      Daily                 DailyRewards       null without Daily Settings, lasts across drifts
     ┃      ProgressReset         event Action       after ResetProgress
     ┃      Tutorial              Tutorial           lasts across drifts, done for good once ended
+    ┃      Intro                 StoryIntro         first launch only, never comes back
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      TryBuyBuilding(int)                             →  bool
     ┃      TryStartProject()                               →  bool
@@ -81,10 +82,8 @@ namespace Driftward.Economy
 
         public Tutorial Tutorial => tutorial;
 
-        /// <summary>The story shown the very first time the game opens, before the tutorial. Never comes back once seen.</summary>
         public StoryIntro Intro => intro;
 
-        /// <summary>Raised when a research item finishes, with that item.</summary>
         public event Action<ResearchItem> ResearchFinished;
 
         public DriftProgress Drift => drift;

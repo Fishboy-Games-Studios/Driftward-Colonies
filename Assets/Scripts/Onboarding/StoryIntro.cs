@@ -1,17 +1,34 @@
+/*
+╔═ StoryIntro.cs ═══════════════════════════════════════════════════════════════════════
+║  onboarding · story intro
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      ColonyEconomy  →  StoryIntroPanel
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System;
 using Driftward.Save;
 
 namespace Driftward.Onboarding
 {
-    /// <summary>
-    /// The short story shown the very first time someone opens the game:
-    /// a few lines of text, one at a time, before the tutorial starts. It
-    /// plays once per player. Starting over from Settings doesn't bring it
-    /// back, because the player has already seen it.
-    /// </summary>
+    /*
+    ┏━ StoryIntro ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  plays the first-launch story once per player, line by line
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Lines   static string[]   six lines, one screen each
+    ┃      Index   int               0 = first line
+    ┃      Seen    bool              read or skipped; Settings reset keeps it
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Line                       →  string
+    ┃      ButtonText                 →  string, "Next" or "Begin"
+    ┃      Next()                     →  bool
+    ┃      Skip()                     →  void
+    ┃      WriteTo(ColonySaveData)    →  void
+    ┃      ReadFrom(ColonySaveData)   →  void
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      ColonyEconomy   lives across drifts and resets
+    */
     public sealed class StoryIntro
     {
-        /// <summary>The story, one screen per line.</summary>
         public static readonly string[] Lines =
         {
             "Out past the brightest stars, a little ship drifts through the quiet dark.",
@@ -22,20 +39,22 @@ namespace Driftward.Onboarding
             "Welcome to Driftward.",
         };
 
-        /// <summary>The line on screen, counting from 0.</summary>
         public int Index { get; private set; }
 
-        /// <summary>True once the story was read to the end or skipped. It never shows again.</summary>
         public bool Seen { get; private set; }
 
         public string Line => Lines[Math.Max(0, Math.Min(Lines.Length - 1, Index))];
 
         public bool IsLastLine => Index >= Lines.Length - 1;
 
-        /// <summary>The label on the button under the line.</summary>
         public string ButtonText => IsLastLine ? "Begin" : "Next";
 
-        /// <summary>Goes to the next line, or ends the story after the last one. Returns true if the story just ended.</summary>
+        /*
+        ┌─ StoryIntro ────────────────────────────────────
+        │  goes to the next line; true when the story just ended
+        ├─ example ───────────────────────────────────────
+        │      last line  →  true, Seen
+        */
         public bool Next()
         {
             if (Seen)
@@ -53,17 +72,19 @@ namespace Driftward.Onboarding
             return false;
         }
 
-        /// <summary>Ends the story for good.</summary>
         public void Skip() => Seen = true;
 
-        // ---------- Saving ----------
+        // ─── saving ──────────────────────────────────────────────────────
 
         public void WriteTo(ColonySaveData data) => data.introSeen = Seen;
 
-        /// <summary>
-        /// No save means a brand new player, who sees the story. A save from
-        /// before version 10 belongs to someone who already plays, so they skip it.
-        /// </summary>
+        /*
+        ┌─ StoryIntro ────────────────────────────────────
+        │  loads Seen; pre-10 saves have already seen it
+        ├─ example ───────────────────────────────────────
+        │      null  →  not seen
+        │      version 9 save  →  seen
+        */
         public void ReadFrom(ColonySaveData data)
         {
             Index = 0;

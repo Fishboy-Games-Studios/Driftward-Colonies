@@ -1,3 +1,10 @@
+/*
+╔═ StoryIntroTests.cs ══════════════════════════════════════════════════════════════════
+║  tests · story intro
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      Unity Test Runner  →  EditMode
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using Driftward.Onboarding;
 using Driftward.Save;
 using NUnit.Framework;
