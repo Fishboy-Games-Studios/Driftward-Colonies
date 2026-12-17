@@ -1,0 +1,18 @@
+{
+    "name": "Driftward",
+    "rootNamespace": "Driftward",
+    "references": [
+        "Unity.TextMeshPro",
+        "UnityEngine.UI",
+        "Driftward.CameraControl"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

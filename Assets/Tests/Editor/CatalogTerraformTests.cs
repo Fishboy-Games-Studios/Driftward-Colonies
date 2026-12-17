@@ -1,0 +1,79 @@
+/*
+╔═ CatalogTerraformTests.cs ════════════════════════════════════════════════════════════
+║  tests · terraforming
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      Unity Test Runner  →  EditMode
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
+using System.Linq;
+using Driftward.Economy;
+using Driftward.Tests.Balance;
+using NUnit.Framework;
+using UnityEditor;
+
+namespace Driftward.Tests
+{
+    // Checks the real BuildingCatalog asset: the four terraforming projects
+    // are there in order, the colony levels wait on the right ones, and the
+    // balance report's "new things" timeline works.
+    public class CatalogTerraformTests
+    {
+        private const string CatalogPath = "Assets/Data/BuildingCatalog.asset";
+
+        private static BuildingRules Rules()
+        {
+            var catalog = AssetDatabase.LoadAssetAtPath<BuildingCatalog>(CatalogPath);
+            Assert.That(catalog, Is.Not.Null, $"No building catalog at {CatalogPath}");
+            return catalog.Rules;
+        }
+
+        [Test]
+        public void The_four_projects_come_in_order()
+        {
+            Assert.That(Rules().Projects.Select(p => p.id),
+                Is.EqualTo(new[] { "fresh_air", "first_rain", "living_soil", "blooming_life" }));
+        }
+
+        [TestCase("Village", new[] { "fresh_air" })]
+        [TestCase("Town", new[] { "first_rain" })]
+        [TestCase("Thriving Colony", new[] { "living_soil", "blooming_life" })]
+        public void Levels_wait_for_their_projects(string level, string[] projects)
+        {
+            ColonyLevelDefinition definition = Rules().Levels.Single(l => l.displayName == level);
+            Assert.That(definition.requiredProjects, Is.EquivalentTo(projects));
+        }
+
+        [Test]
+        public void Every_project_has_a_cost_a_feed_and_a_bonus()
+        {
+            foreach (TerraformProjectDefinition p in Rules().Projects)
+            {
+                Assert.That(p.startCost, Is.GreaterThan(0), p.id);
+                Assert.That(p.progressNeeded, Is.GreaterThan(0), p.id);
+                Assert.That(p.feeds, Is.Not.Empty, p.id);
+                bool bonus = p.happinessCapBonus > 0 || p.creditsBonus > 0 || p.outputBonus.Any(b => b.amount > 0);
+                Assert.That(bonus, Is.True, $"{p.id} gives nothing when it's done");
+            }
+        }
+
+        [Test]
+        public void The_balance_timeline_finds_the_biggest_gap()
+        {
+            var catalog = AssetDatabase.LoadAssetAtPath<BuildingCatalog>(CatalogPath);
+            var sim = new BalanceSimulator(catalog.Buildings, catalog.Rules, new EconomySettings());
+            var result = new BalanceSimulator.Result { Seconds = 7200 };
+            result.UnlockedAt["dew_collector"] = 60;
+            result.LevelReachedAt[1] = 600;
+            result.ProjectStartedAt["fresh_air"] = 1500;
+            result.ProjectDoneAt["fresh_air"] = 3000;
+
+            var timeline = sim.Timeline(result);
+            Assert.That(timeline.Select(t => t.Seconds), Is.EqualTo(new[] { 60, 600, 1500, 3000 }));
+            Assert.That(timeline[2].Counts, Is.False, "starting a project isn't something new");
+            Assert.That(sim.BiggestGap(result), Is.EqualTo((3000, 7200)), "nothing after Fresh Air until the 2 hours are up");
+
+            result.LevelReachedAt[2] = 5000;
+            Assert.That(sim.BiggestGap(result), Is.EqualTo((600, 3000)));
+        }
+    }
+}

@@ -1,0 +1,47 @@
+# DRIFT-31: label each PR with its type from the title, so release notes
+# can group PRs by type (.github/release.yml).
+name: Label
+
+on:
+  pull_request:
+    types: [opened, edited, reopened]
+
+permissions:
+  pull-requests: write
+  issues: write # labels are issue labels; needed to create a missing one
+
+jobs:
+  label:
+    name: Label by type
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # PRs from forks get a read-only token, so they can't be labelled.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number }}
+      PR_TITLE: ${{ github.event.pull_request.title }}
+    steps:
+      - name: Set the type label
+        run: |
+          type=$(printf '%s' "$PR_TITLE" | sed -nE 's/^([A-Z]+-[0-9]+ )?\[(feature|bug|refactor|art|chore|docs)\]: .*/\2/p')
+          if [ -z "$type" ]; then
+            echo "No [type] in the title; the Naming check reports that."
+            exit 0
+          fi
+          case "$type" in
+            feature)  color=2da44e; desc="Something new for the player" ;;
+            bug)      color=d73a4a; desc="Fixing something broken" ;;
+            refactor) color=8250df; desc="Restructuring code without changing behavior" ;;
+            art)      color=0d9488; desc="Models, textures, audio, animation" ;;
+            chore)    color=d4a72c; desc="Tooling, CI, packages, project settings" ;;
+            docs)     color=0969da; desc="Documentation only" ;;
+          esac
+          gh label create "$type" --color "$color" --description "$desc" --force
+          for old in $(gh pr view "$PR" --json labels --jq '.labels[].name'); do
+            case "$old" in
+              feature|bug|refactor|art|chore|docs) [ "$old" != "$type" ] && gh pr edit "$PR" --remove-label "$old" ;;
+            esac
+          done
+          gh pr edit "$PR" --add-label "$type"

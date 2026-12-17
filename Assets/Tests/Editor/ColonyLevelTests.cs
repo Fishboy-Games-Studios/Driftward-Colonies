@@ -1,0 +1,193 @@
+/*
+╔═ ColonyLevelTests.cs ═════════════════════════════════════════════════════════════════
+║  tests · economy
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      Unity Test Runner  →  EditMode
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
+using System.Collections.Generic;
+using Driftward.Economy;
+using Driftward.Save;
+using Driftward.UI;
+using NUnit.Framework;
+
+namespace Driftward.Tests
+{
+    // Checks for colony levels: the colony moves up by itself once it has
+    // the colonists and Happiness, never moves down, and each level opens
+    // new buildings.
+    public class ColonyLevelTests
+    {
+        private static ResourceAmount A(ResourceType r, double amount) => new ResourceAmount(r, amount);
+
+        private static List<ResourceAmount> L(params ResourceAmount[] items) => new List<ResourceAmount>(items);
+
+        private static BuildingDefinition B(string id, string name, double cost, List<ResourceAmount> uses, List<ResourceAmount> makes,
+            double credits = 0, double cheers = 0, int level = 0) =>
+            new BuildingDefinition
+            {
+                id = id, displayName = name, baseCost = cost, costGrowth = 1.15, uses = uses, makes = makes,
+                creditsPerSecond = credits, happinessAffectsIncome = credits > 0, cheers = cheers, requiredLevel = level,
+            };
+
+        // Free water and harvest so homes always run (3 wells unlock the home); levels at 8 and 20 colonists.
+        private static List<BuildingDefinition> Colony() => new List<BuildingDefinition>
+        {
+            B("well", "Well", 1, L(), L(A(ResourceType.Water, 100), A(ResourceType.Harvest, 100))),
+            B("home", "Cozy Home", 10, L(A(ResourceType.Water, 1)), L(A(ResourceType.Colonists, 4)), 4),
+            B("campfire", "Campfire", 10, L(A(ResourceType.Harvest, 1)), L(), cheers: 12, level: 1),
+            B("quarry", "Pebble Quarry", 10, L(A(ResourceType.Colonists, 1)), L(A(ResourceType.Ore, 1)), level: 1),
+            B("lodge", "Treetop Lodge", 10, L(A(ResourceType.Water, 1)), L(A(ResourceType.Colonists, 20)), 20, level: 2),
+        };
+
+        private static ColonyLevelDefinition[] Levels => new[]
+        {
+            new ColonyLevelDefinition("Landing Pod", 0, 0),
+            new ColonyLevelDefinition("Outpost", 8, 0),
+            new ColonyLevelDefinition("Village", 20, 0.6),
+        };
+
+        private static ColonyEconomyModel Model(double credits = 1e6, params (string id, int count)[] counts)
+        {
+            var rules = new BuildingRules(3, new[] { 25, 50, 100, 200 }, null, Levels);
+            var model = new ColonyEconomyModel(new EconomySettings { startingCredits = credits }, Colony(), rules);
+            var data = new ColonySaveData { version = ColonySaveData.CurrentVersion, credits = credits };
+            foreach (var (id, count) in counts)
+            {
+                data.buildings.Add(new BuildingSaveEntry { id = id, count = count });
+            }
+
+            model.LoadFrom(data);
+            return model;
+        }
+
+        private static int Buy(ColonyEconomyModel model, int index, int times)
+        {
+            int bought = 0;
+            for (int i = 0; i < times; i++)
+            {
+                bought += model.TryBuy(index) ? 1 : 0;
+            }
+
+            return bought;
+        }
+
+        [Test]
+        public void A_new_colony_starts_at_the_first_level()
+        {
+            var model = Model();
+            Assert.That(model.Level, Is.EqualTo(0));
+            Assert.That(model.LevelName, Is.EqualTo("Landing Pod"));
+            Assert.That(model.NextLevel.displayName, Is.EqualTo("Outpost"));
+        }
+
+        [Test]
+        public void Buildings_for_a_later_level_stay_locked_until_the_colony_gets_there()
+        {
+            var model = Model(1e6, ("well", 3), ("home", 1));
+            Assert.That(model.IsUnlocked(2), Is.False);
+            Assert.That(model.IsWaitingForLevel(2), Is.True);
+            Assert.That(model.TryBuy(2), Is.False);
+            Assert.That(BuildingRow.LockedLine(model, 2), Is.EqualTo("Reach Outpost to unlock"));
+        }
+
+        [Test]
+        public void Enough_colonists_moves_the_colony_up_and_opens_the_next_buildings()
+        {
+            var model = Model(1e6, ("well", 3), ("home", 1));
+            int reached = -1;
+            model.LevelReached += level => reached = level;
+
+            Assert.That(model.TryBuy(1), Is.True); // 8 colonists
+            Assert.That(model.Level, Is.EqualTo(1));
+            Assert.That(reached, Is.EqualTo(1));
+            Assert.That(model.IsUnlocked(2), Is.True, "the first Outpost building opens with the level");
+            Assert.That(model.IsUnlocked(3), Is.False, "the next one still needs 3 Campfires");
+            Assert.That(BuildingRow.LockedLine(model, 3), Is.EqualTo("Own 3 Campfires to unlock"));
+        }
+
+        [Test]
+        public void A_level_that_needs_happiness_waits_for_it()
+        {
+            // 20 colonists but only 50% Happiness: still an Outpost.
+            var model = Model(1e6, ("well", 3), ("home", 5));
+            Assert.That(model.Population, Is.EqualTo(20).Within(1e-9));
+            Assert.That(model.Level, Is.EqualTo(1));
+            Assert.That(model.HasPopulationForNextLevel, Is.True);
+            Assert.That(model.HasHappinessForNextLevel, Is.False);
+
+            // One Campfire cheers 12 of 20: 50% + 30% = 80%.
+            Assert.That(model.TryBuy(2), Is.True);
+            Assert.That(model.Level, Is.EqualTo(2));
+            Assert.That(model.LevelName, Is.EqualTo("Village"));
+            Assert.That(model.NextLevel, Is.Null);
+        }
+
+        [Test]
+        public void The_goal_line_asks_for_a_campfire_when_happiness_is_all_thats_missing()
+        {
+            var model = Model(1e6, ("well", 3), ("home", 5));
+            ColonyGoal goal = ColonyGoals.Next(model);
+            Assert.That(goal.Kind, Is.EqualTo(GoalKind.LevelUp));
+            Assert.That(goal.BuildingIndex, Is.EqualTo(2));
+            Assert.That(goal.Text, Is.EqualTo("Goal: raise Happiness to 60% to become a Village. Build a Campfire."));
+        }
+
+        [Test]
+        public void The_goal_line_counts_colonists_toward_the_next_level()
+        {
+            var model = Model(1e6, ("well", 3));
+            Assert.That(Buy(model, 1, 2), Is.EqualTo(2)); // 8 colonists
+            Assert.That(model.Level, Is.EqualTo(1));
+            // Build out the Outpost so nothing new is waiting.
+            Assert.That(Buy(model, 2, 3), Is.EqualTo(3));
+            Assert.That(Buy(model, 3, 1), Is.EqualTo(1));
+
+            ColonyGoal goal = ColonyGoals.Next(model);
+            Assert.That(goal.Kind, Is.EqualTo(GoalKind.LevelUp));
+            Assert.That(goal.Text, Is.EqualTo("Goal: grow to 20 colonists to become a Village (8/20). Build a Cozy Home."));
+        }
+
+        [Test]
+        public void The_colony_never_moves_back_down()
+        {
+            var model = Model(1e6, ("well", 3), ("home", 2));
+            Assert.That(model.Level, Is.EqualTo(1));
+            var data = model.ToSaveData(System.DateTime.UtcNow);
+            Assert.That(data.level, Is.EqualTo(1));
+
+            // The same save with its homes gone still loads as an Outpost.
+            data.buildings.RemoveAll(b => b.id == "home");
+            var again = Model();
+            again.LoadFrom(data);
+            Assert.That(again.Level, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void An_older_save_catches_up_to_its_level_when_loaded()
+        {
+            var model = Model(1e6, ("well", 3), ("home", 5), ("campfire", 1));
+            Assert.That(model.Level, Is.EqualTo(2), "an Outpost save with Village numbers moves up two levels on load");
+        }
+
+        [Test]
+        public void The_level_line_shows_what_the_next_level_needs()
+        {
+            var model = Model(1e6, ("well", 3), ("home", 3));
+            Assert.That(ColonyHUD.LevelLine(model),
+                Is.EqualTo("<b>Outpost</b>   Next: Village needs <color=#C62828>20 colonists (12)</color>, <color=#C62828>60% Happiness</color>"));
+
+            model = Model(1e6, ("well", 3), ("home", 5), ("campfire", 1));
+            Assert.That(ColonyHUD.LevelLine(model), Is.EqualTo("<b>Village</b>   Your colony is all grown up!"));
+        }
+
+        [Test]
+        public void With_no_levels_set_up_everything_works_as_before()
+        {
+            var model = new ColonyEconomyModel(new EconomySettings(), Colony());
+            Assert.That(model.LevelCount, Is.EqualTo(1));
+            Assert.That(model.NextLevel, Is.Null);
+            Assert.That(model.IsWaitingForLevel(2), Is.True, "with one level, later-level buildings stay locked");
+        }
+    }
+}
