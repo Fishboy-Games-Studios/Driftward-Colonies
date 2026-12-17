@@ -19,6 +19,7 @@ namespace Driftward.Economy
     ┃      catalog               BuildingCatalog    buildings, prices, output
     ┃      driftSettings         DriftSettings      null turns drifting off
     ┃      researchSettings      ResearchSettings   null turns research off
+    ┃      dailySettings         DailySettings      null turns daily rewards off
     ┃      useSaveFile           bool               true
     ┃      autoSaveInterval      float              30 s, min 1
     ┃      LastOfflineEarnings   double             0 if no save
@@ -27,6 +28,7 @@ namespace Driftward.Economy
     ┃      Drifted               event Action       after the new colony exists
     ┃      Research              ResearchLab        null without Research Settings
     ┃      ResearchFinished      event Action<ResearchItem>
+    ┃      Daily                 DailyRewards       null without Daily Settings, lasts across drifts
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      TryBuyBuilding(int)                             →  bool
     ┃      TryStartProject()                               →  bool
@@ -69,10 +71,8 @@ namespace Driftward.Economy
 
         public ResearchLab Research => research;
 
-        /// <summary>The daily gift and missions. Null when no Daily Settings asset is set. Lasts across drifts.</summary>
         public DailyRewards Daily => daily;
 
-        /// <summary>Raised when a research item finishes, with that item.</summary>
         public event Action<ResearchItem> ResearchFinished;
 
         public DriftProgress Drift => drift;
@@ -322,14 +322,12 @@ namespace Driftward.Economy
             return credits;
         }
 
-        /// <summary>Tells the daily clock the time; a new day brings a new gift and new missions.</summary>
         public void ObserveClock()
         {
             DateTime now = DateTime.UtcNow;
             daily?.Observe(now, TimeZoneInfo.Local.GetUtcOffset(now));
         }
 
-        /// <summary>Claims today's login gift. Returns the Crystals paid, 0 if none.</summary>
         public int ClaimDailyGift()
         {
             int crystals = daily?.ClaimGift() ?? 0;
@@ -342,7 +340,6 @@ namespace Driftward.Economy
             return crystals;
         }
 
-        /// <summary>Claims one of today's finished missions. Returns the Crystals paid, 0 if none.</summary>
         public int ClaimMission(int index)
         {
             int crystals = daily?.ClaimMission(index) ?? 0;
@@ -355,7 +352,6 @@ namespace Driftward.Economy
             return crystals;
         }
 
-        /// <summary>Writes progress to the device now.</summary>
         public void SaveNow()
         {
             if (!useSaveFile || model == null)

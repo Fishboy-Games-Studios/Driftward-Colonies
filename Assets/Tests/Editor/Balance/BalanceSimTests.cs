@@ -67,12 +67,6 @@ namespace Driftward.Tests.Balance
             Debug.Log(report);
         }
 
-        /// <summary>
-        /// Crystals a day from every source, for a casual and a regular player,
-        /// and what they buy. Minigames pop up every 8 to 12 minutes while the
-        /// game is open (10 on average); the player plays each one, scoring
-        /// AssumedScore with no ads.
-        /// </summary>
         [Test]
         public void Report_crystals_per_day()
         {
@@ -96,13 +90,6 @@ namespace Driftward.Tests.Balance
             Debug.Log(report.ToString());
         }
 
-        /// <summary>
-        /// Plays five colonies in a row with the Guided bot, first without and
-        /// then with the Research Lab. Each colony drifts when it reaches the
-        /// top level, or after DriftAfterHours if it is at least at the drift
-        /// level by then, and takes the rarest leaders on offer. Shows how much
-        /// faster each new colony grows, and what research adds.
-        /// </summary>
         [Test]
         public void Report_drifting_through_five_colonies()
         {
