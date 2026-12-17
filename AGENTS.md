@@ -277,3 +277,5 @@ With no ticket: `[chore]: Update gitignore`
 ## Releases
 
 Releases are tagged on `main` as `v<major>.<minor>.<patch>`, for example `v0.1.0`. Only create a tag when a developer asks.
+
+Pushing a tag publishes a GitHub Release (`release.yml`) whose notes list the merged PRs grouped by type. The type labels come from PR titles (`pr-labels.yml`), so a correct title is what puts a PR in the right section.
