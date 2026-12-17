@@ -79,6 +79,119 @@ When a developer asks for a PR, follow `.claude/skills/open-pr/SKILL.md` (in Cla
 - **Scenes and prefabs merge badly.** Keep edits to them small and list every one you touched in the PR.
 - **Don't add a package or SDK** unless the ticket calls for it or a developer agrees.
 
+## Code comments
+
+Comments in C# follow the OMLR comment format: boxes drawn with box-drawing characters, where the box's style and width show what it describes. The aim is that a box can be read by position, not by reading sentences.
+
+**Rules**
+
+- **One shape per kind of declaration.** Same box, same sections, same order, every time.
+- **Box style and width show what's described.** Count the width from the corner character to the end of the line.
+
+  | Describes | Corners | Width | Sections, in this order |
+  |---|---|---|---|
+  | File | `╔═ ╠═ ╚═` | 88 | summary · `declares` · `reached from` |
+  | Type | `┏━ ┣━ ┗━` | 68 | summary · `type` · `attributes` (`cases` for an enum) · `methods` · `created by` |
+  | Method | `┌─ ├─ └─` | 50 | summary · `in` · `out` · `example` |
+  | Divider | `// ───` | 68 | a label only |
+
+- **The sections are a closed set.** There's no section for side effects, exceptions, threading, callers or history. If one of those matters, put it in the summary; if it doesn't fit there, leave it out.
+- **One line of prose per box: the summary.** A fragment starting with a verb, 12 words or fewer, never "This method…". Every other line is a name, a type or a literal value.
+- **Leave out an empty section** instead of writing it with nothing under it.
+- **Use a plain `/* … */` block comment**, at the declaration's own indentation. Never `///` XML doc comments, never `/**`, and never a leading `*` on each line.
+- **Only file headers get a bottom border.** Every other box stays open at the bottom so it reads as part of the declaration below it.
+- **Never repeat the signature.** A method box is titled with the type that declares it, not the method name.
+- **A method gets a box only if its parameters, its body or what it returns isn't obvious.** Otherwise it gets no comment; rename it if the name doesn't explain it. Test methods get no boxes, and neither do Unity messages such as `Awake` or `Update` unless their body earns one.
+- **File header:** the summary is placement (`layer · feature`), not purpose. `declares` lists every type in the file with its kind; drop it when the file holds one type. `reached from` says which scene, screen or flow uses the file.
+- **Type box:** `type` is the base class and interfaces. `attributes` lists serialized and stored fields as name, type and a note that gives a default or a limit, never a description. `methods` lists only what other classes or Unity call, as `Name(ParamTypes)  →  ReturnType`, six at most; more means the class should be split. Keep it up to date, because nothing checks it. `created by` says what makes it and how long it lives.
+- **Method box:** `in` lists every parameter or none. `example` is one line of real values, `input  →  output`, never placeholders. When the summary and example say it all, drop `in` and `out`.
+- **Line up the columns** inside each section.
+- **When changing an existing comment into a box,** replace the `///` comment for the same declaration and move any real fact into a section. Keep licence headers, `TODO`, `FIXME`, `#pragma` lines and comments inside method bodies as they are.
+
+**Examples**
+
+A file header, at the top of a file that holds more than one type:
+
+```csharp
+/*
+╔═ ColonyEconomy.cs ════════════════════════════════════════════════════════════════════
+║  game logic · economy
+╠═ declares ════════════════════════════════════════════════════════════════════════════
+║      ColonyEconomy         MonoBehaviour
+║      IncomeSource          enum
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      GameBootstrap  →  one per colony scene
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
+```
+
+A type box:
+
+```csharp
+/*
+┏━ ColonyEconomy ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+┃  earns money per second and pays out offline time
+┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+┃      MonoBehaviour
+┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+┃      money          double
+┃      perSecond      double         sum of building output
+┃      maxOffline     TimeSpan       8 h cap
+┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+┃      Tick(float)               →  void
+┃      PayOffline(DateTime)      →  double
+┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+┃      GameBootstrap             lives for the scene
+*/
+public class ColonyEconomy : MonoBehaviour
+```
+
+An enum:
+
+```csharp
+/*
+┏━ IncomeSource ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+┃  where a payout came from
+┣━ cases ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+┃      Building      per-second output
+┃      Offline       time away
+┃      AdBoost       rewarded ad, 2×
+*/
+public enum IncomeSource
+```
+
+A method box, and the short form:
+
+```csharp
+/*
+┌─ ColonyEconomy ─────────────────────────────────
+│  pays earnings for time away, capped at 8 h
+├─ in ────────────────────────────────────────────
+│      lastSeen   DateTime   UTC
+├─ out ───────────────────────────────────────────
+│      double              money added
+├─ example ───────────────────────────────────────
+│      10/s, away 2 h  →  72000
+*/
+public double PayOffline(DateTime lastSeen)
+
+/*
+┌─ ColonyEconomy ─────────────────────────────────
+│  cost of the next upgrade level
+├─ example ───────────────────────────────────────
+│      base 50, ×1.5 a level, level 3  →  168.75
+*/
+double NextUpgradeCost(int level)
+```
+
+A divider inside a long class:
+
+```csharp
+// ─── upgrades ────────────────────────────────────────────────────
+```
+
+Before finishing, check every box against these rules: the right corners and width, only its own sections in order, one line of prose, no `///`, a bottom border only on file headers, and a box only where a method earns one.
+
 ## Branches
 
 Never commit directly to `main`. Branch from an up-to-date `main` and merge back through a PR.
