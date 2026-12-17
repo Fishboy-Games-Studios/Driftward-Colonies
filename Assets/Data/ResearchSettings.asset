@@ -1,0 +1,240 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e5722d386a2f5164c8212f2d1d47ac99, type: 3}
+  m_Name: ResearchSettings
+  m_EditorClassIdentifier: Driftward::Driftward.Research.ResearchSettings
+  requiredLevel: 1
+  items:
+  - id: compost_beds
+    displayName: Compost Beds
+    description: Kitchen scraps feed the fields.
+    branch: 0
+    studyMinutes: 1.5
+    cost: 100
+    effects:
+    - kind: 3
+      resource: 2
+      amount: 0.15
+    unlock: 
+  - id: rain_gardens
+    displayName: Rain Gardens
+    description: Every drop of rain finds a home.
+    branch: 0
+    studyMinutes: 3
+    cost: 300
+    effects:
+    - kind: 3
+      resource: 1
+      amount: 0.15
+    unlock: 
+  - id: fast_roots
+    displayName: Fast Roots
+    description: Hardy roots that hold new soil.
+    branch: 0
+    studyMinutes: 5
+    cost: 1000
+    effects:
+    - kind: 4
+      resource: 0
+      amount: 0.15
+    unlock: 
+  - id: wildlife_meadows
+    displayName: Wildlife Meadows
+    description: Birds and bees move in.
+    branch: 0
+    studyMinutes: 7
+    cost: 3000
+    effects:
+    - kind: 2
+      resource: 0
+      amount: 0.05
+    unlock: 
+  - id: living_soil
+    displayName: Living Soil
+    description: The ground itself starts to help.
+    branch: 0
+    studyMinutes: 10
+    cost: 9000
+    effects:
+    - kind: 3
+      resource: 2
+      amount: 0.2
+    - kind: 4
+      resource: 0
+      amount: 0.1
+    unlock: 
+  - id: shared_kitchens
+    displayName: Shared Kitchens
+    description: Dinner together every night.
+    branch: 1
+    studyMinutes: 1.5
+    cost: 100
+    effects:
+    - kind: 2
+      resource: 0
+      amount: 0.04
+    unlock: 
+  - id: bigger_homes
+    displayName: Bigger Homes
+    description: Room for one more.
+    branch: 1
+    studyMinutes: 3
+    cost: 300
+    effects:
+    - kind: 3
+      resource: 3
+      amount: 0.08
+    - kind: 2
+      resource: 0
+      amount: 0.02
+    unlock: 
+  - id: town_meetings
+    displayName: Town Meetings
+    description: The council hears everyone.
+    branch: 1
+    studyMinutes: 5
+    cost: 1000
+    effects:
+    - kind: 10
+      resource: 0
+      amount: 0.15
+    unlock: 
+  - id: roomy_lofts
+    displayName: Roomy Lofts
+    description: Lofts above every workshop.
+    branch: 1
+    studyMinutes: 7
+    cost: 3000
+    effects:
+    - kind: 3
+      resource: 3
+      amount: 0.1
+    - kind: 2
+      resource: 0
+      amount: 0.03
+    unlock: 
+  - id: council_hall
+    displayName: Council Hall
+    description: A proper home for the council.
+    branch: 1
+    studyMinutes: 10
+    cost: 9000
+    effects:
+    - kind: 10
+      resource: 0
+      amount: 0.2
+    - kind: 2
+      resource: 0
+      amount: 0.03
+    unlock: 
+  - id: sky_watching
+    displayName: Sky Watching
+    description: Someone always spots something.
+    branch: 2
+    studyMinutes: 1.5
+    cost: 100
+    effects:
+    - kind: 9
+      resource: 0
+      amount: 0.1
+    unlock: 
+  - id: crystal_lenses
+    displayName: Crystal Lenses
+    description: Cut crystals sparkle brighter.
+    branch: 2
+    studyMinutes: 3
+    cost: 300
+    effects:
+    - kind: 5
+      resource: 0
+      amount: 0.1
+    unlock: 
+  - id: star_charts
+    displayName: Star Charts
+    description: Maps of the planets ahead.
+    branch: 2
+    studyMinutes: 5
+    cost: 1000
+    effects:
+    - kind: 6
+      resource: 0
+      amount: 1
+    unlock: galaxy_map
+  - id: lucky_finds
+    displayName: Lucky Finds
+    description: Pockets full of shiny things.
+    branch: 2
+    studyMinutes: 7
+    cost: 3000
+    effects:
+    - kind: 5
+      resource: 0
+      amount: 0.15
+    unlock: 
+  - id: deep_survey
+    displayName: Deep Survey
+    description: Every rock has a story.
+    branch: 2
+    studyMinutes: 10
+    cost: 9000
+    effects:
+    - kind: 9
+      resource: 0
+      amount: 0.15
+    - kind: 0
+      resource: 0
+      amount: 0.05
+    unlock: 
+  natureBuilding:
+    id: seed_vault
+    displayName: Seed Vault
+    description: Seeds from every planet, kept safe.
+    effects:
+    - kind: 4
+      resource: 0
+      amount: 0.25
+    - kind: 3
+      resource: 2
+      amount: 0.1
+  discoveryBuilding:
+    id: observatory
+    displayName: Observatory
+    description: A big telescope on the hill.
+    effects:
+    - kind: 5
+      resource: 0
+      amount: 0.15
+    - kind: 9
+      resource: 0
+      amount: 0.15
+  communityChoices:
+  - id: festival_square
+    displayName: Festival Square
+    description: Music and lanterns every week.
+    effects:
+    - kind: 2
+      resource: 0
+      amount: 0.08
+  - id: town_library
+    displayName: Town Library
+    description: Quiet rooms full of books.
+    effects:
+    - kind: 8
+      resource: 0
+      amount: 0.3
+  - id: market_hall
+    displayName: Market Hall
+    description: Stalls, haggling and coin.
+    effects:
+    - kind: 0
+      resource: 0
+      amount: 0.15
