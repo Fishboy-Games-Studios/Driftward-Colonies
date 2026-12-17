@@ -3,7 +3,8 @@
     "rootNamespace": "Driftward",
     "references": [
         "Unity.TextMeshPro",
-        "UnityEngine.UI"
+        "UnityEngine.UI",
+        "Driftward.CameraControl"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
