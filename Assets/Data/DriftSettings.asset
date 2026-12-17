@@ -15,13 +15,92 @@ MonoBehaviour:
   minLevelToDrift: 2
   planetNames:
   - Driftward Prime
-  - Mossmere
+  - Glimmerfrost
+  - Amberdune
   - Tidewell
-  - Emberlight
-  - Cinderfall
-  - Glimmerhollow
+  - Mossmere
+  - Snowhollow
+  - Sunscatter
   - Brightreach
-  - Duskmoor
+  planetTypes:
+  - id: meadow
+    displayName: Meadow
+    twist: No twist. A gentle place to learn the ropes.
+    effects: []
+    plots: 0
+    plotsPerLevel: 0
+    plotName: plots
+    limits: []
+    dayMinutes: 0
+    nightMinutes: 0
+    nightSunlight: 1
+    groundColor: {r: 0.66, g: 0.45, b: 0.32, a: 1}
+    skyColor: {r: 0.25, g: 0.62, b: 0.85, a: 1}
+    planetColor: {r: 0.55, g: 0.72, b: 0.45, a: 1}
+  - id: frost_moon
+    displayName: Frost Moon
+    twist: Long nights. Every few minutes the sun sets and Sunlight drops to a fifth. Warm Lanterns and Sun Batteries glow through the dark.
+    effects:
+    - kind: 3
+      resource: 1
+      amount: 0.6
+    - kind: 3
+      resource: 0
+      amount: -0.25
+    plots: 0
+    plotsPerLevel: 0
+    plotName: plots
+    limits: []
+    dayMinutes: 3
+    nightMinutes: 2
+    nightSunlight: 0.2
+    groundColor: {r: 0.78, g: 0.86, b: 0.92, a: 1}
+    skyColor: {r: 0.6, g: 0.5, b: 0.35, a: 1}
+    planetColor: {r: 0.75, g: 0.86, b: 0.95, a: 1}
+  - id: desert
+    displayName: Desert
+    twist: The oasis. Dew Collectors only work on oasis spots. You start with 6, and each terraforming project opens 6 more.
+    effects:
+    - kind: 3
+      resource: 0
+      amount: 0.6
+    - kind: 3
+      resource: 1
+      amount: -0.35
+    plots: 0
+    plotsPerLevel: 0
+    plotName: plots
+    limits:
+    - buildingId: dew_collector
+      count: 6
+      perProject: 6
+      spotName: oasis spots
+    dayMinutes: 0
+    nightMinutes: 0
+    nightSunlight: 1
+    groundColor: {r: 0.9, g: 0.72, b: 0.42, a: 1}
+    skyColor: {r: 0.18, g: 0.5, b: 0.9, a: 1}
+    planetColor: {r: 0.93, g: 0.76, b: 0.45, a: 1}
+  - id: archipelago
+    displayName: Archipelago
+    twist: Islands. Only so many kinds of building fit. You start with 5 plots, and each colony level raises a new island with 2 more.
+    effects:
+    - kind: 3
+      resource: 2
+      amount: 0.4
+    - kind: 3
+      resource: 4
+      amount: -0.4
+    plots: 5
+    plotsPerLevel: 2
+    plotName: island plots
+    limits: []
+    dayMinutes: 0
+    nightMinutes: 0
+    nightSunlight: 1
+    groundColor: {r: 0.86, g: 0.8, b: 0.6, a: 1}
+    skyColor: {r: 0.45, g: 0.48, b: 0.5, a: 1}
+    planetColor: {r: 0.35, g: 0.65, b: 0.85, a: 1}
   legacy:
     creditsPerLevel: 0.05
     creditsPerProject: 0.025

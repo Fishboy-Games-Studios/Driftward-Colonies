@@ -26,10 +26,11 @@ namespace Driftward.Minigames
     ┃      minWaitMinutes   float           8, min 1
     ┃      maxWaitMinutes   float           12, min 1
     ┃      offerSeconds     float           60, min 1
-    ┃      bubblePosition   Vector2         (260, 200)
     ┃      Ads              IRewardedAds    fake in Editor and dev builds
+    ┃      Schedule         MinigameSchedule
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      OfferNow()   →  void, also a context menu item
+    ┃      OfferNow()          →  void, also a context menu item
+    ┃      ResultLine(float)   →  string
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      one scene object   lives for the scene
     */
@@ -49,15 +50,20 @@ namespace Driftward.Minigames
         [Tooltip("How long the bubble stays if nobody taps it.")]
         [SerializeField, Min(1f)] private float offerSeconds = 60f;
 
-        [Tooltip("Where the bubble sits on the canvas: over the planet, above the building list.")]
-        [SerializeField] private Vector2 bubblePosition = new Vector2(260, 200);
-
         private MinigameSchedule schedule;
         private Button bubble;
+        private RectTransform bubbleRect;
+        private Image bubbleIcon;
+        private TextMeshProUGUI bubbleTitle;
+        private TextMeshProUGUI bubbleTime;
         private RectTransform popup;
+        private Image titleIcon;
         private TextMeshProUGUI title;
+        private TextMeshProUGUI howToPlay;
         private TextMeshProUGUI status;
-        private RectTransform timerFill;
+        private ProgressBar timer;
+        private TextMeshProUGUI timerText;
+        private TextMeshProUGUI wonAmount;
         private RectTransform playArea;
         private RectTransform resultPanel;
         private TextMeshProUGUI resultText;
@@ -79,7 +85,16 @@ namespace Driftward.Minigames
 
         private void Update()
         {
-            schedule.Tick(Time.unscaledDeltaTime);
+            // Research such as Sky Watching makes the wait between bubbles
+            // shorter; the offer and the round keep their own length.
+            float dt = Time.unscaledDeltaTime;
+            bool waiting = !schedule.IsOffering && !schedule.IsPlaying;
+            if (waiting && economy != null && economy.Model != null)
+            {
+                dt /= (float)economy.Model.Modifiers.MinigameWaitMultiplier;
+            }
+
+            schedule.Tick(dt);
             UpdateBubble();
 
             if (game == null)
@@ -88,8 +103,11 @@ namespace Driftward.Minigames
             }
 
             game.Tick(Time.unscaledDeltaTime);
-            timerFill.anchorMax = new Vector2(game.SecondsLeft / playing.durationSeconds, 1);
-            status.text = game.Status;
+            float left = game.SecondsLeft / playing.durationSeconds;
+            timer.Snap(left);
+            timer.SetColor(left < 0.25f ? Theme.Rose : left < 0.5f ? Theme.Sun : Theme.Mint);
+            UiKit.Set(timerText, $"{Mathf.CeilToInt(game.SecondsLeft)}s");
+            UiKit.Set(status, game.Status);
             if (game.IsFinished && round == null)
             {
                 ShowResult();
@@ -101,20 +119,49 @@ namespace Driftward.Minigames
             bool show = schedule.IsOffering && canvas != null;
             if (show && bubble == null)
             {
-                bubble = UiKit.Button(UiKit.Box(canvas, "MinigameBubble", new Vector2(380, 170), bubblePosition), "", 34, UiKit.Crystal, Play);
+                BuildBubble();
             }
 
-            if (bubble != null)
+            if (bubble == null)
             {
-                bubble.gameObject.SetActive(show);
+                return;
+            }
+
+            if (bubbleRect.gameObject.activeSelf != show)
+            {
+                bubbleRect.gameObject.SetActive(show);
                 if (show)
                 {
-                    MinigameDefinition offered = minigames[schedule.OfferedGame];
-                    UiKit.SetLabel(bubble, $"{offered.displayName}!\n<size=26>Tap to play  {Mathf.CeilToInt(schedule.OfferSecondsLeft)}s</size>");
-                    float pulse = 1f + 0.04f * Mathf.Sin(Time.unscaledTime * 5f);
-                    bubble.transform.localScale = Vector3.one * pulse;
+                    Juice.PopIn(bubbleRect);
                 }
             }
+
+            if (show)
+            {
+                MinigameDefinition offered = minigames[schedule.OfferedGame];
+                bubbleIcon.sprite = Icons.Get(Icons.ForMinigame(offered.id));
+                UiKit.Set(bubbleTitle, offered.displayName);
+                UiKit.Set(bubbleTime, $"Tap to play · {Mathf.CeilToInt(schedule.OfferSecondsLeft)}s");
+                float t = Time.unscaledTime;
+                bubbleRect.localScale = Vector3.one * (1f + 0.035f * Mathf.Sin(t * 5f));
+                bubbleIcon.rectTransform.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(t * 3f) * 8f);
+            }
+        }
+
+        // The bubble floats over every tab, just above the tab bar on the right.
+        private void BuildBubble()
+        {
+            UiShell shell = UiShell.For(canvas);
+            bubbleRect = UiKit.Pinned(shell.BubbleLayer, "MinigameBubble", new Vector2(1, 0), new Vector2(470, 150), new Vector2(-Theme.Margin, 40));
+            bubble = UiKit.Button(bubbleRect, null, 0, Theme.Violet, Play);
+            RectTransform tile = UiKit.Pinned(bubbleRect, "Tile", new Vector2(0, 0.5f), new Vector2(112, 112), new Vector2(18, 0));
+            UiKit.Dot(tile, Theme.WithAlpha(Color.white, 0.5f));
+            bubbleIcon = UiKit.IconImage(UiKit.Fill(tile, "Icon", 14), Icon.Star);
+            bubbleTitle = UiKit.Label(UiKit.Anchored(bubbleRect, "Title", new Vector2(0, 0.5f), Vector2.one, 144, 0, 18, 12), "", Theme.Body,
+                Theme.NightDeep, TextAlignmentOptions.BottomLeft, heading: true, wrap: false);
+            bubbleTime = UiKit.Label(UiKit.Anchored(bubbleRect, "Time", Vector2.zero, new Vector2(1, 0.5f), 144, 12, 18, 2), "", Theme.Small,
+                Theme.NightDeep, TextAlignmentOptions.TopLeft, wrap: false);
+            bubble.GetComponent<ButtonLook>().Refresh();
         }
 
         [ContextMenu("Offer a minigame now")]
@@ -134,7 +181,8 @@ namespace Driftward.Minigames
 
             playing = minigames[index];
             BuildPopup();
-            title.text = playing.displayName;
+            UiKit.Set(title, playing.displayName);
+            titleIcon.sprite = Icons.Get(Icons.ForMinigame(playing.id));
             game = Instantiate(playing.prefab, playArea);
             var rt = (RectTransform)game.transform;
             rt.anchorMin = Vector2.zero;
@@ -147,8 +195,11 @@ namespace Driftward.Minigames
         private void ShowResult()
         {
             round = new MinigameRound(economy, playing.id, MinigameReward.Base(playing, game.FinalScore()));
-            resultText.text = $"You won <b>{round.BaseReward} Crystals</b>!";
+            UiKit.Set(wonAmount, $"+{round.BaseReward}");
+            UiKit.Set(resultText, ResultLine(game.FinalScore()));
             resultPanel.gameObject.SetActive(true);
+            Juice.Fade(resultPanel.GetComponent<CanvasGroup>(), 1f, 0.15f);
+            Juice.PopIn(wonAmount.transform.parent, 0.45f, 0.1f);
             doubleButton.gameObject.SetActive(round.CanDouble(Ads));
         }
 
@@ -168,7 +219,9 @@ namespace Driftward.Minigames
             doubleButton.gameObject.SetActive(false);
             round.Double(Ads, paid =>
             {
-                resultText.text = paid > round.BaseReward ? $"Doubled! <b>{paid} Crystals</b>" : $"No ad this time. <b>{paid} Crystals</b>";
+                UiKit.Set(wonAmount, $"+{paid}");
+                Juice.Pop(wonAmount.transform.parent, 0.2f);
+                UiKit.Set(resultText, paid > round.BaseReward ? "Doubled! Thanks for watching." : "No ad this time. The Crystals are yours.");
                 Invoke(nameof(Close), 1.2f);
             });
         }
@@ -196,6 +249,15 @@ namespace Driftward.Minigames
             schedule.RoundOver();
         }
 
+        /*
+        ┌─ MinigameRunner ────────────────────────────────
+        │  cheers the round on by score
+        ├─ example ───────────────────────────────────────
+        │      0.65  →  "Great job!"
+        */
+        public static string ResultLine(float score) =>
+            score >= 0.9f ? "Amazing round!" : score >= 0.6f ? "Great job!" : score >= 0.3f ? "Nice work!" : "Every Crystal counts!";
+
         // The popup frame, built once: dimmed background, a card with the
         // title, how to play, a timer bar, the play area and the result panel.
         private void BuildPopup()
@@ -203,33 +265,57 @@ namespace Driftward.Minigames
             if (popup == null)
             {
                 popup = UiKit.Fill(canvas, "MinigamePopup");
-                UiKit.Panel(popup, new Color(0, 0, 0, 0.55f));
-                RectTransform card = UiKit.Box(popup, "Card", new Vector2(1000, 1380), Vector2.zero);
-                UiKit.Panel(card, UiKit.Paper);
-                title = UiKit.Text(UiKit.Box(card, "Title", new Vector2(940, 90), new Vector2(0, 620)), "", 64, UiKit.Ink);
-                title.fontStyle = FontStyles.Bold;
-                UiKit.Text(UiKit.Box(card, "HowToPlay", new Vector2(940, 80), new Vector2(0, 540)), "", 34, UiKit.Ink).name = "HowToPlay";
-                RectTransform bar = UiKit.Box(card, "TimerBar", new Vector2(900, 24), new Vector2(0, 480));
-                UiKit.Panel(bar, new Color(0.85f, 0.85f, 0.85f), false);
-                timerFill = UiKit.Fill(bar, "Fill");
-                UiKit.Panel(timerFill, UiKit.Green, false);
-                timerFill.anchorMin = Vector2.zero;
-                playArea = UiKit.Box(card, "PlayArea", new Vector2(900, 900), new Vector2(0, -10));
-                status = UiKit.Text(UiKit.Box(card, "Status", new Vector2(940, 80), new Vector2(0, -540)), "", 40, UiKit.Ink);
+                UiKit.Panel(popup, Theme.Scrim);
+                RectTransform safe = UiKit.Fill(popup, "Safe");
+                safe.gameObject.AddComponent<SafeAreaFit>();
+                RectTransform card = UiKit.Box(safe, "Card", new Vector2(1020, 1420), Vector2.zero);
+                UiKit.Card(card, Theme.Card, 48f, Theme.WithAlpha(Theme.Violet, 0.6f));
+
+                RectTransform head = UiKit.Anchored(card, "Head", new Vector2(0, 1), new Vector2(1, 1), 40, -150, 40, 36);
+                titleIcon = UiKit.IconTile(UiKit.Pinned(head, "Tile", new Vector2(0, 0.5f), new Vector2(110, 110), Vector2.zero), Icon.Star,
+                    Theme.Violet, 30f, 16f);
+                title = UiKit.Label(UiKit.Anchored(head, "Title", Vector2.zero, Vector2.one, 134, 0, 0, 0), "", Theme.Title, Theme.Cream,
+                    TextAlignmentOptions.MidlineLeft, heading: true, wrap: false);
+                howToPlay = UiKit.Label(UiKit.Anchored(card, "HowToPlay", new Vector2(0, 1), new Vector2(1, 1), 40, -240, 40, 156), "",
+                    Theme.Body, Theme.SoftText, TextAlignmentOptions.MidlineLeft);
+
+                RectTransform bar = UiKit.Anchored(card, "TimerBar", new Vector2(0, 1), new Vector2(1, 1), 40, -282, 150, 254);
+                timer = UiKit.Bar(bar, Theme.Mint, null, 14f);
+                timerText = UiKit.Label(UiKit.Anchored(card, "TimerText", new Vector2(1, 1), new Vector2(1, 1), -140, -296, 40, 240), "",
+                    Theme.Heading, Theme.Cream, TextAlignmentOptions.MidlineRight, heading: true, wrap: false);
+
+                RectTransform areaBack = UiKit.Box(card, "PlayAreaBack", new Vector2(924, 924), new Vector2(0, -80));
+                UiKit.Rounded(areaBack, Theme.NightDeep, 36f);
+                playArea = UiKit.Box(card, "PlayArea", new Vector2(900, 900), new Vector2(0, -80));
+                status = UiKit.Label(UiKit.Anchored(card, "Status", new Vector2(0, 0), new Vector2(1, 0), 40, 26, 40, -90), "", Theme.Heading,
+                    Theme.Cream, TextAlignmentOptions.Center, heading: true, wrap: false);
 
                 resultPanel = UiKit.Fill(card, "Result");
-                UiKit.Panel(resultPanel, new Color(1, 1, 1, 0.97f));
-                resultText = UiKit.Text(UiKit.Box(resultPanel, "Won", new Vector2(900, 200), new Vector2(0, 200)), "", 64, UiKit.Crystal);
-                UiKit.Button(UiKit.Box(resultPanel, "Collect", new Vector2(600, 140), new Vector2(0, -60)), "Collect", 52, UiKit.Green, Collect);
-                doubleButton = UiKit.Button(UiKit.Box(resultPanel, "Double", new Vector2(600, 140), new Vector2(0, -240)), "Watch ad: x2", 52, UiKit.Crystal, Double);
+                UiKit.Rounded(resultPanel, Theme.Card, 48f, catchTaps: true);
+                resultPanel.gameObject.AddComponent<CanvasGroup>();
+                UiKit.Label(UiKit.Box(resultPanel, "Title", new Vector2(900, 90), new Vector2(0, 420)), "Round over!", Theme.Display, Theme.Cream,
+                    TextAlignmentOptions.Center, heading: true, wrap: false);
+                RectTransform won = UiKit.Box(resultPanel, "Won", new Vector2(460, 200), new Vector2(0, 180));
+                UiKit.Rounded(won, Theme.WithAlpha(Theme.Sky, 0.16f), 60f);
+                UiKit.IconImage(UiKit.Pinned(won, "Icon", new Vector2(0, 0.5f), new Vector2(150, 150), new Vector2(40, 0)), Icon.Crystal);
+                wonAmount = UiKit.Label(UiKit.Anchored(won, "Amount", Vector2.zero, Vector2.one, 200, 10, 30, 10), "", Theme.Display, Theme.Sky,
+                    TextAlignmentOptions.MidlineLeft, heading: true, wrap: false);
+                resultText = UiKit.Label(UiKit.Box(resultPanel, "Line", new Vector2(900, 80), new Vector2(0, -10)), "", Theme.Heading, Theme.SoftText,
+                    TextAlignmentOptions.Center, heading: true, wrap: false);
+                UiKit.Primary(UiKit.Box(resultPanel, "Collect", new Vector2(640, 136), new Vector2(0, -190)), "Collect", Collect, Theme.Title, Theme.Mint);
+                RectTransform dbl = UiKit.Box(resultPanel, "Double", new Vector2(640, 136), new Vector2(0, -360));
+                doubleButton = UiKit.Primary(dbl, "Watch ad: x2", Double, Theme.Heading, Theme.Violet);
             }
 
             popup.gameObject.SetActive(true);
             popup.SetAsLastSibling();
             resultPanel.gameObject.SetActive(false);
-            timerFill.anchorMax = Vector2.one;
-            status.text = "";
-            popup.Find("Card/HowToPlay").GetComponent<TextMeshProUGUI>().text = playing.howToPlay;
+            resultPanel.GetComponent<CanvasGroup>().alpha = 0;
+            timer.Snap(1);
+            timer.SetColor(Theme.Mint);
+            UiKit.Set(status, "");
+            UiKit.Set(howToPlay, playing.howToPlay);
+            Juice.PopIn(popup.Find("Safe/Card"), 0.35f);
         }
     }
 }

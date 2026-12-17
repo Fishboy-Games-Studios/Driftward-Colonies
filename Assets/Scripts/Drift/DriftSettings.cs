@@ -19,10 +19,12 @@ namespace Driftward.Drift
     ┏━ LegacySettings ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃  tunes what each past colony gives later ones, per level or project
     ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      creditsPerLevel           double   0.05 = +5% a level
-    ┃      creditsPerProject         double   0.025 a project
-    ┃      projectSpeedPerLevel      double   0.05 a level
-    ┃      startingCreditsPerLevel   double   25 a level
+    ┃      creditsPerLevel            double   0.05 = +5% a level
+    ┃      creditsPerProject          double   0.025 a project
+    ┃      projectSpeedPerLevel       double   0.05 a level
+    ┃      startingCreditsPerLevel    double   25 a level
+    ┃      creditsPerResearch         double   0.01 a research item
+    ┃      researchSpeedPerResearch   double   0.02 a research item
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      DriftSettings.legacy   serialized in the asset
     */
@@ -36,6 +38,10 @@ namespace Driftward.Drift
         public double projectSpeedPerLevel = 0.05;
 
         public double startingCreditsPerLevel = 25;
+
+        public double creditsPerResearch = 0.01;
+
+        public double researchSpeedPerResearch = 0.02;
     }
 
     /*
@@ -44,15 +50,17 @@ namespace Driftward.Drift
     ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      ScriptableObject
     ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      minLevelToDrift      int            2 = Village, min 0
-    ┃      planetNames          List<string>   set order, endless
+    ┃      minLevelToDrift      int                 2 = Village, min 0
+    ┃      planetNames          List<string>        set order, endless
+    ┃      planetTypes          List<PlanetRules>   used in turn, first is plain
     ┃      legacy               LegacySettings
     ┃      council              CouncilSettings
     ┃      leaders              List<LeaderArchetype>
-    ┃      DefaultPlanetNames   string[]       "Driftward Prime", "Mossmere" …
+    ┃      DefaultPlanetNames   string[]            "Driftward Prime", "Glimmerfrost" …
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      Create(int, IEnumerable<string>, IEnumerable<LeaderArchetype>, …)   →  DriftSettings
     ┃      PlanetName(int)                                                     →  string
+    ┃      PlanetType(int)                                                     →  PlanetRules, Meadow if none set
     ┃      FindLeader(string)                                                  →  LeaderArchetype
     ┃      DefaultLeaders()                                                    →  List<LeaderArchetype>
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -64,8 +72,11 @@ namespace Driftward.Drift
         [Tooltip("The colony level needed to drift, counting from 0 (Landing Pod). 2 is Village.")]
         [SerializeField, Min(0)] private int minLevelToDrift = 2;
 
-        [Tooltip("Planets in the set order. After the last, the names repeat with II, III and so on: the game has no end. All planets are the same type for now.")]
+        [Tooltip("Planets in the set order. After the last, the names repeat with II, III and so on: the game has no end.")]
         [SerializeField] private List<string> planetNames = new List<string>();
+
+        [Tooltip("Kinds of planet, used in turn along the path: the first planet is the first type, the second the second, and so on, then round again. The first should be the plain starter world.")]
+        [SerializeField] private List<PlanetRules> planetTypes = new List<PlanetRules>();
 
         [SerializeField] private LegacySettings legacy = new LegacySettings();
 
@@ -79,11 +90,23 @@ namespace Driftward.Drift
         public CouncilSettings Council => council;
         public IReadOnlyList<LeaderArchetype> Leaders => leaders;
         public IReadOnlyList<string> PlanetNames => planetNames;
+        public IReadOnlyList<PlanetRules> PlanetTypes => planetTypes;
+
+        public PlanetRules PlanetType(int index)
+        {
+            if (planetTypes == null || planetTypes.Count == 0)
+            {
+                return PlanetRules.Plain;
+            }
+
+            return planetTypes[Math.Max(0, index) % planetTypes.Count] ?? PlanetRules.Plain;
+        }
 
         public static DriftSettings Create(int minLevelToDrift, IEnumerable<string> planetNames, IEnumerable<LeaderArchetype> leaders,
-            LegacySettings legacy = null, CouncilSettings council = null)
+            LegacySettings legacy = null, CouncilSettings council = null, IEnumerable<PlanetRules> planetTypes = null)
         {
             var s = CreateInstance<DriftSettings>();
+            s.planetTypes = new List<PlanetRules>(planetTypes ?? Array.Empty<PlanetRules>());
             s.minLevelToDrift = minLevelToDrift;
             s.planetNames = new List<string>(planetNames ?? Array.Empty<string>());
             s.leaders = new List<LeaderArchetype>(leaders ?? Array.Empty<LeaderArchetype>());
@@ -156,7 +179,7 @@ namespace Driftward.Drift
         };
 
         public static readonly string[] DefaultPlanetNames =
-            { "Driftward Prime", "Mossmere", "Tidewell", "Emberlight", "Cinderfall", "Glimmerhollow", "Brightreach", "Duskmoor" };
+            { "Driftward Prime", "Glimmerfrost", "Amberdune", "Tidewell", "Mossmere", "Snowhollow", "Sunscatter", "Brightreach" };
 
         private static string Roman(int n)
         {

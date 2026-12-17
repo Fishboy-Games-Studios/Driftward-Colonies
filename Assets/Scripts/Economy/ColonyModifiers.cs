@@ -19,14 +19,17 @@ namespace Driftward.Economy
     ┏━ EffectKind ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃  names a lasting change from leaders, past colonies or research
     ┣━ cases ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      Credits           0   0.1 = +10% credits
-    ┃      BuildingCost      1   -0.1 = 10% cheaper
-    ┃      Happiness         2   0.05 = +5 points
-    ┃      ResourceOutput    3   fraction, for one resource
-    ┃      ProjectSpeed      4   fraction
-    ┃      Crystals          5   fraction, from minigames
-    ┃      OfflineHours      6   extra hours away
-    ┃      StartingCredits   7   extra at a new colony
+    ┃      Credits             0    0.1 = +10% credits
+    ┃      BuildingCost        1    -0.1 = 10% cheaper
+    ┃      Happiness           2    0.05 = +5 points
+    ┃      ResourceOutput      3    fraction, for one resource
+    ┃      ProjectSpeed        4    fraction
+    ┃      Crystals            5    fraction, from minigames
+    ┃      OfflineHours        6    extra hours away
+    ┃      StartingCredits     7    extra at a new colony
+    ┃      ResearchSpeed       8    fraction
+    ┃      MinigameFrequency   9    0.1 = waits 10% shorter
+    ┃      CouncilBonus        10   0.1 = leader bonuses 10% bigger
     */
     public enum EffectKind
     {
@@ -38,6 +41,9 @@ namespace Driftward.Economy
         Crystals = 5,
         OfflineHours = 6,
         StartingCredits = 7,
+        ResearchSpeed = 8,
+        MinigameFrequency = 9,
+        CouncilBonus = 10,
     }
 
     /*
@@ -92,6 +98,9 @@ namespace Driftward.Economy
                 case EffectKind.Crystals: return $"{sign}{pct}% Crystals";
                 case EffectKind.OfflineHours: return $"{sign}{a.ToString("0.#", CultureInfo.InvariantCulture)}h offline earnings";
                 case EffectKind.StartingCredits: return $"{sign}{a.ToString("0", CultureInfo.InvariantCulture)} starting credits";
+                case EffectKind.ResearchSpeed: return $"{sign}{pct}% research speed";
+                case EffectKind.MinigameFrequency: return $"{sign}{pct}% more minigames";
+                case EffectKind.CouncilBonus: return $"{sign}{pct}% council bonuses";
                 default: return kind.ToString();
             }
         }
@@ -101,13 +110,15 @@ namespace Driftward.Economy
     ┏━ ColonyModifiers ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃  sums every lasting change on a colony: past colonies, council, research
     ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      None                     ColonyModifiers   static, no changes
-    ┃      Credits, BuildingCost    double            fractions
-    ┃      Happiness                double            points out of 1
-    ┃      ProjectSpeed, Crystals   double            fractions
-    ┃      OfflineHours             double            extra hours
-    ┃      StartingCredits          double
-    ┃      output                   double[]          per resource, fractions
+    ┃      None                               ColonyModifiers   static, no changes
+    ┃      Credits, BuildingCost              double            fractions
+    ┃      Happiness                          double            points out of 1
+    ┃      ProjectSpeed, Crystals             double            fractions
+    ┃      OfflineHours                       double            extra hours
+    ┃      StartingCredits                    double
+    ┃      ResearchSpeed, MinigameFrequency   double            fractions
+    ┃      CouncilBonus                       double            fraction
+    ┃      output                             double[]          per resource, fractions
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      Add(ColonyEffect)                →  void
     ┃      Add(ColonyModifiers)             →  void
@@ -131,6 +142,9 @@ namespace Driftward.Economy
         public double Crystals { get; private set; }
         public double OfflineHours { get; private set; }
         public double StartingCredits { get; private set; }
+        public double ResearchSpeed { get; private set; }
+        public double MinigameFrequency { get; private set; }
+        public double CouncilBonus { get; private set; }
 
         public double Output(ResourceType resource) => output[(int)resource];
 
@@ -139,6 +153,15 @@ namespace Driftward.Economy
         public double CostMultiplier => Math.Max(0.1, 1 + BuildingCost);
         public double ProjectSpeedMultiplier => Math.Max(0.1, 1 + ProjectSpeed);
         public double CrystalMultiplier => Math.Max(0, 1 + Crystals);
+        public double ResearchSpeedMultiplier => Math.Max(0.1, 1 + ResearchSpeed);
+
+        /*
+        ┌─ ColonyModifiers ───────────────────────────────
+        │  what minigame waits are multiplied by
+        ├─ example ───────────────────────────────────────
+        │      MinigameFrequency 0.1  →  1 / 1.1 ≈ 0.909
+        */
+        public double MinigameWaitMultiplier => 1 / Math.Max(0.1, 1 + MinigameFrequency);
         public double OutputMultiplier(ResourceType resource) => Math.Max(0.1, 1 + output[(int)resource]);
 
         public ColonyModifiers Add(ColonyEffect effect, double scale = 1)
@@ -159,6 +182,9 @@ namespace Driftward.Economy
                 case EffectKind.Crystals: Crystals += a; break;
                 case EffectKind.OfflineHours: OfflineHours += a; break;
                 case EffectKind.StartingCredits: StartingCredits += a; break;
+                case EffectKind.ResearchSpeed: ResearchSpeed += a; break;
+                case EffectKind.MinigameFrequency: MinigameFrequency += a; break;
+                case EffectKind.CouncilBonus: CouncilBonus += a; break;
             }
 
             return this;
@@ -191,6 +217,9 @@ namespace Driftward.Economy
             Crystals += other.Crystals;
             OfflineHours += other.OfflineHours;
             StartingCredits += other.StartingCredits;
+            ResearchSpeed += other.ResearchSpeed;
+            MinigameFrequency += other.MinigameFrequency;
+            CouncilBonus += other.CouncilBonus;
             for (int i = 0; i < output.Length; i++)
             {
                 output[i] += other.output[i];
@@ -222,6 +251,9 @@ namespace Driftward.Economy
             Put(EffectKind.Crystals, Crystals);
             Put(EffectKind.OfflineHours, OfflineHours);
             Put(EffectKind.StartingCredits, StartingCredits);
+            Put(EffectKind.ResearchSpeed, ResearchSpeed);
+            Put(EffectKind.MinigameFrequency, MinigameFrequency);
+            Put(EffectKind.CouncilBonus, CouncilBonus);
             return list;
         }
     }
