@@ -49,7 +49,8 @@ namespace Driftward.Economy
     ┃      incomeMultiplier   double              ×0.5 to ×1.5 by default
     ┃      creditsBonus       double              1, raised by finished projects
     ┃      outputBonus        double[]            per resource, from finished projects
-    ┃      Modifiers          ColonyModifiers     past colonies and council, fixed
+    ┃      BaseModifiers      ColonyModifiers     past colonies and council, fixed
+    ┃      Modifiers          ColonyModifiers     BaseModifiers plus research
     ┃      SecondsPlayed      double              played or away
     ┃      Credits            double              the only thing saved up
     ┃      Crystals           int                 bonus currency from minigames
@@ -115,27 +116,22 @@ namespace Driftward.Economy
             Recalculate();
         }
 
-        /// <summary>Lasting changes from past colonies and the council. Fixed for the colony's life.</summary>
         public ColonyModifiers BaseModifiers { get; }
 
-        /// <summary>
-        /// Everything that changes this colony right now: BaseModifiers plus
-        /// changes earned during its life, such as finished research.
-        /// </summary>
         public ColonyModifiers Modifiers { get; private set; }
 
-        /// <summary>
-        /// Sets the changes earned during this colony's life (for example
-        /// research) on top of BaseModifiers. Replaces the previous set.
-        /// Starting credits only count when the colony is made, so they are ignored here.
-        /// </summary>
+        /*
+        ┌─ ColonyEconomyModel ────────────────────────────
+        │  replaces the in-life changes added on top of BaseModifiers
+        ├─ example ───────────────────────────────────────
+        │      research +5% credits  →  Modifiers = base + 5%; starting credits ignored
+        */
         public void SetExtraModifiers(ColonyModifiers extra)
         {
             Modifiers = new ColonyModifiers().Add(BaseModifiers).Add(extra);
             Recalculate();
         }
 
-        /// <summary>Spends credits on something outside the model, such as research. Returns false if there aren't enough.</summary>
         public bool TrySpendCredits(double amount)
         {
             if (amount < 0 || Credits < amount)

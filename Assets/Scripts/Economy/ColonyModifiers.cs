@@ -19,14 +19,17 @@ namespace Driftward.Economy
     ┏━ EffectKind ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃  names a lasting change from leaders, past colonies or research
     ┣━ cases ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      Credits           0   0.1 = +10% credits
-    ┃      BuildingCost      1   -0.1 = 10% cheaper
-    ┃      Happiness         2   0.05 = +5 points
-    ┃      ResourceOutput    3   fraction, for one resource
-    ┃      ProjectSpeed      4   fraction
-    ┃      Crystals          5   fraction, from minigames
-    ┃      OfflineHours      6   extra hours away
-    ┃      StartingCredits   7   extra at a new colony
+    ┃      Credits             0    0.1 = +10% credits
+    ┃      BuildingCost        1    -0.1 = 10% cheaper
+    ┃      Happiness           2    0.05 = +5 points
+    ┃      ResourceOutput      3    fraction, for one resource
+    ┃      ProjectSpeed        4    fraction
+    ┃      Crystals            5    fraction, from minigames
+    ┃      OfflineHours        6    extra hours away
+    ┃      StartingCredits     7    extra at a new colony
+    ┃      ResearchSpeed       8    fraction
+    ┃      MinigameFrequency   9    0.1 = waits 10% shorter
+    ┃      CouncilBonus        10   0.1 = leader bonuses 10% bigger
     */
     public enum EffectKind
     {
@@ -38,11 +41,8 @@ namespace Driftward.Economy
         Crystals = 5,
         OfflineHours = 6,
         StartingCredits = 7,
-        /// <summary>Research speed in the Research Lab, as a fraction.</summary>
         ResearchSpeed = 8,
-        /// <summary>Minigame pop-ups come sooner, as a fraction: 0.1 = waits 10% shorter.</summary>
         MinigameFrequency = 9,
-        /// <summary>Council leaders' bonuses, as a fraction: 0.1 = every leader's bonus 10% bigger.</summary>
         CouncilBonus = 10,
     }
 
@@ -110,13 +110,15 @@ namespace Driftward.Economy
     ┏━ ColonyModifiers ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃  sums every lasting change on a colony: past colonies, council, research
     ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      None                     ColonyModifiers   static, no changes
-    ┃      Credits, BuildingCost    double            fractions
-    ┃      Happiness                double            points out of 1
-    ┃      ProjectSpeed, Crystals   double            fractions
-    ┃      OfflineHours             double            extra hours
-    ┃      StartingCredits          double
-    ┃      output                   double[]          per resource, fractions
+    ┃      None                               ColonyModifiers   static, no changes
+    ┃      Credits, BuildingCost              double            fractions
+    ┃      Happiness                          double            points out of 1
+    ┃      ProjectSpeed, Crystals             double            fractions
+    ┃      OfflineHours                       double            extra hours
+    ┃      StartingCredits                    double
+    ┃      ResearchSpeed, MinigameFrequency   double            fractions
+    ┃      CouncilBonus                       double            fraction
+    ┃      output                             double[]          per resource, fractions
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      Add(ColonyEffect)                →  void
     ┃      Add(ColonyModifiers)             →  void
@@ -153,7 +155,12 @@ namespace Driftward.Economy
         public double CrystalMultiplier => Math.Max(0, 1 + Crystals);
         public double ResearchSpeedMultiplier => Math.Max(0.1, 1 + ResearchSpeed);
 
-        /// <summary>What minigame waits are multiplied by: 0.1 more minigames = waits / 1.1.</summary>
+        /*
+        ┌─ ColonyModifiers ───────────────────────────────
+        │  what minigame waits are multiplied by
+        ├─ example ───────────────────────────────────────
+        │      MinigameFrequency 0.1  →  1 / 1.1 ≈ 0.909
+        */
         public double MinigameWaitMultiplier => 1 / Math.Max(0.1, 1 + MinigameFrequency);
         public double OutputMultiplier(ResourceType resource) => Math.Max(0.1, 1 + output[(int)resource]);
 

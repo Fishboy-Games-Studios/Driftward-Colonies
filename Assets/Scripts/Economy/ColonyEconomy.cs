@@ -14,22 +14,25 @@ namespace Driftward.Economy
     ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      MonoBehaviour, ICrystalWallet
     ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      settings              EconomySettings   tuned in the Inspector
-    ┃      catalog               BuildingCatalog   buildings, prices, output
-    ┃      driftSettings         DriftSettings     null turns drifting off
-    ┃      useSaveFile           bool              true
-    ┃      autoSaveInterval      float             30 s, min 1
-    ┃      LastOfflineEarnings   double            0 if no save
-    ┃      LastOfflineDuration   TimeSpan          zero if no save
-    ┃      Drift                 DriftProgress     null without Drift Settings
-    ┃      Drifted               event Action      after the new colony exists
+    ┃      settings              EconomySettings    tuned in the Inspector
+    ┃      catalog               BuildingCatalog    buildings, prices, output
+    ┃      driftSettings         DriftSettings      null turns drifting off
+    ┃      researchSettings      ResearchSettings   null turns research off
+    ┃      useSaveFile           bool               true
+    ┃      autoSaveInterval      float              30 s, min 1
+    ┃      LastOfflineEarnings   double             0 if no save
+    ┃      LastOfflineDuration   TimeSpan           zero if no save
+    ┃      Drift                 DriftProgress      null without Drift Settings
+    ┃      Drifted               event Action       after the new colony exists
+    ┃      Research              ResearchLab        null without Research Settings
+    ┃      ResearchFinished      event Action<ResearchItem>
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      TryBuyBuilding(int)             →  bool
-    ┃      TryStartProject()               →  bool
-    ┃      AddCrystals(int, string)        →  void
-    ┃      TryBuySunnySpell()              →  bool
-    ┃      TryBuyTimeSkip()                →  double
-    ┃      TryDrift(IEnumerable<Leader>)   →  bool
+    ┃      TryBuyBuilding(int)                             →  bool
+    ┃      TryStartProject()                               →  bool
+    ┃      TryStartResearch(ResearchItem)                  →  bool
+    ┃      TryDrift(IEnumerable<Leader>)                   →  bool
+    ┃      AddCrystals(int, string)                        →  void
+    ┃      ResearchModifiers(ResearchLab, DriftProgress)   →  ColonyModifiers
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      "Colony" scene object   lives for the scene
     */
@@ -59,13 +62,10 @@ namespace Driftward.Economy
         private ResearchLab research;
         private float secondsUntilAutoSave;
 
-        /// <summary>This colony's Research Lab. Null when no Research Settings asset is set.</summary>
         public ResearchLab Research => research;
 
-        /// <summary>Raised when a research item finishes, with that item.</summary>
         public event Action<ResearchItem> ResearchFinished;
 
-        /// <summary>Planets, past colonies and the council. Null when no Drift Settings asset is set.</summary>
         public DriftProgress Drift => drift;
 
         public event Action Drifted;
@@ -205,7 +205,6 @@ namespace Driftward.Economy
             return started;
         }
 
-        /// <summary>Pays for and starts studying a research item. Returns true if it started.</summary>
         public bool TryStartResearch(ResearchItem item)
         {
             bool started = research != null && research.TryStart(item, model);
@@ -217,7 +216,6 @@ namespace Driftward.Economy
             return started;
         }
 
-        /// <summary>Builds the chosen community building in this colony. Returns true if built.</summary>
         public bool TryChooseCommunityBuilding(string id)
         {
             bool built = research != null && research.TryChooseCommunityBuilding(id);
@@ -230,16 +228,17 @@ namespace Driftward.Economy
             return built;
         }
 
-        /// <summary>
-        /// Applies finished research and special buildings to the colony.
-        /// Council research (Town Meetings) makes every leader's bonus bigger.
-        /// </summary>
         private void RefreshResearchModifiers()
         {
             model.SetExtraModifiers(ResearchModifiers(research, drift));
         }
 
-        /// <summary>What research adds to a colony, council perks included. Static so the balance sim can use it.</summary>
+        /*
+        ┌─ ColonyEconomy ─────────────────────────────────
+        │  what research adds, council perks included; static for the sim
+        ├─ example ───────────────────────────────────────
+        │      no lab, no council  →  no changes
+        */
         public static ColonyModifiers ResearchModifiers(ResearchLab lab, DriftProgress drift)
         {
             ColonyModifiers extra = lab?.Modifiers() ?? new ColonyModifiers();
@@ -255,7 +254,6 @@ namespace Driftward.Economy
             return extra;
         }
 
-        /// <summary>Adds Crystals (from a minigame) and saves.</summary>
         public void AddCrystals(int crystals, string reason)
         {
             // Leaders such as the Explorer change what minigames pay.

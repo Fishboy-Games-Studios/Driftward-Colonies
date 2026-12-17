@@ -25,6 +25,7 @@ namespace Driftward.Drift
     ┃      LevelReached    int
     ┃      ProjectsDone    int
     ┃      SecondsPlayed   double
+    ┃      ResearchDone    int   items finished in its lab
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      Bonus(LegacySettings)   →  ColonyModifiers
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -48,10 +49,14 @@ namespace Driftward.Drift
         public int ProjectsDone { get; }
         public double SecondsPlayed { get; }
 
-        /// <summary>Research items it finished in its Research Lab.</summary>
         public int ResearchDone { get; }
 
-        /// <summary>The lasting bonus this colony gives every colony after it. Scales with how far it got.</summary>
+        /*
+        ┌─ PastColony ────────────────────────────────────
+        │  the lasting bonus this colony gives every later one
+        ├─ example ───────────────────────────────────────
+        │      Village (level 2), 1 project, no research  →  +12.5% credits
+        */
         public ColonyModifiers Bonus(LegacySettings legacy)
         {
             var m = new ColonyModifiers();
@@ -74,12 +79,12 @@ namespace Driftward.Drift
     ┃      PlanetIndex   int                0 = first planet
     ┃      Seed          int                same draw when reopened
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      DriftRequirement(ColonyEconomyModel)             →  string, "" when ready
-    ┃      Modifiers()                                      →  ColonyModifiers
-    ┃      DrawFor(ColonyEconomyModel)                      →  List<Leader>
-    ┃      Drift(ColonyEconomyModel, IEnumerable<Leader>)   →  bool
-    ┃      WriteTo(ColonySaveData)                          →  void
-    ┃      ReadFrom(ColonySaveData)                         →  void
+    ┃      DriftRequirement(ColonyEconomyModel)                  →  string, "" when ready
+    ┃      Modifiers()                                           →  ColonyModifiers
+    ┃      DrawFor(ColonyEconomyModel)                           →  List<Leader>
+    ┃      Drift(ColonyEconomyModel, IEnumerable<Leader>, int)   →  bool
+    ┃      WriteTo(ColonySaveData)                               →  void
+    ┃      ReadFrom(ColonySaveData)                              →  void
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      ColonyEconomy   saved with the colony
     */
@@ -164,13 +169,16 @@ namespace Driftward.Drift
         public List<Leader> DrawFor(ColonyEconomyModel model) =>
             CouncilDraw.Draw(settings.Leaders, settings.Council, ProgressPoints(model), unchecked(Seed * 31 + PlanetIndex));
 
-        /// <summary>
-        /// Leaves the colony behind and moves to the next planet with the
-        /// chosen leaders (extra picks beyond the seats are ignored). Returns
-        /// false and changes nothing if the colony can't drift yet.
-        /// The caller then makes a fresh ColonyEconomyModel with Modifiers().
-        /// </summary>
-        /// <param name="researchDone">Research items the colony finished, for its past-colony bonus.</param>
+        /*
+        ┌─ DriftProgress ─────────────────────────────────
+        │  records the colony, moves planet, seats the chosen leaders
+        ├─ in ────────────────────────────────────────────
+        │      model          ColonyEconomyModel    the colony left behind
+        │      chosen         IEnumerable<Leader>   extras past the seats ignored
+        │      researchDone   int                   items finished, for its bonus
+        ├─ out ───────────────────────────────────────────
+        │      bool   false and no change when it can't drift yet
+        */
         public bool Drift(ColonyEconomyModel model, IEnumerable<Leader> chosen, int researchDone = 0)
         {
             if (!CanDrift(model))

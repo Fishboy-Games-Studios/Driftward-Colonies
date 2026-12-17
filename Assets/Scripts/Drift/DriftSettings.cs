@@ -19,10 +19,12 @@ namespace Driftward.Drift
     ┏━ LegacySettings ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃  tunes what each past colony gives later ones, per level or project
     ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      creditsPerLevel           double   0.05 = +5% a level
-    ┃      creditsPerProject         double   0.025 a project
-    ┃      projectSpeedPerLevel      double   0.05 a level
-    ┃      startingCreditsPerLevel   double   25 a level
+    ┃      creditsPerLevel            double   0.05 = +5% a level
+    ┃      creditsPerProject          double   0.025 a project
+    ┃      projectSpeedPerLevel       double   0.05 a level
+    ┃      startingCreditsPerLevel    double   25 a level
+    ┃      creditsPerResearch         double   0.01 a research item
+    ┃      researchSpeedPerResearch   double   0.02 a research item
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      DriftSettings.legacy   serialized in the asset
     */
@@ -37,10 +39,8 @@ namespace Driftward.Drift
 
         public double startingCreditsPerLevel = 25;
 
-        /// <summary>Credits bonus for each research item a past colony finished.</summary>
         public double creditsPerResearch = 0.01;
 
-        /// <summary>Research speed for each research item a past colony finished.</summary>
         public double researchSpeedPerResearch = 0.02;
     }
 

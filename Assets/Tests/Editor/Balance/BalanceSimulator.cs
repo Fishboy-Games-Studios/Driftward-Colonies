@@ -11,15 +11,16 @@ namespace Driftward.Tests.Balance
     ┏━ BalanceSimulator ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃  plays the real economy model with a bot, deterministically
     ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      AllStrategies          Strategy[]        Greedy, Guided, Cheapest (report order)
-    ┃      ReportMinutes          int[]             1, 3, 5, 15, 30, 60, 120, 180
+    ┃      AllStrategies          Strategy[]                        Greedy, Guided, Cheapest (report order)
+    ┃      ReportMinutes          int[]                             1, 3, 5, 15, 30, 60, 120, 180
     ┃      buildings              IReadOnlyList<BuildingDefinition>
     ┃      rules                  BuildingRules
     ┃      settings               EconomySettings
-    ┃      TimelineMinutes        const int         120, where pacing matters most
-    ┃      CrystalsPerMinigame    double            5, set from the minigame assets
-    ┃      MinigameEverySeconds   int               600
-    ┃      Modifiers              ColonyModifiers   null for none, simulates a drifted colony
+    ┃      TimelineMinutes        const int                         120, where pacing matters most
+    ┃      CrystalsPerMinigame    double                            5, set from the minigame assets
+    ┃      MinigameEverySeconds   int                               600
+    ┃      Modifiers              ColonyModifiers                   null for none, simulates a drifted colony
+    ┃      EverySecond            Action<ColonyEconomyModel, int>   hook for systems bots skip, like research
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      Run(Strategy, int)   →  Result
     ┃      Describe(Result)     →  string
@@ -57,13 +58,8 @@ namespace Driftward.Tests.Balance
 
         public ColonyModifiers Modifiers { get; set; }
 
-        /// <summary>
-        /// Called after every simulated second with the colony and the time,
-        /// so a test can play a system the bots don't know about (such as research).
-        /// </summary>
         public Action<ColonyEconomyModel, int> EverySecond { get; set; }
 
-        /// <summary>How often a crystal bot plays a minigame: the middle of the 8 to 12 minute wait.</summary>
         public int MinigameEverySeconds { get; set; } = 600;
 
         private static bool IsGuided(Strategy s) => s == Strategy.Guided || s == Strategy.GuidedTimeSkip || s == Strategy.GuidedSunny;

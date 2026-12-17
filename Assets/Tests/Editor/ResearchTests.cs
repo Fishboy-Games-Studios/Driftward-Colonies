@@ -1,3 +1,10 @@
+/*
+╔═ ResearchTests.cs ════════════════════════════════════════════════════════════════════
+║  tests · research
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      Unity Test Runner  →  EditMode
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System;
 using System.Linq;
 using Driftward.Drift;
@@ -55,7 +62,7 @@ namespace Driftward.Tests
             }
         }
 
-        // ---------- Studying ----------
+        // ─── studying ────────────────────────────────────────────────────
 
         [Test]
         public void The_lab_opens_at_Outpost()
@@ -126,7 +133,7 @@ namespace Driftward.Tests
             }
         }
 
-        // ---------- Effects and buildings ----------
+        // ─── effects and buildings ───────────────────────────────────────
 
         [Test]
         public void Finished_research_changes_the_colony()
@@ -229,7 +236,7 @@ namespace Driftward.Tests
             Assert.That(new ColonyEffect(EffectKind.MinigameFrequency, 0.1).Describe(), Is.EqualTo("+10% more minigames"));
         }
 
-        // ---------- Drifting ----------
+        // ─── drifting ────────────────────────────────────────────────────
 
         [Test]
         public void Finished_research_feeds_the_past_colony_bonus()
@@ -257,7 +264,7 @@ namespace Driftward.Tests
             Assert.That(next.CommunityOffer(), Is.Empty);
         }
 
-        // ---------- Saving ----------
+        // ─── saving ──────────────────────────────────────────────────────
 
         [Test]
         public void Research_survives_save_and_load()
@@ -328,7 +335,7 @@ namespace Driftward.Tests
             Assert.That(ColonySaveData.CurrentVersion, Is.EqualTo(6));
         }
 
-        // ---------- Text and the real asset ----------
+        // ─── text and the real asset ─────────────────────────────────────
 
         [Test]
         public void Panel_text_shows_state_cost_and_time()

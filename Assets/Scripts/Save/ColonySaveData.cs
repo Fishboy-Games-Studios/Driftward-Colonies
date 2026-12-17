@@ -17,40 +17,33 @@ namespace Driftward.Save
     ┏━ ColonySaveData ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃  holds what the save file stores, as JsonUtility text
     ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      CurrentVersion     const int                 5, bump when the format changes
-    ┃      version            int                       1 one upgrade level, 2 per building, 3 cozy roster, 4 Crystals, 5 drifting
-    ┃      credits            double
-    ┃      upgradeLevel       int                       version 1 saves only
-    ┃      buildings          List<BuildingSaveEntry>   by building id, version 2+
-    ┃      level              int                       0 = first, missing in older saves
-    ┃      projectsDone       int                       terraforming projects finished
-    ┃      projectRunning     bool                      current project started
-    ┃      projectProgress    double                    on the current project
-    ┃      crystals           int                       version 4+
-    ┃      sunnySecondsLeft   double                    version 4+, 0 if none
-    ┃      secondsPlayed      double                    version 5+, 0 when unknown
-    ┃      planetIndex        int                       version 5+, 0 = first planet
-    ┃      pastColonies       List<PastColonySave>      version 5+, oldest first
-    ┃      council            List<LeaderSave>          version 5+
-    ┃      driftSeed          int                       version 5+, 0 until set
-    ┃      savedAtUtcTicks    long                      UTC DateTime ticks
+    ┃      CurrentVersion      const int                 6, bump when the format changes
+    ┃      version             int                       1 one upgrade level, 2 per building, 3 cozy roster, 4 Crystals, 5 drifting, 6 research
+    ┃      credits             double
+    ┃      upgradeLevel        int                       version 1 saves only
+    ┃      buildings           List<BuildingSaveEntry>   by building id, version 2+
+    ┃      level               int                       0 = first, missing in older saves
+    ┃      projectsDone        int                       terraforming projects finished
+    ┃      projectRunning      bool                      current project started
+    ┃      projectProgress     double                    on the current project
+    ┃      crystals            int                       version 4+
+    ┃      sunnySecondsLeft    double                    version 4+, 0 if none
+    ┃      secondsPlayed       double                    version 5+, 0 when unknown
+    ┃      planetIndex         int                       version 5+, 0 = first planet
+    ┃      pastColonies        List<PastColonySave>      version 5+, oldest first
+    ┃      council             List<LeaderSave>          version 5+
+    ┃      driftSeed           int                       version 5+, 0 until set
+    ┃      researchDone        List<string>              version 6+, item ids
+    ┃      researchCurrent     string                    version 6+, "" if none
+    ┃      researchProgress    double                    version 6+, study seconds
+    ┃      communityBuilding   string                    version 6+, "" if none
+    ┃      savedAtUtcTicks     long                      UTC DateTime ticks
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      ColonyEconomyModel.ToSaveData   one per save
     */
     [Serializable]
     public class ColonySaveData
     {
-        /// <summary>
-        /// Bump this when the save format changes, so old saves can be upgraded.
-        /// 1: credits and one upgrade level. 2: credits and a count per building.
-        /// 3: the cozy roster (buildings renamed, e.g. solar_panel became sun_catcher).
-        /// 4: Crystals and the Sunny Spell boost. Older saves start with none.
-        /// 5: drifting: the planet number, time on this planet, past colonies,
-        ///    the council and the draw seed. Older saves are colony 1 on the
-        ///    first planet with no council; their time so far is unknown, so it starts at 0.
-        /// 6: the Research Lab: items studied, the one in progress, the community
-        ///    building, and research done by past colonies. Older saves have none.
-        /// </summary>
         public const int CurrentVersion = 6;
 
         public int version;
@@ -82,19 +75,14 @@ namespace Driftward.Save
 
         public int driftSeed;
 
-        /// <summary>Ids of research items this colony has studied (version 6 and later).</summary>
         public List<string> researchDone = new List<string>();
 
-        /// <summary>The research item being studied, "" if none (version 6 and later).</summary>
         public string researchCurrent = "";
 
-        /// <summary>Seconds of study done on researchCurrent (version 6 and later).</summary>
         public double researchProgress;
 
-        /// <summary>The community building chosen in this colony, "" if none (version 6 and later).</summary>
         public string communityBuilding = "";
 
-        /// <summary>When the game was saved, in UTC, as DateTime ticks.</summary>
         public long savedAtUtcTicks;
 
         public DateTime SavedAtUtc => new DateTime(savedAtUtcTicks, DateTimeKind.Utc);
@@ -125,6 +113,7 @@ namespace Driftward.Save
     ┃      levelReached    int
     ┃      projectsDone    int
     ┃      secondsPlayed   double
+    ┃      researchDone    int   version 6+, 0 before
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      DriftProgress.WriteTo   one per past colony
     */
@@ -137,7 +126,6 @@ namespace Driftward.Save
         public int projectsDone;
         public double secondsPlayed;
 
-        /// <summary>Research items it finished (version 6 and later; 0 before).</summary>
         public int researchDone;
     }
 
