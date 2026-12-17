@@ -8,13 +8,25 @@ using UnityEngine.UI;
 
 namespace Driftward.UI
 {
-    /// <summary>
-    /// The Daily tab, built from code: today's login gift with the week's
-    /// streak, and today's missions with their progress and Claim buttons.
-    /// A claimed gift folds down to one line, and a claimed mission slides
-    /// out of the list. When everything is claimed, a friendly card says when
-    /// new missions come. The tab's badge counts what's ready to claim.
-    /// </summary>
+    /*
+    ┏━ DailyPanel ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  builds the Daily tab: login gift, streak and missions
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      MonoBehaviour
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      economy        ColonyEconomy
+    ┃      canvas         RectTransform                  the shell is built on it
+    ┃      shell          UiShell
+    ┃      missionCards   Dictionary<int, MissionCard>   by mission index
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      TimeUntilNewDay()        →  TimeSpan, to local midnight
+    ┃      ButtonText(…)            →  string
+    ┃      GiftText(…)              →  string
+    ┃      WeekText(DailyRewards)   →  string
+    ┃      MissionText(…)           →  string
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      one scene object   lives for the scene
+    */
     public sealed class DailyPanel : MonoBehaviour
     {
         [SerializeField] private ColonyEconomy economy;
@@ -221,7 +233,6 @@ namespace Driftward.UI
             }
         }
 
-        /// <summary>Time until the next local midnight, when the day's missions and gift change.</summary>
         public static System.TimeSpan TimeUntilNewDay()
         {
             System.DateTime now = System.DateTime.Now;
@@ -242,6 +253,15 @@ namespace Driftward.UI
         }
 
         // One mission: icon, what to do, a bar and the reward or a Claim button.
+        /*
+        ┏━ MissionCard ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        ┃  shows one mission's progress and Claim button
+        ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        ┃      Refresh()       →  void
+        ┃      Leave(Action)   →  void, slides out then calls back
+        ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        ┃      DailyPanel   one per mission today
+        */
         private sealed class MissionCard
         {
             private readonly Mission mission;
@@ -299,7 +319,6 @@ namespace Driftward.UI
                 }
             }
 
-            /// <summary>Slides out and fades, then the list closes the gap.</summary>
             public void Leave(System.Action done)
             {
                 var le = rt.GetComponent<LayoutElement>();

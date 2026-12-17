@@ -23,10 +23,9 @@ namespace Driftward.UI
     ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      MonoBehaviour
     ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      economy    ColonyEconomy
-    ┃      canvas     RectTransform   built here with UiKit
-    ┃      position   Vector2         (250, 250)
-    ┃      Level      ZoomLevel       Colony = overlay closed
+    ┃      economy   ColonyEconomy
+    ┃      canvas    RectTransform   the overlay is built on it
+    ┃      Level     ZoomLevel       Colony = overlay closed
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      ZoomOut()                         →  void
     ┃      ZoomIn()                          →  void
@@ -305,7 +304,7 @@ namespace Driftward.UI
             details.text = GalaxyMap.StopDetails(stop, past);
         }
 
-        // ---------- Pieces ----------
+        // ─── pieces ──────────────────────────────────────────────────────
 
         private void Title(RectTransform root, string title, string subtitle)
         {
@@ -324,7 +323,7 @@ namespace Driftward.UI
             UiKit.Primary(UiKit.Box(root, "Right", new Vector2(470, Theme.ButtonHeight + 8), new Vector2(250, -810)), right, onRight);
         }
 
-        // ---------- Shapes ----------
+        // ─── shapes ──────────────────────────────────────────────────────
 
         private static void Stars(RectTransform root)
         {

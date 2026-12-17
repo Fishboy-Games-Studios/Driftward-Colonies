@@ -6,13 +6,30 @@ using UnityEngine.UI;
 
 namespace Driftward.UI
 {
-    /// <summary>
-    /// One building card in the list: its icon with how many you own, what
-    /// it uses and makes as little icon chips, how well it's running, the bar
-    /// to its next x2 bonus and a big Buy button with the price. A locked
-    /// building is a dimmed mystery card that says what unlocks it.
-    /// ColonyHUD makes one per building.
-    /// </summary>
+    /*
+    ┏━ BuildingRow ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  shows one building card: icon, flows, status, bonus bar, Buy
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      MonoBehaviour
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Height         const float       236
+    ┃      economy        ColonyEconomy     set by Bind
+    ┃      shell          UiShell
+    ┃      index          int               -1 until bound
+    ┃      nameText       TextMeshProUGUI   "???" while locked
+    ┃      statusText     TextMeshProUGUI
+    ┃      milestoneBar   ProgressBar       hidden while locked
+    ┃      buyButton      Button            price and caption on it
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Create(RectTransform, ColonyEconomy, UiShell, int)   →  BuildingRow
+    ┃      Bind(ColonyEconomy, int)                             →  void
+    ┃      StatusLine(…)                                        →  string
+    ┃      FlowLine(BuildingDefinition)                         →  string
+    ┃      NeededByLine(ColonyEconomyModel, int)                →  string
+    ┃      LockedLine(ColonyEconomyModel, int)                  →  string
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      ColonyHUD   one per building, through Create
+    */
     public class BuildingRow : MonoBehaviour
     {
         public const float Height = 236f;
@@ -42,7 +59,6 @@ namespace Driftward.UI
         private int shownState = -1; // 0 locked, 1 unlocked, 2 not for sale
         private double shownMultiplier = -1;
 
-        /// <summary>Builds a card for one building in the list.</summary>
         public static BuildingRow Create(RectTransform list, ColonyEconomy economy, UiShell shell, int index)
         {
             RectTransform rt = UiKit.Child(list, $"Row_{economy.Model.GetDefinition(index).id}", Height);
@@ -55,7 +71,6 @@ namespace Driftward.UI
             return row;
         }
 
-        /// <summary>Points this row at one building.</summary>
         public void Bind(ColonyEconomy colony, int buildingIndex)
         {
             economy = colony;
@@ -189,10 +204,12 @@ namespace Driftward.UI
             buyButton.interactable = model.CanAfford(index);
         }
 
-        /// <summary>
-        /// The one-line status under a building's name, for example
-        /// "Running 100% · +3/sec · x4 bonus" or "Short of Water · 64%".
-        /// </summary>
+        /*
+        ┌─ BuildingRow ───────────────────────────────────
+        │  says how a building runs, its income and bonus
+        ├─ example ───────────────────────────────────────
+        │      short of Water, 64%  →  Short of Water · 64%
+        */
         public static string StatusLine(ColonyEconomyModel model, int index, int owned, double efficiency, double multiplier)
         {
             BuildingDefinition building = model.GetDefinition(index);
@@ -467,10 +484,12 @@ namespace Driftward.UI
             return string.Join(", ", parts);
         }
 
-        /// <summary>
-        /// What unlocks a locked building: "Reach Village to unlock" when it
-        /// waits on a colony level, else "Own 3 Sun Catchers to unlock".
-        /// </summary>
+        /*
+        ┌─ BuildingRow ───────────────────────────────────
+        │  says what unlocks a locked building
+        ├─ example ───────────────────────────────────────
+        │      needs Village  →  "Reach Village to unlock"; else  →  "Own 3 Sun Catchers to unlock"
+        */
         public static string LockedLine(ColonyEconomyModel model, int index)
         {
             if (model.IsWaitingForLevel(index))

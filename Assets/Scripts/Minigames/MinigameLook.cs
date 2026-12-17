@@ -1,24 +1,35 @@
+/*
+╔═ MinigameLook.cs ═════════════════════════════════════════════════════════════════════
+║  minigames · look
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      every minigame's play area
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using Driftward.UI;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace Driftward.Minigames
 {
-    /// <summary>
-    /// Shared pieces for drawing the minigames in the game's style: a
-    /// rounded backdrop, round icon buttons, and a little "+1" pop when
-    /// something is tapped. Looks only; the rules live in each minigame.
-    /// </summary>
+    /*
+    ┏━ MinigameLook ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  draws minigame pieces in the game's style; looks only
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      static class
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Backdrop(RectTransform, string, Color)                 →  Image
+    ┃      Blob(RectTransform, string, Vector2, Vector2, Color)   →  Image
+    ┃      IconButton(…)                                          →  Button
+    ┃      Pop(Transform, string, Color)                          →  void
+    */
     public static class MinigameLook
     {
-        /// <summary>The play area's background, rounded to match the popup.</summary>
         public static Image Backdrop(RectTransform area, string name, Color color)
         {
             RectTransform rt = UiKit.Fill(area, name);
             return UiKit.Rounded(rt, color, 32f);
         }
 
-        /// <summary>A soft round glow or blob, not tappable.</summary>
         public static Image Blob(RectTransform area, string name, Vector2 size, Vector2 position, Color color)
         {
             Image image = UiKit.Dot(UiKit.Box(area, name, size, position), color);
@@ -26,10 +37,10 @@ namespace Driftward.Minigames
             return image;
         }
 
-        /// <summary>
-        /// A round button with an icon on it. colorByGame leaves the fill to
-        /// the minigame (it recolors it as play goes on).
-        /// </summary>
+        /*
+        ┌─ MinigameLook ──────────────────────────────────
+        │  adds a round icon button; colorByGame leaves its fill alone
+        */
         public static Button IconButton(RectTransform rt, Icon icon, Color fill, System.Action onClick, bool colorByGame = false, float inset = 0.2f)
         {
             Button button = UiKit.Button(rt, null, 0, fill, onClick);
@@ -49,7 +60,6 @@ namespace Driftward.Minigames
             return button;
         }
 
-        /// <summary>A small floating word or number where something was tapped.</summary>
         public static void Pop(Transform at, string text, Color color)
         {
             UiShell shell = UiShell.Instance;

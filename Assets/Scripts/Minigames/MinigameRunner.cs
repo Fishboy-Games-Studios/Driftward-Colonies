@@ -26,10 +26,11 @@ namespace Driftward.Minigames
     ┃      minWaitMinutes   float           8, min 1
     ┃      maxWaitMinutes   float           12, min 1
     ┃      offerSeconds     float           60, min 1
-    ┃      bubblePosition   Vector2         (260, 200)
     ┃      Ads              IRewardedAds    fake in Editor and dev builds
+    ┃      Schedule         MinigameSchedule
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      OfferNow()   →  void, also a context menu item
+    ┃      OfferNow()          →  void, also a context menu item
+    ┃      ResultLine(float)   →  string
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      one scene object   lives for the scene
     */
@@ -248,7 +249,12 @@ namespace Driftward.Minigames
             schedule.RoundOver();
         }
 
-        /// <summary>A friendly line for how well the round went.</summary>
+        /*
+        ┌─ MinigameRunner ────────────────────────────────
+        │  cheers the round on by score
+        ├─ example ───────────────────────────────────────
+        │      0.65  →  "Great job!"
+        */
         public static string ResultLine(float score) =>
             score >= 0.9f ? "Amazing round!" : score >= 0.6f ? "Great job!" : score >= 0.3f ? "Nice work!" : "Every Crystal counts!";
 

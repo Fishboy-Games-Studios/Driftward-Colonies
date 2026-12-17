@@ -6,15 +6,28 @@ using UnityEngine.UI;
 
 namespace Driftward.UI
 {
-    /// <summary>
-    /// The colony's own screen, built from code on the canvas: the top bar
-    /// (Credits, Crystals and a chip per resource), the goal banner, the
-    /// colony's level over the 3D view, the terraforming card and the
-    /// building cards. It also pops the "welcome back" popup and celebrates
-    /// new levels and finished terraforming.
-    ///
-    /// Put this on any object and drag the Colony and the Canvas in.
-    /// </summary>
+    /*
+    ┏━ ColonyHUD ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  builds the colony screen: top bar, goal, level, project, buildings
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      MonoBehaviour
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      economy         ColonyEconomy       the Colony object
+    ┃      canvas          RectTransform       the shell is built on it
+    ┃      Suffixes        string[]            "", K, M, B … Dc
+    ┃      ChipResources   ResourceType[]      Sunlight, Water, Harvest, Ore
+    ┃      shell           UiShell             Shell
+    ┃      rows            List<BuildingRow>   one per building
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      GoalDisplay(string)                →  string
+    ┃      CreditsLine(ColonyEconomyModel)    →  string
+    ┃      ResourceLine(ColonyEconomyModel)   →  string
+    ┃      LevelLine(ColonyEconomyModel)      →  string
+    ┃      ProjectLine(ColonyEconomyModel)    →  string
+    ┃      FormatNumber(double)               →  string
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      any scene object, Colony and Canvas dragged in   lives for the scene
+    */
     public class ColonyHUD : MonoBehaviour
     {
         [SerializeField] private ColonyEconomy economy;
@@ -57,7 +70,6 @@ namespace Driftward.UI
         private double shownCredits = -1;
         private int builtFor = -1;
 
-        /// <summary>The shell this screen is built in.</summary>
         public UiShell Shell => shell;
 
         private void Start()
@@ -107,7 +119,7 @@ namespace Driftward.UI
             }
         }
 
-        // ---------- Top bar ----------
+        // ─── top bar ─────────────────────────────────────────────────────
 
         private void BuildTopBar()
         {
@@ -210,6 +222,14 @@ namespace Driftward.UI
 
         // One resource in the top bar: icon, value and a dot that is mint
         // when there's enough and rose when short.
+        /*
+        ┏━ Chip ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        ┃  shows one top-bar count with an ok or short mark
+        ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        ┃      Show(string, bool?)   →  void
+        ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        ┃      ColonyHUD   one per resource, Colonists, Happiness
+        */
         private sealed class Chip
         {
             private readonly RectTransform rt;
@@ -254,7 +274,7 @@ namespace Driftward.UI
             }
         }
 
-        // ---------- Goal banner ----------
+        // ─── goal banner ─────────────────────────────────────────────────
 
         private void BuildGoal()
         {
@@ -285,7 +305,12 @@ namespace Driftward.UI
             }
         }
 
-        /// <summary>The goal line without its "Goal: " start, which the banner's star already says.</summary>
+        /*
+        ┌─ ColonyHUD ─────────────────────────────────────
+        │  drops "Goal: " and capitalizes the rest
+        ├─ example ───────────────────────────────────────
+        │      "Goal: build a Dome."  →  "Build a Dome."
+        */
         public static string GoalDisplay(string goal)
         {
             if (string.IsNullOrEmpty(goal))
@@ -334,7 +359,7 @@ namespace Driftward.UI
             }
         }
 
-        // ---------- Level, over the colony view ----------
+        // ─── level, over the colony view ─────────────────────────────────
 
         private void BuildLevel()
         {
@@ -386,7 +411,7 @@ namespace Driftward.UI
         private static string Need(bool met, string text) =>
             $"<color={Theme.Tag(met ? Theme.Mint : Theme.Cream)}>{text}</color>";
 
-        // ---------- Terraforming ----------
+        // ─── terraforming ────────────────────────────────────────────────
 
         private void BuildProject()
         {
@@ -475,7 +500,7 @@ namespace Driftward.UI
             }
         }
 
-        // ---------- Building list ----------
+        // ─── building list ───────────────────────────────────────────────
 
         private void BuildRows()
         {
@@ -546,7 +571,7 @@ namespace Driftward.UI
             UiKit.Set(moreToDiscover, hidden > 0 ? $"+{hidden} more buildings to discover" : "You've found every building!");
         }
 
-        // ---------- Welcome back ----------
+        // ─── welcome back ────────────────────────────────────────────────
 
         private void ShowWelcomeBack()
         {
@@ -575,7 +600,7 @@ namespace Driftward.UI
             });
         }
 
-        // ---------- Every frame ----------
+        // ─── every frame ─────────────────────────────────────────────────
 
         private void Update()
         {
@@ -597,7 +622,7 @@ namespace Driftward.UI
         ┌─ ColonyHUD ─────────────────────────────────────
         │  writes credits with Crystals beside them
         ├─ example ───────────────────────────────────────
-        │      1234 credits, 14 Crystals  →  "Credits: 1.23K   Crystals: 14"
+        │      1234, 14  →  Credits: 1.23K, purple Crystals: 14
         */
         public static string CreditsLine(ColonyEconomyModel model) =>
             $"Credits: {FormatNumber(model.Credits)}   <color=#7359D9>Crystals: {model.Crystals}</color>";
