@@ -160,9 +160,9 @@ namespace Driftward.Minigames
         private const float StepSeconds = 0.55f;
         private const float GapSeconds = 0.2f;
 
-        private static readonly Color Bud = new Color(0.35f, 0.55f, 0.3f);
-        private static readonly Color Bloom = new Color(1f, 0.55f, 0.75f);
-        private static readonly Color Miss = new Color(0.8f, 0.3f, 0.25f);
+        private static readonly Color Bud = Theme.Hex("#3f8f6c");
+        private static readonly Color Bloom = Theme.Hex("#ff9ec4");
+        private static readonly Color Miss = Theme.Rose;
 
         private readonly Image[] buds = new Image[GreenhouseBloomRules.Buds];
         private GreenhouseBloomRules rules;
@@ -178,16 +178,15 @@ namespace Driftward.Minigames
         protected override void OnBegin()
         {
             rules = new GreenhouseBloomRules(Random);
-            UiKit.Panel(UiKit.Fill(Area, "Greenhouse"), new Color(0.85f, 0.95f, 0.85f), false);
+            MinigameLook.Backdrop(Area, "Greenhouse", Theme.Hex("#1f5a4d"));
             for (int i = 0; i < GreenhouseBloomRules.Buds; i++)
             {
                 int bud = i;
                 float x = (i % 3 - 1) * 270f;
                 float y = i < 3 ? 150f : -150f;
                 RectTransform rt = UiKit.Box(Area, "Bud", new Vector2(175, 175), new Vector2(x, y));
-                Button button = UiKit.Button(rt, null, 0, Bud, () => Tap(bud));
+                Button button = MinigameLook.IconButton(rt, Icon.Flower, Bud, () => Tap(bud), colorByGame: true);
                 buds[i] = (Image)button.targetGraphic;
-                rt.localRotation = Quaternion.Euler(0, 0, 45);
             }
 
             StartShow();

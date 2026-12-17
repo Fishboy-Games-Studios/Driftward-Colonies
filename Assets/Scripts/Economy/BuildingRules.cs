@@ -23,6 +23,7 @@ namespace Driftward.Economy
     ┃      UnlockAtPreviousCount   int                            3 by default
     ┃      Milestones              int[]                          ×2 output each, smallest first
     ┃      Happiness               HappinessSettings
+    ┃      UpgradeAtCount          int                            10, owned before choosing an upgrade
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      BuildingCatalog.Rules, BuildingRules.Default   new copy each read
     */
@@ -33,8 +34,10 @@ namespace Driftward.Economy
         public static BuildingRules Default => new BuildingRules(3, new[] { 25, 50, 100, 200 });
 
         public BuildingRules(int unlockAtPreviousCount, int[] milestones, HappinessSettings happiness = null,
-            ColonyLevelDefinition[] levels = null, TerraformProjectDefinition[] projects = null, BoostSettings boosts = null)
+            ColonyLevelDefinition[] levels = null, TerraformProjectDefinition[] projects = null, BoostSettings boosts = null,
+            int upgradeAtCount = 10)
         {
+            UpgradeAtCount = Math.Max(1, upgradeAtCount);
             Boosts = boosts ?? new BoostSettings();
             Projects = (projects ?? Array.Empty<TerraformProjectDefinition>()).Where(p => p != null).ToArray();
             UnlockAtPreviousCount = Math.Max(0, unlockAtPreviousCount);
@@ -57,6 +60,8 @@ namespace Driftward.Economy
         public int[] Milestones { get; }
 
         public HappinessSettings Happiness { get; }
+
+        public int UpgradeAtCount { get; }
     }
 
     /*

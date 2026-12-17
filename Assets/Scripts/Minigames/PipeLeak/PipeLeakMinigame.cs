@@ -77,13 +77,15 @@ namespace Driftward.Minigames
             sprung = patched = 0;
             lastElapsed = 0;
             open.Clear();
-            UiKit.Panel(UiKit.Fill(Area, "Wall"), new Color(0.9f, 0.86f, 0.78f), false);
+            MinigameLook.Backdrop(Area, "Wall", Theme.CardRaised);
             // A long pipe across the middle and a tank gauge at the bottom.
-            UiKit.Panel(UiKit.Box(Area, "Pipe", new Vector2(Area.rect.width - 40, 70), new Vector2(0, 80)), new Color(0.55f, 0.6f, 0.65f), false);
-            RectTransform gauge = UiKit.Box(Area, "Tank", new Vector2(Area.rect.width - 80, 50), new Vector2(0, -Area.rect.height / 2 + 50));
-            UiKit.Panel(gauge, new Color(0.3f, 0.3f, 0.35f), false);
-            tankFill = UiKit.Fill(gauge, "Water", 4);
-            UiKit.Panel(tankFill, new Color(0.2f, 0.55f, 0.9f), false);
+            RectTransform pipe = UiKit.Box(Area, "Pipe", new Vector2(Area.rect.width - 40, 70), new Vector2(0, 80));
+            UiKit.Rounded(pipe, Theme.Hex("#8fb3b8"), 35f);
+            UiKit.Rounded(UiKit.Anchored(pipe, "Shine", new Vector2(0, 0.6f), new Vector2(1, 0.8f), 30, 0, 30, 0), Theme.WithAlpha(Color.white, 0.35f), 6f);
+            RectTransform gauge = UiKit.Box(Area, "Tank", new Vector2(Area.rect.width - 80, 56), new Vector2(0, -Area.rect.height / 2 + 56));
+            UiKit.Rounded(gauge, Theme.NightDeep, 28f);
+            tankFill = UiKit.Fill(gauge, "Water", 6);
+            UiKit.Rounded(tankFill, Theme.Sky, 22f);
             tankFill.pivot = new Vector2(0, 0.5f);
         }
 
@@ -111,7 +113,8 @@ namespace Driftward.Minigames
             // Leaks spray above or below the pipe, alternately.
             float y = sprung % 2 == 0 ? 80 + 110 : 80 - 110;
             RectTransform leak = UiKit.Box(Area, "Leak", Vector2.one * LeakSize, new Vector2(x, y));
-            UiKit.Button(leak, "~", 60, new Color(0.25f, 0.6f, 0.95f), () => Patch(leak));
+            MinigameLook.IconButton(leak, Icon.Drop, Theme.Hex("#cfeefb"), () => Patch(leak));
+            Juice.PopIn(leak, 0.25f);
             open.Add(leak);
             sprung++;
         }
@@ -123,6 +126,7 @@ namespace Driftward.Minigames
                 return;
             }
 
+            MinigameLook.Pop(leak, "Patched!", Theme.Mint);
             Destroy(leak.gameObject);
             patched++;
         }

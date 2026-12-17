@@ -1,10 +1,4 @@
-/*
-╔═ TopDownCamera.cs ════════════════════════════════════════════════════════════════════
-║  camera · colony view
-╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      CameraRig object  →  colony scene
-╚═══════════════════════════════════════════════════════════════════════════════════════
-*/
+using System;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -20,16 +14,18 @@ namespace Driftward.CameraControl
     ┃      MonoBehaviour
     ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      targetCamera          Camera
-    ┃      pitch                 float     55°, 30 to 90
-    ┃      yaw                   float     45°, diamond grid
-    ┃      distance              float     40, clipping only
-    ┃      zoom                  float     10
-    ┃      minZoom, maxZoom      float     5, 18
-    ┃      mouseWheelZoomSpeed   float     0.01
-    ┃      panLimit              Vector2   15 m each way, X and Z
+    ┃      pitch                 float          55°, 30 to 90
+    ┃      yaw                   float          45°, diamond grid
+    ┃      distance              float          40, clipping only
+    ┃      zoom                  float          10
+    ┃      minZoom, maxZoom      float          5, 18
+    ┃      mouseWheelZoomSpeed   float          0.01
+    ┃      panLimit              Vector2        15 m each way, X and Z
+    ┃      PushedPastFurthest    event Action   zooming out at max zoom
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      ClampZoom(float, float, float)        →  float
-    ┃      ClampPan(Vector3, Vector3, Vector2)   →  Vector3
+    ┃      PushesPastFurthest(float, float, float)   →  bool
+    ┃      ClampZoom(float, float, float)            →  float
+    ┃      ClampPan(Vector3, Vector3, Vector2)       →  Vector3
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      "CameraRig" object on the ground   lives for the scene
     */
@@ -65,6 +61,10 @@ namespace Driftward.CameraControl
 
         public float Zoom => zoom;
 
+        public float MaxZoom => maxZoom;
+
+        public event Action PushedPastFurthest;
+
         private void Awake()
         {
             if (targetCamera == null)
@@ -84,7 +84,9 @@ namespace Driftward.CameraControl
         {
             maxZoom = Mathf.Max(minZoom, maxZoom);
             zoom = Mathf.Clamp(zoom, minZoom, maxZoom);
-            if (targetCamera != null)
+            // A switched-off rig leaves the camera alone, so a scene can keep
+            // the rig ready without it taking over the camera.
+            if (targetCamera != null && isActiveAndEnabled)
             {
                 ApplyView();
             }
@@ -120,7 +122,7 @@ namespace Driftward.CameraControl
                 float pinch = Vector2.Distance(touches[0].screenPosition, touches[1].screenPosition);
                 if (lastPinchDistance > 0f && pinch > 0f)
                 {
-                    zoom = ClampZoom(zoom * (lastPinchDistance / pinch), minZoom, maxZoom);
+                    SetZoom(zoom * (lastPinchDistance / pinch));
                 }
 
                 lastPinchDistance = pinch;
@@ -146,7 +148,7 @@ namespace Driftward.CameraControl
             float scroll = mouse.scroll.ReadValue().y;
             if (Mathf.Abs(scroll) > 0.01f && !IsOverUI(-1))
             {
-                zoom = ClampZoom(zoom - scroll * mouseWheelZoomSpeed * zoom, minZoom, maxZoom);
+                SetZoom(zoom - scroll * mouseWheelZoomSpeed * zoom);
             }
 
             if (!mouse.leftButton.isPressed)
@@ -205,6 +207,27 @@ namespace Driftward.CameraControl
             targetCamera.transform.SetPositionAndRotation(
                 transform.position - rotation * Vector3.forward * distance,
                 rotation);
+        }
+
+        private void SetZoom(float wanted)
+        {
+            if (PushesPastFurthest(zoom, wanted, maxZoom))
+            {
+                PushedPastFurthest?.Invoke();
+            }
+
+            zoom = ClampZoom(wanted, minZoom, maxZoom);
+        }
+
+        /*
+        ┌─ TopDownCamera ─────────────────────────────────
+        │  true when asking to zoom out while already at max
+        ├─ example ───────────────────────────────────────
+        │      18, wanted 19, max 18  →  true
+        */
+        public static bool PushesPastFurthest(float current, float wanted, float max)
+        {
+            return current >= max - 0.001f && wanted > max + 0.001f;
         }
 
         public static float ClampZoom(float value, float min, float max)
