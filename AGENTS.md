@@ -78,6 +78,8 @@ GitHub Actions runs these on every PR. Run them locally before pushing with `pyt
 | Naming | `naming.yml` | A branch, PR title or commit message that doesn't follow the rules below. Dev prefixes come from the developer table, so add new developers there |
 | Secret scan | `secret-scan.yml` | Keys, tokens and passwords in the PR's commits (gitleaks, configured in `.gitleaks.toml`). If it finds a real one, rotate it: deleting the commit doesn't un-leak it |
 
+The checks become required on `main` through the ruleset in `.github/rulesets/main.json`. [docs/repo-settings.md](docs/repo-settings.md) says how to apply it and lists the other GitHub settings. Only a repo admin changes those; agents never do.
+
 ## Rules that are easy to break
 
 - **This repo is public.** Never commit API keys, signing files, store credentials, or purchased Asset Store content.
