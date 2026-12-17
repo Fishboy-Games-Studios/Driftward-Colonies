@@ -33,7 +33,9 @@ namespace Driftward.Economy
     ┃      Daily                 DailyRewards       null without Daily Settings, lasts across drifts
     ┃      ProgressReset         event Action       after ResetProgress
     ┃      Tutorial              Tutorial           lasts across drifts, done for good once ended
-    ┃      Intro                 StoryIntro         first launch only, never comes back
+    ┃      Intro                 StoryIntro         first launch, or a playtest replay
+    ┃      Now                   DateTime           UTC, plus playtest skips
+    ┃      PlaytestClockOffset   TimeSpan           zero outside playtests
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      TryBuyBuilding(int)                             →  bool
     ┃      TryStartProject()                               →  bool
@@ -108,6 +110,7 @@ namespace Driftward.Economy
             }
 
             drift = driftSettings != null ? new DriftProgress(driftSettings) : null;
+            playtestClockOffset = useSaveFile && Debug.isDebugBuild ? LoadPlaytestClockOffset() : TimeSpan.Zero;
             secondsUntilAutoSave = autoSaveInterval;
             ColonySaveData save = useSaveFile ? SaveSystem.Load(SaveSystem.DefaultPath) : null;
             drift?.ReadFrom(save);
@@ -123,21 +126,36 @@ namespace Driftward.Economy
             if (save != null)
             {
                 model.LoadFrom(save);
-                TimeSpan away = DateTime.UtcNow - save.SavedAtUtc;
+                TimeSpan away = Now - save.SavedAtUtc;
                 LastOfflineDuration = away > TimeSpan.Zero ? away : TimeSpan.Zero;
-                LastOfflineEarnings = model.ApplyOfflineEarnings(away);
-                daily?.Record(MissionKind.EarnCredits, LastOfflineEarnings);
-                // Colonists keep studying while away, up to the same limit as earnings.
-                double studySeconds = Math.Min(Math.Max(0, away.TotalSeconds), model.MaxOfflineHours * 3600.0);
-                if (research?.Advance(studySeconds, model.Modifiers.ResearchSpeedMultiplier) != null)
-                {
-                    RefreshResearchModifiers();
-                }
+                LastOfflineEarnings = PassTimeAway(away);
                 if (LastOfflineEarnings > 0)
                 {
                     Debug.Log($"Welcome back! Your colony earned {LastOfflineEarnings:0} credits while you were away.");
                 }
             }
+        }
+
+        /*
+        ┌─ ColonyEconomy ─────────────────────────────────
+        │  pays earnings and study for time away, capped like offline
+        ├─ out ───────────────────────────────────────────
+        │      double   credits earned
+        ├─ example ───────────────────────────────────────
+        │      10/s, away 2 h, cap 8 h  →  72000
+        */
+        private double PassTimeAway(TimeSpan away)
+        {
+            double earned = model.ApplyOfflineEarnings(away);
+            daily?.Record(MissionKind.EarnCredits, earned);
+            // Colonists keep studying while away, up to the same limit as earnings.
+            double studySeconds = Math.Min(Math.Max(0, away.TotalSeconds), model.MaxOfflineHours * 3600.0);
+            if (research?.Advance(studySeconds, model.Modifiers.ResearchSpeedMultiplier) != null)
+            {
+                RefreshResearchModifiers();
+            }
+
+            return earned;
         }
 
         private ColonyEconomyModel NewColony()
@@ -271,6 +289,76 @@ namespace Driftward.Economy
             SaveNow();
         }
 
+        public void PlaytestGiftCrystals(int crystals)
+        {
+            model.AddCrystals(crystals);
+            SaveNow();
+        }
+
+        /*
+        ┌─ ColonyEconomy ─────────────────────────────────
+        │  moves the playtest clock on, as if the player left that long
+        ├─ out ───────────────────────────────────────────
+        │      double   credits earned, offline cap applied
+        ├─ example ───────────────────────────────────────
+        │      10/s, 1 day, cap 8 h  →  288000, and a new day
+        */
+        public double PlaytestSkipTime(TimeSpan time)
+        {
+            if (time <= TimeSpan.Zero)
+            {
+                return 0;
+            }
+
+            playtestClockOffset += time;
+            SavePlaytestClockOffset(playtestClockOffset);
+            double earned = PassTimeAway(time);
+            ObserveClock();
+            SaveNow();
+            return earned;
+        }
+
+        public void PlaytestReplayIntro()
+        {
+            intro.Replay();
+            SaveNow();
+        }
+
+        // ─── playtest clock ──────────────────────────────────────────────
+
+        // Skipping time moves this clock forward instead of the device's. With a
+        // save file it's kept between launches, so daily rewards don't see the
+        // clock jump back. Only the editor and development builds ever read it.
+        private const string PlaytestClockKey = "Driftward.PlaytestClockOffsetTicks";
+
+        private TimeSpan playtestClockOffset;
+
+        public DateTime Now => DateTime.UtcNow + playtestClockOffset;
+
+        public TimeSpan PlaytestClockOffset => playtestClockOffset;
+
+        private static TimeSpan LoadPlaytestClockOffset() =>
+            long.TryParse(PlayerPrefs.GetString(PlaytestClockKey, "0"), out long ticks) && ticks > 0 ? new TimeSpan(ticks) : TimeSpan.Zero;
+
+        private void SavePlaytestClockOffset(TimeSpan offset)
+        {
+            if (!useSaveFile)
+            {
+                return;
+            }
+
+            if (offset > TimeSpan.Zero)
+            {
+                PlayerPrefs.SetString(PlaytestClockKey, offset.Ticks.ToString());
+            }
+            else
+            {
+                PlayerPrefs.DeleteKey(PlaytestClockKey);
+            }
+
+            PlayerPrefs.Save();
+        }
+
         public bool TryStartProject()
         {
             bool started = model.TryStartProject();
@@ -380,7 +468,7 @@ namespace Driftward.Economy
 
         public void ObserveClock()
         {
-            DateTime now = DateTime.UtcNow;
+            DateTime now = Now;
             daily?.Observe(now, TimeZoneInfo.Local.GetUtcOffset(now));
         }
 
@@ -417,7 +505,7 @@ namespace Driftward.Economy
 
             try
             {
-                ColonySaveData data = model.ToSaveData(DateTime.UtcNow);
+                ColonySaveData data = model.ToSaveData(Now);
                 drift?.WriteTo(data);
                 research?.WriteTo(data);
                 daily?.WriteTo(data);
@@ -450,6 +538,13 @@ namespace Driftward.Economy
             drift = driftSettings != null ? new DriftProgress(driftSettings) : null;
             daily = dailySettings != null ? new DailyRewards(dailySettings) : null;
             tutorial = new Tutorial();
+            if (playtestClockOffset != TimeSpan.Zero)
+            {
+                // A fresh start goes back to the real clock.
+                playtestClockOffset = TimeSpan.Zero;
+                SavePlaytestClockOffset(playtestClockOffset);
+            }
+
             ObserveClock();
             model = NewColony();
             RefreshResearchModifiers();

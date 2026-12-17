@@ -5,7 +5,9 @@
 ║      MoneyLoopTest scene  →  Settings button
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
+using System;
 using Driftward.Economy;
+using Driftward.Minigames;
 using Driftward.Save;
 using Driftward.Settings;
 using TMPro;
@@ -16,19 +18,20 @@ namespace Driftward.UI
 {
     /*
     ┏━ SettingsPanel ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃  builds the Settings tab: volumes, versions, guarded reset
+    ┃  builds the Settings tab: volumes, version, playtest tools, reset
     ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      MonoBehaviour
     ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      economy             ColonyEconomy
     ┃      canvas              RectTransform   the shell is built on it
     ┃      shell               UiShell
-    ┃      showPlaytestTools   bool            true, turn off before release
+    ┃      showPlaytestTools   bool            true, editor and dev builds only
     ┃      IsConfirmingReset   bool            "are you sure?" showing
     ┃      ResetWarning        const string
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      VolumeText(AudioChannel, float)   →  string
     ┃      VersionText(string, int)          →  string
+    ┃      SkipText(TimeSpan, double)        →  string
     ┃      Open()                            →  void
     ┃      Close()                           →  void
     ┃      ConfirmReset()                    →  void
@@ -42,7 +45,8 @@ namespace Driftward.UI
         [Tooltip("The canvas the game's UI is built on.")]
         [SerializeField] private RectTransform canvas;
 
-        [Tooltip("Shows buttons to jump to each kind of planet and to add credits, for playtesting. Turn off before release.")]
+        [Tooltip("Shows playtest tools: jump to a planet, add credits or Crystals, skip time, show a minigame, replay the intro. " +
+                 "Only ever shown in the editor and development builds.")]
         [SerializeField] private bool showPlaytestTools = true;
 
         private UiShell shell;
@@ -75,7 +79,7 @@ namespace Driftward.UI
             UiKit.Label(UiKit.Anchored(about, "Version", Vector2.zero, Vector2.one, 136, 16, 28, 16),
                 VersionText(Application.version, ColonySaveData.CurrentVersion), Theme.Body, Theme.SoftText, TextAlignmentOptions.MidlineLeft);
 
-            if (showPlaytestTools && economy.Drift != null)
+            if (ShowsPlaytestTools(showPlaytestTools, Debug.isDebugBuild) && economy.Drift != null)
             {
                 BuildPlaytestTools(section);
             }
@@ -92,28 +96,34 @@ namespace Driftward.UI
 
         // ─── playtest tools ──────────────────────────────────────────────
 
+        // Release builds never show these, whatever the Inspector says.
+        public static bool ShowsPlaytestTools(bool wanted, bool debugBuild) => wanted && debugBuild;
+
+        private const float PlaytestRowHeight = 104f;
+        private const float PlaytestGap = 14f;
+
         // One button per kind of planet: starts a fresh colony on the first
-        // planet of that kind in the set order. And a credit gift, to reach
-        // later buildings and upgrades quickly.
+        // planet of that kind in the set order. Then shortcuts for testing
+        // without waiting: currency, skipping time, a minigame, the intro.
         private void BuildPlaytestTools(RectTransform section)
         {
             var types = economy.Drift.Settings.PlanetTypes;
             int count = Mathf.Max(1, types.Count);
-            RectTransform card = UiKit.Child(section, "Playtest", 194 + 120 * Mathf.CeilToInt(count / 2f) + 130);
+            int planetRows = Mathf.CeilToInt(count / 2f);
+            const int toolRows = 4;
+            float height = 56 + 64 + 2 * 28 + (planetRows + toolRows) * (PlaytestRowHeight + PlaytestGap) + PlaytestGap + 2 * 28;
+            RectTransform card = UiKit.Child(section, "Playtest", height);
             UiKit.Card(card, Theme.Card, 36f, Theme.WithAlpha(Theme.Violet, 0.5f));
             RectTransform column = UiKit.Fill(card, "Column", 28);
-            UiKit.Column(column, 14f, null, fitHeight: false);
-            UiKit.Label(UiKit.Child(column, "Title", 56), "Playtest: try a planet", Theme.Heading, Theme.Cream, TextAlignmentOptions.MidlineLeft,
+            UiKit.Column(column, PlaytestGap, null, fitHeight: false);
+            UiKit.Label(UiKit.Child(column, "Title", 56), "Playtest tools", Theme.Heading, Theme.Cream, TextAlignmentOptions.MidlineLeft,
                 heading: true, wrap: false);
-            UiKit.Label(UiKit.Child(column, "Body", 64), "Starts a fresh colony on that kind of planet. This colony's buildings and credits are lost.",
+            UiKit.Label(UiKit.Child(column, "Body", 64), "Planet buttons start a fresh colony there. Only development builds show this card.",
                 Theme.Small, Theme.SoftText, TextAlignmentOptions.TopLeft);
 
             for (int row = 0; row * 2 < count; row++)
             {
-                RectTransform line = UiKit.Child(column, "Row", 104);
-                HorizontalLayoutGroup h = UiKit.Row(line, Theme.Gap);
-                h.childForceExpandWidth = true;
-                h.childForceExpandHeight = true;
+                RectTransform line = PlaytestRow(column);
                 for (int i = row * 2; i < row * 2 + 2 && i < count; i++)
                 {
                     int planetIndex = i;
@@ -122,18 +132,79 @@ namespace Driftward.UI
                 }
             }
 
-            RectTransform gift = UiKit.Child(column, "Gift", 104);
-            UiKit.Secondary(gift, "Add 100K credits", () =>
+            RectTransform gifts = PlaytestRow(column);
+            UiKit.Secondary(UiKit.Child(gifts, "Credits"), "+100K credits", () =>
             {
                 economy.PlaytestGiftCredits(100000);
                 shell.Toast("Added 100K credits for testing.", Icon.Credits);
             }, Theme.Body, Theme.Sun);
+            UiKit.Secondary(UiKit.Child(gifts, "Crystals"), "+500 Crystals", () =>
+            {
+                economy.PlaytestGiftCrystals(500);
+                shell.Toast("Added 500 Crystals for testing.", Icon.Crystal);
+            }, Theme.Body, Theme.Violet);
+
+            RectTransform hours = PlaytestRow(column);
+            UiKit.Secondary(UiKit.Child(hours, "Hour"), "Skip 1 hour", () => Skip(TimeSpan.FromHours(1)), Theme.Body, Theme.Mint);
+            UiKit.Secondary(UiKit.Child(hours, "Night"), "Skip 8 hours", () => Skip(TimeSpan.FromHours(8)), Theme.Body, Theme.Mint);
+
+            RectTransform day = PlaytestRow(column);
+            UiKit.Secondary(UiKit.Child(day, "Day"), "Skip 1 day", () => Skip(TimeSpan.FromDays(1)), Theme.Body, Theme.Mint);
+            UiKit.Secondary(UiKit.Child(day, "Minigame"), "Minigame now", OfferMinigame, Theme.Body, Theme.Sky);
+
+            RectTransform story = PlaytestRow(column);
+            UiKit.Secondary(UiKit.Child(story, "Intro"), "Replay the intro", () =>
+            {
+                economy.PlaytestReplayIntro();
+                shell.ShowTab(UiTab.Colony);
+            }, Theme.Body, Theme.Sky);
+        }
+
+        private static RectTransform PlaytestRow(RectTransform column)
+        {
+            RectTransform line = UiKit.Child(column, "Row", PlaytestRowHeight);
+            HorizontalLayoutGroup h = UiKit.Row(line, Theme.Gap);
+            h.childForceExpandWidth = true;
+            h.childForceExpandHeight = true;
+            return line;
         }
 
         private void JumpTo(int planetIndex)
         {
             economy.PlaytestJumpToPlanet(planetIndex);
             shell.ShowTab(UiTab.Colony);
+        }
+
+        private void Skip(TimeSpan time)
+        {
+            double earned = economy.PlaytestSkipTime(time);
+            shell.Toast(SkipText(time, earned), Icon.Clock);
+        }
+
+        private void OfferMinigame()
+        {
+            MinigameRunner runner = FindAnyObjectByType<MinigameRunner>();
+            if (runner == null)
+            {
+                shell.Toast("This scene has no minigames.", Icon.Play);
+                return;
+            }
+
+            runner.OfferNow();
+            shell.ShowTab(UiTab.Colony);
+        }
+
+        /*
+        ┌─ SettingsPanel ─────────────────────────────────
+        │  toast text after skipping time
+        ├─ example ───────────────────────────────────────
+        │      8 h, 72000  →  "Skipped 8 hours: +72.0K credits."
+        */
+        public static string SkipText(TimeSpan time, double earned)
+        {
+            string span = time.TotalHours >= 24 ? $"{time.TotalDays:0.#} day{(time.TotalDays == 1 ? "" : "s")}"
+                : $"{time.TotalHours:0.#} hour{(time.TotalHours == 1 ? "" : "s")}";
+            return $"Skipped {span}: +{ColonyHUD.FormatNumber(earned)} credits.";
         }
 
         // ─── text ────────────────────────────────────────────────────────

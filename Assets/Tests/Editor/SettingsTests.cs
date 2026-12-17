@@ -5,6 +5,7 @@
 ║      Unity Test Runner  →  EditMode
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
+using System;
 using System.Linq;
 using System.Reflection;
 using Driftward.Economy;
@@ -14,6 +15,7 @@ using Driftward.UI;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
+using Object = UnityEngine.Object;
 
 namespace Driftward.Tests
 {
@@ -250,6 +252,89 @@ namespace Driftward.Tests
             Call(panel, "DoReset");
 
             Assert.That(economy.Drift.PastColonies.Count, Is.EqualTo(1));
+        }
+
+        // ─── playtest tools ──────────────────────────────────────────────
+
+        [Test]
+        public void Playtest_tools_never_show_in_a_release_build()
+        {
+            Assert.That(SettingsPanel.ShowsPlaytestTools(true, debugBuild: false), Is.False);
+            Assert.That(SettingsPanel.ShowsPlaytestTools(true, debugBuild: true), Is.True);
+            Assert.That(SettingsPanel.ShowsPlaytestTools(false, debugBuild: true), Is.False);
+        }
+
+        [Test]
+        public void Skipping_time_pays_like_time_away_and_moves_the_clock()
+        {
+            ColonyEconomy economy = Economy();
+            economy.Model.LoadFrom(new ColonySaveData { version = ColonySaveData.CurrentVersion, credits = 1e6 });
+            economy.TryBuyBuilding(1);
+            double before = economy.Credits;
+            DateTime clockBefore = economy.Now;
+
+            double earned = economy.PlaytestSkipTime(TimeSpan.FromHours(1));
+
+            Assert.That(earned, Is.GreaterThanOrEqualTo(0));
+            Assert.That(economy.Credits - before, Is.EqualTo(earned).Within(1e-6));
+            Assert.That(economy.Model.SecondsPlayed, Is.GreaterThanOrEqualTo(3600));
+            Assert.That(economy.PlaytestClockOffset, Is.EqualTo(TimeSpan.FromHours(1)));
+            Assert.That(economy.Now - clockBefore, Is.GreaterThanOrEqualTo(TimeSpan.FromHours(1)));
+        }
+
+        [Test]
+        public void Skipping_a_day_is_capped_like_offline_time_and_starts_a_new_day()
+        {
+            ColonyEconomy economy = Economy();
+            int today = economy.Daily.Today;
+            double played = economy.Model.SecondsPlayed;
+
+            economy.PlaytestSkipTime(TimeSpan.FromDays(1));
+
+            Assert.That(economy.Model.SecondsPlayed - played, Is.EqualTo(economy.Model.MaxOfflineHours * 3600).Within(1e-3));
+            Assert.That(economy.Daily.Today, Is.EqualTo(today + 1));
+            Assert.That(economy.Daily.ClockMovedBack, Is.False);
+        }
+
+        [Test]
+        public void Starting_over_goes_back_to_the_real_clock()
+        {
+            ColonyEconomy economy = Economy();
+            economy.PlaytestSkipTime(TimeSpan.FromHours(8));
+
+            economy.ResetProgress();
+
+            Assert.That(economy.PlaytestClockOffset, Is.EqualTo(TimeSpan.Zero));
+        }
+
+        [Test]
+        public void Playtest_Crystals_are_added_as_is()
+        {
+            ColonyEconomy economy = Economy();
+            int before = economy.Model.Crystals;
+
+            economy.PlaytestGiftCrystals(500);
+
+            Assert.That(economy.Model.Crystals, Is.EqualTo(before + 500));
+        }
+
+        [Test]
+        public void Replaying_the_intro_shows_it_again()
+        {
+            ColonyEconomy economy = Economy();
+            economy.Intro.Skip();
+
+            economy.PlaytestReplayIntro();
+
+            Assert.That(economy.Intro.Seen, Is.False);
+        }
+
+        [TestCase(1, 0, "Skipped 1 hour: +0 credits.")]
+        [TestCase(8, 72000, "Skipped 8 hours: +72.0K credits.")]
+        [TestCase(24, 288000, "Skipped 1 day: +288K credits.")]
+        public void The_skip_toast_says_how_long_and_how_much(double hours, double earned, string expected)
+        {
+            Assert.That(SettingsPanel.SkipText(TimeSpan.FromHours(hours), earned), Is.EqualTo(expected));
         }
 
         private static void Call(object target, string method) => target.GetType().GetMethod(method, All).Invoke(target, null);

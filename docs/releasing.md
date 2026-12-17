@@ -38,6 +38,7 @@ On a real device, built from the merged `main` with the build profiles (`unity b
 - [ ] Airplane mode: the game plays, and ads and purchases fail without breaking anything
 - [ ] Close and reopen: the save loads, offline earnings pay out
 - [ ] Settings shows the new version
+- [ ] Settings has no Playtest tools card, which means the build isn't a development build
 - [ ] Updating over the last released version keeps the colony
 - [ ] No errors in the device log (`adb logcat -s Unity` on Android, Xcode's console on iOS)
 
