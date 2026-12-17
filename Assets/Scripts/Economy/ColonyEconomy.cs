@@ -31,6 +31,7 @@ namespace Driftward.Economy
     ┃      ResearchFinished      event Action<ResearchItem>
     ┃      Daily                 DailyRewards       null without Daily Settings, lasts across drifts
     ┃      ProgressReset         event Action       after ResetProgress
+    ┃      Tutorial              Tutorial           lasts across drifts, done for good once ended
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      TryBuyBuilding(int)                             →  bool
     ┃      TryStartProject()                               →  bool
@@ -76,10 +77,8 @@ namespace Driftward.Economy
 
         public DailyRewards Daily => daily;
 
-        /// <summary>The first-time tutorial. Lasts across drifts; done for good once finished or skipped.</summary>
         public Tutorial Tutorial => tutorial;
 
-        /// <summary>Raised when a research item finishes, with that item.</summary>
         public event Action<ResearchItem> ResearchFinished;
 
         public DriftProgress Drift => drift;
