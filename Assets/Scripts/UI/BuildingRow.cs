@@ -1,17 +1,42 @@
-﻿using Driftward.Economy;
+﻿/*
+╔═ BuildingRow.cs ══════════════════════════════════════════════════════════════════════
+║  ui · building list
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      ColonyHUD  →  one row per building
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
+using Driftward.Economy;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace Driftward.UI
 {
-    /// <summary>
-    /// One line in the building list: name and count, what it uses and makes,
-    /// how fast it runs, which buildings need it, progress to the next bonus,
-    /// and a Buy button with the price.
-    /// A locked building shows as "???" with what unlocks it.
-    /// ColonyHUD makes one of these per building by copying a template row.
-    /// </summary>
+    /*
+    ┏━ BuildingRow ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  shows one building's flows, speed, bonus progress and Buy button
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      MonoBehaviour
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      nameText          TextMeshProUGUI   "???" while locked
+    ┃      descriptionText   TextMeshProUGUI
+    ┃      outputText        TextMeshProUGUI
+    ┃      neededByText      TextMeshProUGUI
+    ┃      milestoneText     TextMeshProUGUI
+    ┃      milestoneBar      GameObject        hidden while locked
+    ┃      milestoneFill     RectTransform     stretched 0 to full width
+    ┃      buyButton         Button
+    ┃      buyButtonText     TextMeshProUGUI   the price
+    ┃      economy           ColonyEconomy     set by Bind
+    ┃      index             int               -1 until bound
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Bind(ColonyEconomy, int)                →  void
+    ┃      FlowLine(BuildingDefinition)            →  string
+    ┃      NeededByLine(ColonyEconomyModel, int)   →  string
+    ┃      LockedLine(ColonyEconomyModel, int)     →  string
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      ColonyHUD.BuildRows   copied from a template row, one per building
+    */
     public class BuildingRow : MonoBehaviour
     {
         [SerializeField] private TextMeshProUGUI nameText;
@@ -30,7 +55,6 @@ namespace Driftward.UI
         private ColonyEconomy economy;
         private int index = -1;
 
-        /// <summary>Points this row at one building.</summary>
         public void Bind(ColonyEconomy colony, int buildingIndex)
         {
             economy = colony;
@@ -139,11 +163,12 @@ namespace Driftward.UI
             }
         }
 
-        /// <summary>
-        /// What one of this building uses and makes, for example
-        /// "Uses 2 Sunlight, 2 Water  ->  Makes 3 Harvest /sec each", or
-        /// "Uses 2 Harvest  ->  Cheers up 12 colonists each".
-        /// </summary>
+        /*
+        ┌─ BuildingRow ───────────────────────────────────
+        │  describes what one of a building uses and makes
+        ├─ example ───────────────────────────────────────
+        │      Hydroponics Farm  →  "Uses 2 Sunlight, 2 Water  ->  Makes 3 Harvest /sec each"
+        */
         public static string FlowLine(BuildingDefinition building)
         {
             string uses = Amounts(building.uses);
@@ -165,12 +190,12 @@ namespace Driftward.UI
             return string.IsNullOrEmpty(uses) ? result : $"Uses {uses}  ->  {result}";
         }
 
-        /// <summary>
-        /// Why this building matters: which other buildings use what it makes,
-        /// for example "Needed by: Ice Extractor, Hydroponics Farm +3 more".
-        /// Locked buildings stay secret and are only counted. Buildings that
-        /// earn credits say so.
-        /// </summary>
+        /*
+        ┌─ BuildingRow ───────────────────────────────────
+        │  lists which buildings use this one's output; locked ones only counted
+        ├─ example ───────────────────────────────────────
+        │      Sun Catcher  →  "Needed by: Ice Extractor, Hydroponics Farm +3 more"
+        */
         public static string NeededByLine(ColonyEconomyModel model, int index)
         {
             BuildingDefinition building = model.GetDefinition(index);
@@ -272,10 +297,12 @@ namespace Driftward.UI
             }
         }
 
-        /// <summary>
-        /// What unlocks a locked building: "Reach Village to unlock" when it
-        /// waits on a colony level, else "Own 3 Sun Catchers to unlock".
-        /// </summary>
+        /*
+        ┌─ BuildingRow ───────────────────────────────────
+        │  says what unlocks a locked building
+        ├─ example ───────────────────────────────────────
+        │      needs Village  →  "Reach Village to unlock"; else  →  "Own 3 Sun Catchers to unlock"
+        */
         public static string LockedLine(ColonyEconomyModel model, int index)
         {
             if (model.IsWaitingForLevel(index))

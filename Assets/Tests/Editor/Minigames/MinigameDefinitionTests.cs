@@ -1,3 +1,10 @@
+/*
+╔═ MinigameDefinitionTests.cs ══════════════════════════════════════════════════════════
+║  tests · minigames
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      Unity Test Runner  →  EditMode
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using Driftward.Minigames;
 using NUnit.Framework;
 using UnityEditor;
