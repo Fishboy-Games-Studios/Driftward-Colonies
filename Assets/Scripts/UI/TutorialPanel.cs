@@ -19,9 +19,9 @@ namespace Driftward.UI
     ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      MonoBehaviour
     ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      economy    ColonyEconomy
-    ┃      canvas     RectTransform   built here with UiKit
-    ┃      position   Vector2         (0, 320)
+    ┃      economy   ColonyEconomy
+    ┃      canvas    RectTransform   the shell is built on it
+    ┃      shell     UiShell
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      Acknowledge()   →  void
     ┃      Skip()          →  void
@@ -30,34 +30,39 @@ namespace Driftward.UI
     */
     public sealed class TutorialPanel : MonoBehaviour
     {
-        private static readonly Color Card = new Color(0.16f, 0.22f, 0.38f, 1f);
-        private static readonly Color SkipColor = new Color(0.4f, 0.44f, 0.55f);
-
         [SerializeField] private ColonyEconomy economy;
 
-        [Tooltip("The canvas to put the card on.")]
+        [Tooltip("The canvas the game's UI is built on.")]
         [SerializeField] private RectTransform canvas;
 
-        [Tooltip("Where the card sits on the canvas: just under the goal line.")]
-        [SerializeField] private Vector2 position = new Vector2(0, 320);
-
+        private UiShell shell;
         private RectTransform card;
         private TextMeshProUGUI text;
         private Button next;
+        private RectTransform nextRect;
+        private RectTransform textRect;
         private float nextRefresh;
+        private string shownText;
 
         private void Start()
         {
             if (canvas == null || economy == null)
             {
                 enabled = false;
+                return;
             }
+
+            shell = UiShell.For(canvas);
+
+            // The first-launch story plays before the coach card appears.
+            UiKit.GetOrAdd<StoryIntroPanel>(gameObject).Init(economy, canvas);
         }
 
         private void Update()
         {
             Tutorial t = economy.Tutorial;
-            if (t == null || t.Done || economy.Model == null)
+            bool storyFirst = economy.Intro != null && !economy.Intro.Seen;
+            if (t == null || t.Done || storyFirst || economy.Model == null || shell == null)
             {
                 Hide();
                 return;
@@ -75,25 +80,49 @@ namespace Driftward.UI
             }
 
             nextRefresh = Time.unscaledTime + 0.25f;
-            text.text = t.Text(ColonyGoals.Next(economy.Model).Text);
+            string now = t.Text(ColonyGoals.Next(economy.Model).Text);
+            if (UiKit.Set(text, now) && shownText != null)
+            {
+                Juice.Pop(card, 0.04f);
+            }
+
+            shownText = now;
             string label = t.ButtonText;
-            next.gameObject.SetActive(label != null);
-            if (label != null)
+            bool hasNext = label != null;
+            if (nextRect.gameObject.activeSelf != hasNext)
+            {
+                nextRect.gameObject.SetActive(hasNext);
+                if (hasNext)
+                {
+                    Juice.PopIn(nextRect);
+                }
+            }
+
+            if (hasNext)
             {
                 UiKit.SetLabel(next, label);
             }
-
-            card.SetAsLastSibling();
         }
 
         private void Build()
         {
-            card = UiKit.Box(canvas, "TutorialCard", new Vector2(1020, 230), position);
-            UiKit.Panel(card, Card);
-            text = UiKit.Text(UiKit.Box(card, "Text", new Vector2(700, 190), new Vector2(-145, 0)), "", 28, Color.white, TextAlignmentOptions.Left);
-            next = UiKit.Button(UiKit.Box(card, "Next", new Vector2(250, 90), new Vector2(370, -45)), "", 32, UiKit.Green, Acknowledge);
-            UiKit.Button(UiKit.Box(card, "Skip", new Vector2(250, 60), new Vector2(370, 60)), "Skip tutorial", 24, SkipColor, Skip);
+            card = UiKit.Anchored(shell.Window, "TutorialCard", new Vector2(0, 1), new Vector2(1, 1), 0, -262, 0, -12);
+            UiKit.Card(card, Theme.WithAlpha(Theme.NightDeep, 0.94f), 36f, Theme.WithAlpha(Theme.Sky, 0.7f));
+            RectTransform face = UiKit.Pinned(card, "Guide", new Vector2(0, 1), new Vector2(96, 96), new Vector2(22, -22));
+            UiKit.IconTile(face, Icon.Colonists, Theme.Sky, 48f, 14f);
+            UiKit.Label(UiKit.Anchored(card, "Name", new Vector2(0, 0), new Vector2(0, 0), 14, 82, 126, 30), "Guide", Theme.Small, Theme.Sky,
+                TextAlignmentOptions.Center, heading: true, wrap: false);
+            textRect = UiKit.Anchored(card, "Text", Vector2.zero, Vector2.one, 136, 20, 270, 20);
+            text = UiKit.Label(textRect, "", Theme.Body, Theme.Cream, TextAlignmentOptions.MidlineLeft);
+
+            nextRect = UiKit.Pinned(card, "Next", new Vector2(1, 1), new Vector2(230, Theme.ButtonHeight), new Vector2(-22, -22));
+            next = UiKit.Primary(nextRect, "", Acknowledge, Theme.Body);
+            RectTransform skip = UiKit.Pinned(card, "Skip", new Vector2(1, 0), new Vector2(230, 96), new Vector2(-22, 10));
+            UiKit.Button(skip, "Skip tutorial", Theme.Small, new Color(0, 0, 0, 0), Skip).GetComponentInChildren<TextMeshProUGUI>().color = Theme.SoftText;
+            Juice.PopIn(card);
+            ShowLevelCard(false);
             nextRefresh = 0;
+            shownText = null;
         }
 
         private void Hide()
@@ -102,6 +131,18 @@ namespace Driftward.UI
             {
                 Destroy(card.gameObject);
                 card = null;
+                ShowLevelCard(true);
+            }
+        }
+
+        // The coach card covers the level card over the colony view; the
+        // tutorial says what to do next anyway.
+        private void ShowLevelCard(bool show)
+        {
+            Transform level = shell != null && shell.Window != null ? shell.Window.Find("Level") : null;
+            if (level != null)
+            {
+                level.gameObject.SetActive(show);
             }
         }
 
