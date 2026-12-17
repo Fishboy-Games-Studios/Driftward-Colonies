@@ -1,0 +1,180 @@
+/*
+╔═ StoryIntroPanel.cs ══════════════════════════════════════════════════════════════════
+║  ui · story intro
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      TutorialPanel  →  first launch
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
+using Driftward.Economy;
+using Driftward.Onboarding;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Driftward.UI
+{
+    /*
+    ┏━ StoryIntroPanel ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  covers the screen with the story, one line at a time
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      MonoBehaviour
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      economy     ColonyEconomy   set by Init
+    ┃      canvas      RectTransform   set by Init
+    ┃      IsShowing   bool            story on screen
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Init(ColonyEconomy, RectTransform)   →  void
+    ┃      Next()                               →  void
+    ┃      Skip()                               →  void
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      TutorialPanel.Start   added at runtime, scene unchanged
+    */
+    public sealed class StoryIntroPanel : MonoBehaviour
+    {
+        private ColonyEconomy economy;
+        private RectTransform canvas;
+        private RectTransform root;
+        private CanvasGroup textGroup;
+        private TextMeshProUGUI text;
+        private Button next;
+        private Image[] dots;
+        private bool closing;
+
+        public bool IsShowing => root != null;
+
+        public void Init(ColonyEconomy colony, RectTransform uiCanvas)
+        {
+            economy = colony;
+            canvas = uiCanvas;
+        }
+
+        private void Update()
+        {
+            StoryIntro intro = economy != null ? economy.Intro : null;
+            if (intro == null || canvas == null)
+            {
+                return;
+            }
+
+            if (intro.Seen)
+            {
+                if (root != null && !closing)
+                {
+                    Close();
+                }
+
+                return;
+            }
+
+            if (root == null)
+            {
+                Build(intro);
+            }
+
+            // Stay above anything the game builds later, such as popups.
+            if (root.GetSiblingIndex() != root.parent.childCount - 1)
+            {
+                root.SetAsLastSibling();
+            }
+        }
+
+        private void Build(StoryIntro intro)
+        {
+            closing = false;
+            root = UiKit.Fill(canvas, "StoryIntro");
+            UiKit.GetOrAdd<CanvasGroup>(root.gameObject);
+            Image back = UiKit.Panel(root, Theme.NightDeep);
+            // A tap anywhere on the screen goes on, like the Next button.
+            var tapAnywhere = root.gameObject.AddComponent<Button>();
+            tapAnywhere.targetGraphic = back;
+            tapAnywhere.transition = Selectable.Transition.None;
+            tapAnywhere.onClick.AddListener(Next);
+
+            // Text and buttons stay clear of notches and rounded corners.
+            RectTransform safe = UiKit.Fill(root, "SafeArea");
+            safe.gameObject.AddComponent<SafeAreaFit>();
+
+            RectTransform textRect = UiKit.Anchored(safe, "Line", new Vector2(0, 0.3f), new Vector2(1, 0.78f), 96, 0, 96, 0);
+            textGroup = textRect.gameObject.AddComponent<CanvasGroup>();
+            textGroup.blocksRaycasts = false;
+            text = UiKit.Label(textRect, intro.Line, Theme.Title, Theme.Cream, TextAlignmentOptions.Center, heading: true);
+
+            // One dot per line, the current one lit.
+            RectTransform dotRow = UiKit.Pinned(safe, "Dots", new Vector2(0.5f, 0), new Vector2(StoryIntro.Lines.Length * 40f, 20), new Vector2(0, 340));
+            dots = new Image[StoryIntro.Lines.Length];
+            for (int i = 0; i < dots.Length; i++)
+            {
+                dots[i] = UiKit.Dot(UiKit.Pinned(dotRow, "Dot" + i, new Vector2(0, 0.5f), new Vector2(20, 20), new Vector2(10 + i * 40, 0)), Theme.Line);
+            }
+
+            RectTransform nextRect = UiKit.Pinned(safe, "Next", new Vector2(0.5f, 0), new Vector2(420, Theme.ButtonHeight), new Vector2(0, 180));
+            next = UiKit.Primary(nextRect, intro.ButtonText, Next);
+
+            RectTransform skip = UiKit.Pinned(safe, "Skip", new Vector2(1, 1), new Vector2(200, 96), new Vector2(-32, -32));
+            UiKit.Button(skip, "Skip", Theme.Body, new Color(0, 0, 0, 0), Skip).GetComponentInChildren<TextMeshProUGUI>().color = Theme.SoftText;
+
+            ShowDots(intro.Index);
+            textGroup.alpha = 0;
+            Juice.Fade(textGroup, 1f, 0.6f);
+        }
+
+        public void Next()
+        {
+            StoryIntro intro = economy != null ? economy.Intro : null;
+            if (intro == null || intro.Seen || root == null || closing)
+            {
+                return;
+            }
+
+            if (intro.Next())
+            {
+                economy.SaveNow();
+                Close();
+                return;
+            }
+
+            ShowDots(intro.Index);
+            UiKit.SetLabel(next, intro.ButtonText);
+            Juice.Fade(textGroup, 0f, 0.15f, () =>
+            {
+                if (text != null)
+                {
+                    text.text = economy.Intro.Line;
+                    Juice.Fade(textGroup, 1f, 0.35f);
+                }
+            });
+        }
+
+        public void Skip()
+        {
+            if (economy == null || economy.Intro == null || closing)
+            {
+                return;
+            }
+
+            economy.Intro.Skip();
+            economy.SaveNow();
+            Close();
+        }
+
+        private void ShowDots(int current)
+        {
+            for (int i = 0; i < dots.Length; i++)
+            {
+                dots[i].color = i == current ? Theme.Sun : Theme.Line;
+            }
+        }
+
+        private void Close()
+        {
+            closing = true;
+            GameObject going = root.gameObject;
+            Juice.Fade(going.GetComponent<CanvasGroup>(), 0f, 0.4f, () =>
+            {
+                Destroy(going);
+                root = null;
+                closing = false;
+            });
+        }
+    }
+}

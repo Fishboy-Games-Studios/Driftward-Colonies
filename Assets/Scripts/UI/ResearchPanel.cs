@@ -1,0 +1,539 @@
+/*
+╔═ ResearchPanel.cs ════════════════════════════════════════════════════════════════════
+║  ui · research
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      MoneyLoopTest scene  →  Research Lab button
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
+using System.Collections.Generic;
+using System.Linq;
+using Driftward.Economy;
+using Driftward.Research;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Driftward.UI
+{
+    /*
+    ┏━ ResearchPanel ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  builds the Research tab: lab status, branches, item cards
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      MonoBehaviour
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      economy   ColonyEconomy
+    ┃      canvas    RectTransform    the shell is built on it
+    ┃      shell     UiShell
+    ┃      cards     List<ItemCard>   one per item
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      State(…)                                                   →  ItemState
+    ┃      LockedReason(…)                                            →  string
+    ┃      ButtonText(…)                                              →  string
+    ┃      IntroText(…)                                               →  string
+    ┃      ItemLabel(ResearchLab, ResearchItem, ColonyEconomyModel)   →  string
+    ┃      BuildingChoiceText(…)                                      →  string
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      one scene object   lives for the scene
+    */
+    public sealed class ResearchPanel : MonoBehaviour
+    {
+        /*
+        ┏━ ItemState ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        ┃  names an item card's four looks, never color alone
+        ┣━ cases ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        ┃      Done       check
+        ┃      Studying   bar and time left
+        ┃      Ready      bright, coral Study button
+        ┃      Locked     dimmed, padlock and the reason
+        */
+        public enum ItemState
+        {
+            Done,
+            Studying,
+            Ready,
+            Locked,
+        }
+
+        [SerializeField] private ColonyEconomy economy;
+
+        [Tooltip("The canvas the game's UI is built on.")]
+        [SerializeField] private RectTransform canvas;
+
+        private UiShell shell;
+        private RectTransform closedCard;
+        private TextMeshProUGUI closedText;
+        private RectTransform statusCard;
+        private Image statusIcon;
+        private TextMeshProUGUI statusTitle;
+        private TextMeshProUGUI statusLine;
+        private ProgressBar statusBar;
+        private RectTransform branches;
+        private readonly List<ItemCard> cards = new List<ItemCard>();
+        private readonly Dictionary<ResearchBranch, TextMeshProUGUI> branchTitles = new Dictionary<ResearchBranch, TextMeshProUGUI>();
+        private RectTransform choiceSection;
+        private string shownChoice = "?";
+
+        private void Start()
+        {
+            if (canvas == null || economy == null || economy.Research == null)
+            {
+                enabled = false;
+                return;
+            }
+
+            shell = UiShell.For(canvas);
+            RectTransform section = shell.Section(UiTab.Research, 0, "Research");
+            Header(section, "Research Lab", Icon.Flask);
+            BuildClosed(section);
+            BuildStatus(section);
+            branches = UiKit.Child(section, "Branches");
+            UiKit.Column(branches, 20f, null, fitHeight: false);
+            foreach (ResearchBranch branch in new[] { ResearchBranch.Nature, ResearchBranch.Community, ResearchBranch.Discovery })
+            {
+                BuildBranch(branches, branch);
+                if (branch == ResearchBranch.Community)
+                {
+                    choiceSection = UiKit.Child(branches, "CommunityChoice");
+                    UiKit.Column(choiceSection, 12f, null, fitHeight: false);
+                }
+            }
+
+            economy.ResearchFinished += OnFinished;
+        }
+
+        private void OnDestroy()
+        {
+            if (economy != null)
+            {
+                economy.ResearchFinished -= OnFinished;
+            }
+        }
+
+        private void OnFinished(ResearchItem item)
+        {
+            shell.Celebrate("Research done!", $"{item.displayName}: {string.Join(", ", item.effects.Select(e => e.Describe()))}", Icon.Flask);
+        }
+
+        public static void Header(RectTransform parent, string title, Icon icon)
+        {
+            RectTransform row = UiKit.Child(parent, "Header", 84);
+            UiKit.IconImage(UiKit.Pinned(row, "Icon", new Vector2(0, 0.5f), new Vector2(76, 76), new Vector2(0, 0)), icon);
+            UiKit.Label(UiKit.Anchored(row, "Title", Vector2.zero, Vector2.one, 96, 0, 0, 0), title, Theme.Title, Theme.Cream,
+                TextAlignmentOptions.MidlineLeft, heading: true, wrap: false);
+        }
+
+        private void BuildClosed(RectTransform parent)
+        {
+            closedCard = UiKit.Child(parent, "Closed", 380);
+            UiKit.Card(closedCard, Theme.Card, 36f);
+            UiKit.IconImage(UiKit.Pinned(closedCard, "Icon", new Vector2(0.5f, 1), new Vector2(120, 120), new Vector2(0, -40)), Icon.Lock);
+            closedText = UiKit.Label(UiKit.Anchored(closedCard, "Title", new Vector2(0, 1), new Vector2(1, 1), 40, -232, 40, 176), "",
+                Theme.Heading, Theme.Cream, TextAlignmentOptions.Center, heading: true);
+            UiKit.Label(UiKit.Anchored(closedCard, "Body", Vector2.zero, new Vector2(1, 1), 50, 30, 50, 240),
+                "Colonists will study upgrades for you, one at a time, even while you're away.", Theme.Body, Theme.SoftText,
+                TextAlignmentOptions.Top);
+        }
+
+        private void BuildStatus(RectTransform parent)
+        {
+            statusCard = UiKit.Child(parent, "Status", 176);
+            UiKit.Card(statusCard, Theme.CardRaised, 36f, Theme.WithAlpha(Theme.Violet, 0.55f));
+            RectTransform tile = UiKit.Pinned(statusCard, "Tile", new Vector2(0, 0.5f), new Vector2(116, 116), new Vector2(26, 0));
+            statusIcon = UiKit.IconTile(tile, Icon.Flask, Theme.Violet, 30f, 18f);
+            statusTitle = UiKit.Label(UiKit.Anchored(statusCard, "Title", new Vector2(0, 1), new Vector2(1, 1), 166, -78, 30, 24), "",
+                Theme.Heading, Theme.Cream, TextAlignmentOptions.MidlineLeft, heading: true, wrap: false);
+            statusLine = UiKit.Label(UiKit.Anchored(statusCard, "Line", new Vector2(0, 0), new Vector2(1, 0), 166, 56, 30, -100), "",
+                Theme.Small, Theme.SoftText, TextAlignmentOptions.MidlineLeft);
+            statusBar = UiKit.Bar(UiKit.Anchored(statusCard, "Bar", new Vector2(0, 0), new Vector2(1, 0), 166, 28, 30, -48), Theme.Sun, null, 10f);
+        }
+
+        private void BuildBranch(RectTransform parent, ResearchBranch branch)
+        {
+            RectTransform head = UiKit.Child(parent, $"{branch}Title", 96);
+            Icon icon = branch == ResearchBranch.Nature ? Icon.Leaf : branch == ResearchBranch.Community ? Icon.Colonists : Icon.Star;
+            UiKit.IconImage(UiKit.Pinned(head, "Icon", new Vector2(0, 0.5f), new Vector2(60, 60), new Vector2(4, 4)), icon);
+            branchTitles[branch] = UiKit.Label(UiKit.Anchored(head, "Text", Vector2.zero, Vector2.one, 80, 0, 0, 0), "", Theme.Heading,
+                Theme.Cream, TextAlignmentOptions.MidlineLeft, heading: true);
+            foreach (ResearchItem item in economy.Research.Settings.InBranch(branch))
+            {
+                cards.Add(new ItemCard(parent, item, this));
+            }
+        }
+
+        private void Update()
+        {
+            ResearchLab lab = economy.Research;
+            ColonyEconomyModel model = economy.Model;
+            if (lab == null || model == null || shell == null)
+            {
+                return;
+            }
+
+            bool open = lab.IsOpen(model);
+            closedCard.gameObject.SetActive(!open);
+            statusCard.gameObject.SetActive(open);
+            branches.gameObject.SetActive(open);
+            int ready = open ? cards.Count(c => State(lab, c.Item, model) == ItemState.Ready) : 0;
+            bool choosing = lab.CommunityOffer().Count > 0;
+            shell.SetBadge(UiTab.Research, !open ? null : choosing ? "!" : lab.Current == null && ready > 0 ? ready.ToString() : null);
+            if (!open)
+            {
+                UiKit.Set(closedText, $"The Research Lab opens at {model.GetLevel(lab.Settings.RequiredLevel).displayName}");
+                return;
+            }
+
+            UpdateStatus(lab, model, ready, choosing);
+            foreach (ResearchBranch branch in branchTitles.Keys)
+            {
+                int total = lab.Settings.InBranch(branch).Count();
+                int done = lab.Settings.InBranch(branch).Count(i => lab.IsDone(i.id));
+                UiKit.Set(branchTitles[branch], $"{branch}  <color={Theme.Tag(Theme.FaintText)}><size={Theme.Body}>{done}/{total}</size></color>\n" +
+                                                $"<size={Theme.Small}><color={Theme.Tag(Theme.SoftText)}>{BranchReward(lab, branch)}</color></size>");
+            }
+
+            foreach (ItemCard card in cards)
+            {
+                card.Refresh(lab, model);
+            }
+
+            UpdateChoice(lab);
+        }
+
+        private void UpdateStatus(ResearchLab lab, ColonyEconomyModel model, int ready, bool choosing)
+        {
+            double speed = model.Modifiers.ResearchSpeedMultiplier;
+            if (lab.Current != null)
+            {
+                statusIcon.sprite = Icons.Get(Icon.Flask);
+                UiKit.Set(statusTitle, $"Studying {lab.Current.displayName}");
+                string left = ColonyHUD.FormatDuration(System.TimeSpan.FromSeconds(lab.SecondsLeft(speed)));
+                UiKit.Set(statusLine, $"{lab.CurrentFraction * 100:0}% · {left} left{(speed > 1.0001 ? $" · speed x{speed:0.00}" : "")}");
+                statusBar.gameObject.SetActive(true);
+                statusBar.Value = (float)lab.CurrentFraction;
+                return;
+            }
+
+            statusBar.gameObject.SetActive(false);
+            statusIcon.sprite = Icons.Get(choosing ? Icon.Colonists : ready > 0 ? Icon.Sparkle : Icon.Check);
+            UiKit.Set(statusTitle, choosing ? "Choose a community building!" : ready > 0 ? "The lab is free" : "Nothing to study right now");
+            UiKit.Set(statusLine, choosing ? "Community is finished. Pick one below."
+                : ready > 0 ? $"{ready} {(ready == 1 ? "study is" : "studies are")} ready. Tap Study to start one."
+                : "Earn more credits, or finish a branch, to study more.");
+        }
+
+        private static string BranchReward(ResearchLab lab, ResearchBranch branch)
+        {
+            switch (branch)
+            {
+                case ResearchBranch.Nature:
+                    return lab.IsBranchDone(branch) ? $"Built: {lab.Settings.NatureBuilding.displayName}" : $"Finish all to build the {lab.Settings.NatureBuilding.displayName}";
+                case ResearchBranch.Discovery:
+                    return lab.IsBranchDone(branch) ? $"Built: {lab.Settings.DiscoveryBuilding.displayName}" : $"Finish all to build the {lab.Settings.DiscoveryBuilding.displayName}";
+                default:
+                    return lab.CommunityBuilding != null ? $"Built: {lab.CommunityBuilding.displayName}"
+                        : lab.IsBranchDone(branch) ? "Choose a building below" : "Finish all to choose 1 of 3 community buildings";
+            }
+        }
+
+        private void UpdateChoice(ResearchLab lab)
+        {
+            IReadOnlyList<SpecialBuilding> offer = lab.CommunityOffer();
+            string key = string.Join(",", offer.Select(b => b.id));
+            if (key == shownChoice)
+            {
+                return;
+            }
+
+            shownChoice = key;
+            for (int i = choiceSection.childCount - 1; i >= 0; i--)
+            {
+                Destroy(choiceSection.GetChild(i).gameObject);
+            }
+
+            foreach (SpecialBuilding b in offer)
+            {
+                SpecialBuilding building = b;
+                RectTransform card = UiKit.Child(choiceSection, b.id, 150);
+                UiKit.Card(card, Theme.CardRaised, 32f, Theme.Violet);
+                UiKit.IconTile(UiKit.Pinned(card, "Tile", new Vector2(0, 0.5f), new Vector2(100, 100), new Vector2(22, 0)), Icon.House, Theme.Violet, 26f, 16f);
+                UiKit.Label(UiKit.Anchored(card, "Name", new Vector2(0, 0.5f), Vector2.one, 144, 0, 250, 18), b.displayName, Theme.Body, Theme.Cream,
+                    TextAlignmentOptions.BottomLeft, heading: true, wrap: false);
+                UiKit.Label(UiKit.Anchored(card, "Effects", Vector2.zero, new Vector2(1, 0.5f), 144, 16, 250, 4),
+                    string.Join(", ", b.effects.Select(e => e.Describe())), Theme.Small, Theme.SoftText, TextAlignmentOptions.TopLeft);
+                RectTransform choose = UiKit.Pinned(card, "Choose", new Vector2(1, 0.5f), new Vector2(210, 104), new Vector2(-22, 0));
+                UiKit.Primary(choose, "Choose", () =>
+                {
+                    if (economy.TryChooseCommunityBuilding(building.id))
+                    {
+                        shell.Celebrate($"{building.displayName} built!", string.Join(", ", building.effects.Select(e => e.Describe())), Icon.House);
+                    }
+                }, Theme.Body);
+                Juice.PopIn(card);
+            }
+        }
+
+        // ─── states ──────────────────────────────────────────────────────
+
+        public static ItemState State(ResearchLab lab, ResearchItem item, ColonyEconomyModel model)
+        {
+            if (lab.IsDone(item.id)) return ItemState.Done;
+            if (lab.Current == item) return ItemState.Studying;
+            return lab.CanStart(item, model) ? ItemState.Ready : ItemState.Locked;
+        }
+
+        /*
+        ┌─ ResearchPanel ─────────────────────────────────
+        │  says in a few words why a locked item can't start
+        ├─ example ───────────────────────────────────────
+        │      240 credits short  →  "Needs 240 more credits"
+        */
+        public static string LockedReason(ResearchLab lab, ResearchItem item, ColonyEconomyModel model)
+        {
+            if (!lab.IsOpen(model)) return $"Opens at {model.GetLevel(lab.Settings.RequiredLevel).displayName}";
+            ResearchItem next = lab.NextIn(item.branch);
+            if (next != item && next != null) return $"Needs {next.displayName} first";
+            if (lab.Current != null) return $"Lab busy with {lab.Current.displayName}";
+            if (model.Credits < item.cost) return $"Needs {ColonyHUD.FormatNumber(System.Math.Ceiling(item.cost - model.Credits))} more credits";
+            return lab.WhyNot(item, model).TrimEnd('.');
+        }
+
+        // One item: state badge, name with a state tag, effects, and a bar,
+        // a reason or a Study button depending on the state.
+        /*
+        ┏━ ItemCard ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        ┃  shows one research item in one of four looks
+        ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        ┃      Item   ResearchItem
+        ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        ┃      Refresh()   →  void
+        ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        ┃      ResearchPanel   one per item
+        */
+        private sealed class ItemCard
+        {
+            public readonly ResearchItem Item;
+            private readonly ResearchPanel panel;
+            private readonly RectTransform rt;
+            private readonly CanvasGroup group;
+            private readonly Image back;
+            private readonly Image border;
+            private readonly Image badge;
+            private readonly Image badgeIcon;
+            private readonly RectTransform tag;
+            private readonly Image tagBack;
+            private readonly Image tagIcon;
+            private readonly TextMeshProUGUI tagText;
+            private readonly TextMeshProUGUI line;
+            private readonly ProgressBar bar;
+            private readonly RectTransform text;
+            private readonly RectTransform study;
+            private readonly Button studyButton;
+            private readonly TextMeshProUGUI studyPrice;
+            private ItemState shown = (ItemState)(-1);
+
+            public ItemCard(RectTransform parent, ResearchItem item, ResearchPanel panel)
+            {
+                Item = item;
+                this.panel = panel;
+                rt = UiKit.Child(parent, item.id, 160);
+                group = rt.gameObject.AddComponent<CanvasGroup>();
+                back = UiKit.Card(rt, Theme.Card, 32f);
+                border = rt.Find("Border").GetComponent<Image>();
+
+                RectTransform badgeRt = UiKit.Pinned(rt, "Badge", new Vector2(0, 0.5f), new Vector2(96, 96), new Vector2(22, 0));
+                badge = UiKit.Dot(badgeRt, Theme.Mint);
+                badgeIcon = UiKit.IconImage(UiKit.Fill(badgeRt, "Icon", 18), Icon.Check);
+
+                text = UiKit.Anchored(rt, "Text", Vector2.zero, Vector2.one, 138, 18, 250, 18);
+                UiKit.Label(UiKit.Anchored(text, "Name", new Vector2(0, 1), new Vector2(1, 1), 0, -44, 0, 0), item.displayName, Theme.Body,
+                    Theme.Cream, TextAlignmentOptions.MidlineLeft, heading: true, wrap: false);
+                UiKit.Label(UiKit.Anchored(text, "Effects", new Vector2(0, 1), new Vector2(1, 1), 0, -84, 0, 46),
+                    string.Join(", ", item.effects.Select(e => e.Describe())), Theme.Small, Theme.SoftText, TextAlignmentOptions.MidlineLeft,
+                    wrap: false);
+                line = UiKit.Label(UiKit.Anchored(text, "Line", Vector2.zero, new Vector2(1, 0), 0, 0, 0, -36), "", Theme.Small, Theme.FaintText,
+                    TextAlignmentOptions.MidlineLeft, wrap: false);
+                bar = UiKit.Bar(UiKit.Anchored(text, "Bar", Vector2.zero, new Vector2(1, 0), 0, 12, 150, -26), Theme.Sun, null, 7f);
+
+                tag = UiKit.Pinned(rt, "Tag", new Vector2(1, 1), new Vector2(186, 50), new Vector2(-24, -20));
+                tagBack = UiKit.Rounded(tag, Theme.Mint, 25f);
+                tagIcon = UiKit.IconImage(UiKit.Pinned(tag, "Icon", new Vector2(0, 0.5f), new Vector2(34, 34), new Vector2(10, 0)), Icon.Check, true);
+                tagText = UiKit.Label(UiKit.Anchored(tag, "Text", Vector2.zero, Vector2.one, 48, 4, 12, 4), "", Theme.Small, Theme.NightDeep,
+                    TextAlignmentOptions.MidlineLeft, heading: true, wrap: false);
+
+                study = UiKit.Pinned(rt, "Study", new Vector2(1, 0.5f), new Vector2(214, 124), new Vector2(-22, 0));
+                studyButton = UiKit.Button(study, null, 0, Theme.Coral, () => panel.StartStudy(item, study));
+                UiKit.Label(UiKit.Anchored(study, "Caption", new Vector2(0, 0.5f), Vector2.one, 10, 0, 10, 12), "Study", Theme.Body,
+                    Theme.NightDeep, TextAlignmentOptions.Bottom, heading: true, wrap: false);
+                RectTransform price = UiKit.Anchored(study, "Price", Vector2.zero, new Vector2(1, 0.5f), 10, 14, 10, 0);
+                UiKit.IconImage(UiKit.Pinned(price, "Icon", new Vector2(0, 0.5f), new Vector2(36, 36), new Vector2(8, 0)), Icon.Credits);
+                studyPrice = UiKit.Label(UiKit.Anchored(price, "Text", Vector2.zero, Vector2.one, 50, 0, 4, 0),
+                    ColonyHUD.FormatNumber(item.cost), Theme.Body, Theme.NightDeep, TextAlignmentOptions.MidlineLeft, heading: true, wrap: false);
+                studyButton.GetComponent<ButtonLook>().Refresh();
+                studyButton.GetComponent<PressBounce>().OnRefused = () =>
+                    panel.shell.Toast(LockedReason(panel.economy.Research, item, panel.economy.Model) + ".", Icon.Lock);
+            }
+
+            public void Refresh(ResearchLab lab, ColonyEconomyModel model)
+            {
+                ItemState state = State(lab, Item, model);
+                if (state != shown)
+                {
+                    bool finished = shown == ItemState.Studying && state == ItemState.Done;
+                    shown = state;
+                    Restyle(state);
+                    if (finished)
+                    {
+                        Juice.Pop(rt, 0.06f);
+                        Juice.PopIn(badge.transform);
+                    }
+                }
+
+                double speed = model.Modifiers.ResearchSpeedMultiplier;
+                switch (state)
+                {
+                    case ItemState.Done:
+                        UiKit.Set(line, "Studied. The bonus is working.");
+                        break;
+                    case ItemState.Studying:
+                        bar.Value = (float)lab.CurrentFraction;
+                        UiKit.Set(line, $"{ColonyHUD.FormatDuration(System.TimeSpan.FromSeconds(lab.SecondsLeft(speed)))} left");
+                        break;
+                    case ItemState.Ready:
+                        UiKit.Set(line, $"Takes {ColonyHUD.FormatDuration(System.TimeSpan.FromSeconds(Item.StudySeconds / speed))}");
+                        break;
+                    default:
+                        UiKit.Set(line, $"Locked: {LockedReason(lab, Item, model)}");
+                        // Show the price too when only credits are missing.
+                        bool onlyCredits = lab.NextIn(Item.branch) == Item && lab.Current == null;
+                        study.gameObject.SetActive(onlyCredits);
+                        tag.gameObject.SetActive(!onlyCredits);
+                        text.offsetMax = new Vector2(onlyCredits ? -250 : -28, text.offsetMax.y);
+                        break;
+                }
+
+                studyButton.interactable = state == ItemState.Ready;
+            }
+
+            private void Restyle(ItemState state)
+            {
+                Color accent;
+                Icon icon;
+                string word;
+                switch (state)
+                {
+                    case ItemState.Done: accent = Theme.Mint; icon = Icon.Check; word = "Done"; break;
+                    case ItemState.Studying: accent = Theme.Sun; icon = Icon.Flask; word = "Studying"; break;
+                    case ItemState.Ready: accent = Theme.Coral; icon = Icon.Sparkle; word = "Ready"; break;
+                    default: accent = Theme.SoftText; icon = Icon.Lock; word = "Locked"; break;
+                }
+
+                group.alpha = state == ItemState.Locked ? 0.62f : state == ItemState.Done ? 0.85f : 1f;
+                back.color = state == ItemState.Ready ? Theme.CardRaised : state == ItemState.Studying ? Theme.Hex("#2a5246") : Theme.Card;
+                border.color = state == ItemState.Locked ? Theme.Line : Theme.WithAlpha(accent, state == ItemState.Done ? 0.45f : 0.9f);
+                badge.color = Theme.WithAlpha(accent, state == ItemState.Locked ? 0.15f : 0.25f);
+                badgeIcon.sprite = Icons.Get(icon);
+                bool locked = state == ItemState.Locked;
+                tagBack.color = locked ? Theme.Disabled : accent;
+                tagIcon.sprite = Icons.Get(icon, true);
+                tagIcon.color = locked ? Theme.Cream : Theme.NightDeep;
+                tagText.color = locked ? Theme.Cream : Theme.NightDeep;
+                UiKit.Set(tagText, word);
+                line.color = state == ItemState.Locked ? Theme.SoftText : state == ItemState.Done ? Theme.Mint : Theme.FaintText;
+                // While studying, the bar takes the line's place and the time left sits at its right end.
+                line.alignment = state == ItemState.Studying ? TextAlignmentOptions.MidlineRight : TextAlignmentOptions.MidlineLeft;
+
+                bool showStudy = state == ItemState.Ready;
+                study.gameObject.SetActive(showStudy);
+                tag.gameObject.SetActive(!showStudy);
+                bar.gameObject.SetActive(state == ItemState.Studying);
+                text.offsetMax = new Vector2(showStudy ? -250 : -220, text.offsetMax.y);
+                if (state == ItemState.Studying)
+                {
+                    bar.Snap(0);
+                }
+            }
+        }
+
+        private void StartStudy(ResearchItem item, RectTransform from)
+        {
+            if (economy.TryStartResearch(item))
+            {
+                shell.Float(from.position, "Studying!", Theme.Sun, Theme.Body);
+            }
+        }
+
+        // ─── text, static so the tests can check it ──────────────────────
+
+        public static string ButtonText(ResearchLab lab, ColonyEconomyModel model)
+        {
+            if (!lab.IsOpen(model))
+            {
+                return $"Research Lab opens at {model.GetLevel(lab.Settings.RequiredLevel).displayName}";
+            }
+
+            if (lab.Current != null)
+            {
+                string left = ColonyHUD.FormatDuration(System.TimeSpan.FromSeconds(lab.SecondsLeft(model.Modifiers.ResearchSpeedMultiplier)));
+                return $"Research Lab: {lab.Current.displayName} {lab.CurrentFraction * 100:0}%, {left} left";
+            }
+
+            return lab.CommunityOffer().Count > 0 ? "Research Lab: choose a community building!" : "Research Lab: pick something to study";
+        }
+
+        public static string IntroText(ResearchLab lab, ColonyEconomyModel model)
+        {
+            double speed = model.Modifiers.ResearchSpeedMultiplier;
+            string pace = speed > 1.0001 ? $" Research speed x{speed:0.00}." : "";
+            return $"Colonists study one thing at a time, even while you're away. Research starts over when you drift.{pace}";
+        }
+
+        public static string BranchTitle(ResearchLab lab, ResearchBranch branch)
+        {
+            int total = lab.Settings.InBranch(branch).Count();
+            int done = lab.Settings.InBranch(branch).Count(i => lab.IsDone(i.id));
+            string reward;
+            switch (branch)
+            {
+                case ResearchBranch.Nature:
+                    reward = lab.IsBranchDone(branch) ? $"built: {lab.Settings.NatureBuilding.displayName}" : $"finish to build the {lab.Settings.NatureBuilding.displayName}";
+                    break;
+                case ResearchBranch.Discovery:
+                    reward = lab.IsBranchDone(branch) ? $"built: {lab.Settings.DiscoveryBuilding.displayName}" : $"finish to build the {lab.Settings.DiscoveryBuilding.displayName}";
+                    break;
+                default:
+                    reward = lab.CommunityBuilding != null ? $"built: {lab.CommunityBuilding.displayName}"
+                        : lab.IsBranchDone(branch) ? "choose one below" : "finish to choose 1 of 3 community buildings";
+                    break;
+            }
+
+            return $"{branch} {done}/{total}  <size=24><color=#555555>{reward}</color></size>";
+        }
+
+        /*
+        ┌─ ResearchPanel ─────────────────────────────────
+        │  writes an item row: state, name, effects, and cost when next
+        ├─ example ───────────────────────────────────────
+        │      studied item  →  a done row without cost or time
+        */
+        public static string ItemLabel(ResearchLab lab, ResearchItem item, ColonyEconomyModel model)
+        {
+            string effects = string.Join(", ", item.effects.Select(e => e.Describe()));
+            if (lab.IsDone(item.id))
+            {
+                return $"<b>{item.displayName}</b>  done: {effects}";
+            }
+
+            if (lab.Current == item)
+            {
+                string left = ColonyHUD.FormatDuration(System.TimeSpan.FromSeconds(lab.SecondsLeft(model.Modifiers.ResearchSpeedMultiplier)));
+                return $"<b>{item.displayName}</b>  studying {lab.CurrentFraction * 100:0}%, {left} left: {effects}";
+            }
+
+            string time = ColonyHUD.FormatDuration(System.TimeSpan.FromSeconds(item.StudySeconds / model.Modifiers.ResearchSpeedMultiplier));
+            return $"<b>{item.displayName}</b>  {ColonyHUD.FormatNumber(item.cost)} credits, {time}: {effects}";
+        }
+
+        public static string BuildingChoiceText(SpecialBuilding b) =>
+            $"<b>{b.displayName}</b>\n{string.Join(", ", b.effects.Select(e => e.Describe()))}";
+    }
+}

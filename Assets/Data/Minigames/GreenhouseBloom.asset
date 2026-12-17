@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5bc5daa878a343245a5ec9e596955b6a, type: 3}
+  m_Name: GreenhouseBloom
+  m_EditorClassIdentifier: Driftward::Driftward.Minigames.MinigameDefinition
+  id: greenhouse_bloom
+  displayName: Greenhouse Bloom
+  howToPlay: Watch the buds bloom, then tap them in the same order.
+  durationSeconds: 20
+  minReward: 3
+  maxReward: 10
+  prefab: {fileID: 7463813390653076754, guid: fc6c7ed09cffccb41bb25c2ba38870ff, type: 3}
