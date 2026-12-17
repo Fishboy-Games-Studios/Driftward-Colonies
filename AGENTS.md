@@ -98,6 +98,7 @@ The checks become required on `main` through the ruleset in `.github/rulesets/ma
 - **Developers use both macOS and Windows.** Don't rename a file only by changing its letter case, because neither system treats that as a change. Keep paths short, and use only letters, numbers, dashes, underscores and spaces in file names. Write scripts so they run on both, or provide a PowerShell version.
 - **Scenes and prefabs merge badly.** Keep edits to them small and list every one you touched in the PR. Unity's Smart Merge helps once `tools/setup-smart-merge.sh` (or `.ps1`) has been run in the clone.
 - **Don't add a package or SDK** unless the ticket calls for it or a developer agrees.
+- **A change to the save file needs a new save version.** When a field in `ColonySaveData` is added, renamed or changes meaning, bump `CurrentVersion`, teach the `ReadFrom`/`LoadFrom` methods to read the version before it, and add a sample of the new version to `SaveFormatTests`. Never edit an old sample: players' phones still hold files like it.
 
 ## Code comments
 

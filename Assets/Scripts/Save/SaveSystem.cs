@@ -17,15 +17,19 @@ namespace Driftward.Save
     ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      static class
     ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      FileName   const string   "colony_save.json"
+    ┃      FileName           const string   "colony_save.json"
+    ┃      UnreadableSuffix   const string   ".unreadable", copy of a broken save
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      Save(ColonySaveData, string)   →  void
     ┃      Load(string)                   →  ColonySaveData
+    ┃      NewerCopyPath(string, int)     →  string
     ┃      Delete(string)                 →  void
     */
     public static class SaveSystem
     {
         public const string FileName = "colony_save.json";
+
+        public const string UnreadableSuffix = ".unreadable";
 
         public static string DefaultPath => Path.Combine(Application.persistentDataPath, FileName);
 
@@ -53,9 +57,12 @@ namespace Driftward.Save
 
         /*
         ┌─ SaveSystem ────────────────────────────────────
-        │  reads the save, or null if missing or unreadable
+        │  reads the save; keeps a copy of one it can't trust
+        ├─ out ───────────────────────────────────────────
+        │      ColonySaveData   null if missing or unreadable
         ├─ example ───────────────────────────────────────
-        │      no file at path  →  null
+        │      "{oops"  →  null, copy in colony_save.json.unreadable
+        │      version 12 of 10  →  loaded, copy in .v12
         */
         public static ColonySaveData Load(string path)
         {
@@ -64,14 +71,50 @@ namespace Driftward.Save
                 return null;
             }
 
+            ColonySaveData data = null;
+            string problem = null;
             try
             {
-                return JsonUtility.FromJson<ColonySaveData>(File.ReadAllText(path));
+                data = JsonUtility.FromJson<ColonySaveData>(File.ReadAllText(path));
             }
             catch (Exception e)
             {
-                Debug.LogWarning($"Couldn't read save file at {path}, starting fresh. {e.Message}");
+                problem = e.Message;
+            }
+
+            if (data == null || data.version < 1)
+            {
+                // The game starts fresh and its next save replaces this file,
+                // so keep the old one where a developer can still recover it.
+                KeepCopy(path, path + UnreadableSuffix);
+                Debug.LogWarning($"Couldn't read save file at {path}, starting fresh. A copy is in {path + UnreadableSuffix}. {problem}");
                 return null;
+            }
+
+            if (data.version > ColonySaveData.CurrentVersion)
+            {
+                // Saved by a newer build, such as a test build, then opened in an
+                // older one. Fields this build doesn't know are lost on the next
+                // save, so keep the original too.
+                KeepCopy(path, NewerCopyPath(path, data.version));
+                Debug.LogWarning($"Save file is version {data.version}, newer than this build's {ColonySaveData.CurrentVersion}. " +
+                    $"Loading what this build understands; the original is in {NewerCopyPath(path, data.version)}.");
+            }
+
+            return data;
+        }
+
+        public static string NewerCopyPath(string path, int version) => $"{path}.v{version}";
+
+        private static void KeepCopy(string path, string copyPath)
+        {
+            try
+            {
+                File.Copy(path, copyPath, overwrite: true);
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"Couldn't keep a copy of the save at {copyPath}. {e.Message}");
             }
         }
 
