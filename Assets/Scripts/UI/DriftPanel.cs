@@ -102,7 +102,7 @@ namespace Driftward.UI
             string next = d.Settings.PlanetName(d.PlanetIndex + 1);
             UiKit.Set(heroTitle, $"Next stop: {next}");
             UiKit.Set(heroBody, can
-                ? $"Found a new colony on {next}. {m.LevelName} stays behind and gives a lasting bonus. Crystals come with you."
+                ? $"Found a new colony on {next}, {ColonyGoals.Article(d.NextPlanet.displayName)} {d.NextPlanet.displayName} world. {m.LevelName} stays behind and gives a lasting bonus. Crystals come with you."
                 : $"Reach {m.GetLevel(d.Settings.MinLevelToDrift).displayName} to drift. Your colony is {ColonyGoals.Article(m.LevelName)} {m.LevelName} now.");
             driftButton.interactable = can;
             UiKit.SetLabel(driftButton, can ? $"Drift to {next}" : d.DriftRequirement(m).TrimEnd('.'));

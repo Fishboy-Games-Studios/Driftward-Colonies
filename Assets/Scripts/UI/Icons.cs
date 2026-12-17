@@ -106,6 +106,9 @@ namespace Driftward.UI
                 case "sun_spire": return Icon.Spire;
                 case "sky_market": return Icon.Balloon;
                 case "festival_green": return Icon.Flag;
+                case "warm_lantern": return Icon.Flame;
+                case "shade_sail": return Icon.Drop;
+                case "fishing_pier": return Icon.Harvest;
                 default: return Icon.House;
             }
         }
@@ -116,7 +119,7 @@ namespace Driftward.UI
             {
                 case Icon.Sunlight: case Icon.Spire: case Icon.Flame: case Icon.Crate: return Theme.Sun;
                 case Icon.Drop: case Icon.Mist: case Icon.Balloon: return Theme.Sky;
-                case Icon.Dome: case Icon.Tree: case Icon.Lodge: case Icon.Cup: return Theme.Mint;
+                case Icon.Dome: case Icon.Tree: case Icon.Lodge: case Icon.Cup: case Icon.Harvest: return Theme.Mint;
                 case Icon.Quarry: return Theme.Clay;
                 case Icon.Flag: return Theme.Violet;
                 default: return Theme.Coral;

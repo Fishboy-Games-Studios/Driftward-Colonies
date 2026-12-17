@@ -23,6 +23,7 @@ namespace Driftward.UI
     ┃      economy             ColonyEconomy
     ┃      canvas              RectTransform   the shell is built on it
     ┃      shell               UiShell
+    ┃      showPlaytestTools   bool            true, turn off before release
     ┃      IsConfirmingReset   bool            "are you sure?" showing
     ┃      ResetWarning        const string
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -40,6 +41,9 @@ namespace Driftward.UI
 
         [Tooltip("The canvas the game's UI is built on.")]
         [SerializeField] private RectTransform canvas;
+
+        [Tooltip("Shows buttons to jump to each kind of planet and to add credits, for playtesting. Turn off before release.")]
+        [SerializeField] private bool showPlaytestTools = true;
 
         private UiShell shell;
         private RectTransform popup;
@@ -71,6 +75,11 @@ namespace Driftward.UI
             UiKit.Label(UiKit.Anchored(about, "Version", Vector2.zero, Vector2.one, 136, 16, 28, 16),
                 VersionText(Application.version, ColonySaveData.CurrentVersion), Theme.Body, Theme.SoftText, TextAlignmentOptions.MidlineLeft);
 
+            if (showPlaytestTools && economy.Drift != null)
+            {
+                BuildPlaytestTools(section);
+            }
+
             RectTransform danger = UiKit.Child(section, "Danger", 250);
             UiKit.Card(danger, Theme.Card, 36f, Theme.WithAlpha(Theme.Rose, 0.5f));
             UiKit.Label(UiKit.Anchored(danger, "Title", new Vector2(0, 1), new Vector2(1, 1), 30, -76, 30, 24), "Start over", Theme.Heading,
@@ -79,6 +88,52 @@ namespace Driftward.UI
                 Theme.Small, Theme.SoftText, TextAlignmentOptions.MidlineLeft, wrap: false);
             RectTransform reset = UiKit.Anchored(danger, "Reset", Vector2.zero, new Vector2(1, 0), 30, 28, 30, -132);
             UiKit.Secondary(reset, "Reset progress", ConfirmReset, Theme.Body, Theme.Rose);
+        }
+
+        // ─── playtest tools ──────────────────────────────────────────────
+
+        // One button per kind of planet: starts a fresh colony on the first
+        // planet of that kind in the set order. And a credit gift, to reach
+        // later buildings and upgrades quickly.
+        private void BuildPlaytestTools(RectTransform section)
+        {
+            var types = economy.Drift.Settings.PlanetTypes;
+            int count = Mathf.Max(1, types.Count);
+            RectTransform card = UiKit.Child(section, "Playtest", 194 + 120 * Mathf.CeilToInt(count / 2f) + 130);
+            UiKit.Card(card, Theme.Card, 36f, Theme.WithAlpha(Theme.Violet, 0.5f));
+            RectTransform column = UiKit.Fill(card, "Column", 28);
+            UiKit.Column(column, 14f, null, fitHeight: false);
+            UiKit.Label(UiKit.Child(column, "Title", 56), "Playtest: try a planet", Theme.Heading, Theme.Cream, TextAlignmentOptions.MidlineLeft,
+                heading: true, wrap: false);
+            UiKit.Label(UiKit.Child(column, "Body", 64), "Starts a fresh colony on that kind of planet. This colony's buildings and credits are lost.",
+                Theme.Small, Theme.SoftText, TextAlignmentOptions.TopLeft);
+
+            for (int row = 0; row * 2 < count; row++)
+            {
+                RectTransform line = UiKit.Child(column, "Row", 104);
+                HorizontalLayoutGroup h = UiKit.Row(line, Theme.Gap);
+                h.childForceExpandWidth = true;
+                h.childForceExpandHeight = true;
+                for (int i = row * 2; i < row * 2 + 2 && i < count; i++)
+                {
+                    int planetIndex = i;
+                    string name = i < types.Count && types[i] != null ? types[i].displayName : $"Planet {i + 1}";
+                    UiKit.Secondary(UiKit.Child(line, name), name, () => JumpTo(planetIndex), Theme.Body, Theme.Sky);
+                }
+            }
+
+            RectTransform gift = UiKit.Child(column, "Gift", 104);
+            UiKit.Secondary(gift, "Add 100K credits", () =>
+            {
+                economy.PlaytestGiftCredits(100000);
+                shell.Toast("Added 100K credits for testing.", Icon.Credits);
+            }, Theme.Body, Theme.Sun);
+        }
+
+        private void JumpTo(int planetIndex)
+        {
+            economy.PlaytestJumpToPlanet(planetIndex);
+            shell.ShowTab(UiTab.Colony);
         }
 
         // ─── text ────────────────────────────────────────────────────────

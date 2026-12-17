@@ -153,6 +153,16 @@ namespace Driftward.EditorTools
                 {
                     yield return SettleSeconds;
                     shooter.Save(outDir, "01_start" + suffix);
+
+                    // A fresh colony opens on the first-launch story; show a later line too.
+                    StoryIntroPanel story = Find<StoryIntroPanel>();
+                    if (story != null && story.IsShowing)
+                    {
+                        story.Next();
+                        story.Next();
+                        yield return SettleSeconds;
+                        shooter.Save(outDir, "01b_story" + suffix);
+                    }
                 }
 
                 if (first)
@@ -198,6 +208,62 @@ namespace Driftward.EditorTools
 
             yield return Shot("08_result", () => PlayMinigame(0, true));
             yield return Shot("09_drift", () => Call(Find<DriftPanel>(), "OpenDraw"));
+            yield return Shot("10_upgrade", () =>
+            {
+                Tab(economy, "Colony", 1f);
+                ColonyEconomyModel m = economy.Model;
+                m.AddCredits(100000);
+                for (int i = 0; i < m.BuildingCount; i++)
+                {
+                    if (m.IsUpgradeReady(i))
+                    {
+                        UpgradePopup.Open(UiShell.Instance, economy, i);
+                        break;
+                    }
+                }
+            });
+            yield return Shot("11_planet_card", () =>
+            {
+                Tab(economy, "Colony", 0f);
+                Call(Find<ColonyHUD>(), "ShowPlanetInfo");
+            });
+            yield return Shot("12_playtest_tools", () => Tab(economy, "Settings", 1f));
+
+            // Each kind of planet, grown a little. The Frost Moon is shown at night.
+            int types = economy.Drift?.Settings.PlanetTypes.Count ?? 0;
+            for (int t = 1; t < types; t++)
+            {
+                int planet = t;
+                string id = economy.Drift.Settings.PlanetType(t).id;
+                yield return Shot($"13_planet_{id}", () =>
+                {
+                    economy.PlaytestJumpToPlanet(planet);
+                    CloseEverything();
+                    ColonyEconomyModel m = economy.Model;
+                    for (int step = 0; step < 400 && m.Level < 2; step++)
+                    {
+                        m.Tick(5);
+                        BuyAll(economy);
+                        if (m.CanStartProject)
+                        {
+                            economy.TryStartProject();
+                        }
+                    }
+
+                    for (int step = 0; step < 100 && m.Planet.HasNight && !m.IsNight; step++)
+                    {
+                        m.Tick(5);
+                    }
+
+                    Tab(economy, "Colony", 0f);
+                });
+                yield return Shot($"13_planet_{id}_list", () => Tab(economy, "Colony", 0.35f));
+                yield return Shot($"13_planet_{id}_card", () =>
+                {
+                    Tab(economy, "Colony", 0f);
+                    Call(Find<ColonyHUD>(), "ShowPlanetInfo");
+                });
+            }
         }
 
         // Offers a chosen minigame and starts it; finished skips to the result.
@@ -272,6 +338,7 @@ namespace Driftward.EditorTools
         private static void GrowColony(ColonyEconomy economy)
         {
             economy.Tutorial?.Skip();
+            economy.Intro?.Skip();
             ColonyEconomyModel model = economy.Model;
             for (int step = 0; step < 4000 && model.Level < 2; step++)
             {

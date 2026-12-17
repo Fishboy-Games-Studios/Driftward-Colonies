@@ -27,11 +27,13 @@ namespace Driftward.Economy
     ┃      LastOfflineDuration   TimeSpan           zero if no save
     ┃      Drift                 DriftProgress      null without Drift Settings
     ┃      Drifted               event Action       after the new colony exists
+    ┃      PlanetJumped          event Action       after a playtest jump
     ┃      Research              ResearchLab        null without Research Settings
     ┃      ResearchFinished      event Action<ResearchItem>
     ┃      Daily                 DailyRewards       null without Daily Settings, lasts across drifts
     ┃      ProgressReset         event Action       after ResetProgress
     ┃      Tutorial              Tutorial           lasts across drifts, done for good once ended
+    ┃      Intro                 StoryIntro         first launch only, never comes back
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      TryBuyBuilding(int)                             →  bool
     ┃      TryStartProject()                               →  bool
@@ -71,6 +73,7 @@ namespace Driftward.Economy
         private ResearchLab research;
         private DailyRewards daily;
         private Tutorial tutorial = new Tutorial();
+        private readonly StoryIntro intro = new StoryIntro();
         private float secondsUntilAutoSave;
 
         public ResearchLab Research => research;
@@ -78,6 +81,8 @@ namespace Driftward.Economy
         public DailyRewards Daily => daily;
 
         public Tutorial Tutorial => tutorial;
+
+        public StoryIntro Intro => intro;
 
         public event Action<ResearchItem> ResearchFinished;
 
@@ -109,6 +114,7 @@ namespace Driftward.Economy
             daily = dailySettings != null ? new DailyRewards(dailySettings) : null;
             daily?.ReadFrom(save);
             tutorial.ReadFrom(save);
+            intro.ReadFrom(save);
             ObserveClock();
             model = NewColony();
             research?.ReadFrom(save);
@@ -138,9 +144,10 @@ namespace Driftward.Economy
         {
             research = researchSettings != null ? new ResearchLab(researchSettings) : null;
             ColonyModifiers modifiers = drift?.Modifiers();
+            PlanetRules planet = drift?.Planet;
             return catalog != null
-                ? new ColonyEconomyModel(settings, catalog.Buildings, catalog.Rules, modifiers)
-                : new ColonyEconomyModel(settings, null, null, modifiers);
+                ? new ColonyEconomyModel(settings, catalog.Buildings, catalog.Rules, modifiers, planet)
+                : new ColonyEconomyModel(settings, null, null, modifiers, planet);
         }
 
         /*
@@ -221,6 +228,47 @@ namespace Driftward.Economy
             }
 
             return bought;
+        }
+
+        public bool TryChooseUpgrade(int index, int choice)
+        {
+            bool chosen = model.TryChooseUpgrade(index, choice);
+            if (chosen)
+            {
+                SaveNow();
+            }
+
+            return chosen;
+        }
+
+        public event Action PlanetJumped;
+
+        /*
+        ┌─ ColonyEconomy ─────────────────────────────────
+        │  starts a fresh colony on that planet, for playtesting
+        ├─ example ───────────────────────────────────────
+        │      2  →  new colony; Crystals and council kept
+        */
+        public void PlaytestJumpToPlanet(int planetIndex)
+        {
+            if (drift == null)
+            {
+                return;
+            }
+
+            int crystals = model.Crystals;
+            drift.JumpToPlanet(planetIndex);
+            model = NewColony();
+            RefreshResearchModifiers();
+            model.AddCrystals(crystals);
+            SaveNow();
+            PlanetJumped?.Invoke();
+        }
+
+        public void PlaytestGiftCredits(double credits)
+        {
+            model.AddCredits(credits);
+            SaveNow();
         }
 
         public bool TryStartProject()
@@ -374,6 +422,7 @@ namespace Driftward.Economy
                 research?.WriteTo(data);
                 daily?.WriteTo(data);
                 tutorial.WriteTo(data);
+                intro.WriteTo(data);
                 SaveSystem.Save(data, SaveSystem.DefaultPath);
             }
             catch (Exception e)
