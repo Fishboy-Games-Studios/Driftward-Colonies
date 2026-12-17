@@ -1,15 +1,29 @@
+/*
+╔═ UiSprites.cs ════════════════════════════════════════════════════════════════════════
+║  ui · sprites
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      UiKit
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using UnityEngine;
 
 namespace Driftward.UI
 {
-    /// <summary>
-    /// The few shapes the UI is made of, drawn once in code so the game needs
-    /// no art files for them: a rounded rectangle (sliced, so one sprite fits
-    /// every size and corner radius), its outline, a soft shadow and a circle.
-    /// </summary>
+    /*
+    ┏━ UiSprites ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  draws the UI's base shapes once in code, no art files
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      static class
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      SpriteRadius   const float   64 px
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Rounded, Outline, Shadow   →  Sprite, sliced
+    ┃      Circle, Ring               →  Sprite
+    ┃      RadiusMultiplier(float)    →  float
+    ┃      RoundedBoxDistance(…)      →  float
+    */
     public static class UiSprites
     {
-        /// <summary>Corner radius of the rounded sprites, in texture pixels.</summary>
         public const float SpriteRadius = 64f;
 
         private static Sprite rounded;
@@ -18,22 +32,22 @@ namespace Driftward.UI
         private static Sprite circle;
         private static Sprite ring;
 
-        /// <summary>A white rounded rectangle; set Image.type to Sliced.</summary>
         public static Sprite Rounded => rounded != null ? rounded : rounded = MakeRounded(0f, 0f, "UiRounded");
 
-        /// <summary>Just the border of the rounded rectangle.</summary>
         public static Sprite Outline => outline != null ? outline : outline = MakeRounded(7f, 0f, "UiOutline");
 
-        /// <summary>A soft, blurred rounded rectangle for drop shadows.</summary>
         public static Sprite Shadow => shadow != null ? shadow : shadow = MakeRounded(0f, 40f, "UiShadow");
 
-        /// <summary>A white disc.</summary>
         public static Sprite Circle => circle != null ? circle : circle = MakeCircle(0f, "UiCircle");
 
-        /// <summary>A white ring.</summary>
         public static Sprite Ring => ring != null ? ring : ring = MakeCircle(14f, "UiRing");
 
-        /// <summary>The Image.pixelsPerUnitMultiplier that gives the rounded sprites this corner radius.</summary>
+        /*
+        ┌─ UiSprites ─────────────────────────────────────
+        │  gives the pixelsPerUnitMultiplier for a corner radius
+        ├─ example ───────────────────────────────────────
+        │      32  →  2
+        */
         public static float RadiusMultiplier(float radius) => SpriteRadius / Mathf.Max(1f, radius);
 
         // thickness > 0 draws only a border that wide; blur > 0 softens the edge for shadows.
@@ -106,7 +120,6 @@ namespace Driftward.UI
                 hideFlags = HideFlags.DontSave,
             };
 
-        /// <summary>Signed distance from a point to a rounded box centred on the origin.</summary>
         public static float RoundedBoxDistance(float x, float y, float halfW, float halfH, float r)
         {
             float qx = Mathf.Abs(x) - halfW + r;

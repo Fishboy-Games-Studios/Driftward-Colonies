@@ -1,3 +1,10 @@
+/*
+╔═ FullGameUiSetup.cs ══════════════════════════════════════════════════════════════════
+║  editor tools · scene setup
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      -executeMethod Driftward.EditorTools.FullGameUiSetup.Run
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using Driftward.UI;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -6,14 +13,16 @@ using UnityEngine.UI;
 
 namespace Driftward.EditorTools
 {
-    /// <summary>
-    /// Brings the FullGame scene's canvas up to the code-built UI: removes the
-    /// old hand-placed HUD objects (the UI shell builds everything now), points
-    /// the ColonyHUD at the canvas and makes the canvas scale for every phone
-    /// shape. Safe to run more than once.
-    ///
-    /// Unity -batchmode -quit -projectPath . -executeMethod Driftward.EditorTools.FullGameUiSetup.Run
-    /// </summary>
+    /*
+    ┏━ FullGameUiSetup ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  swaps FullGame's hand-placed HUD for the code-built shell; rerunnable
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      static class
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      ScenePath   const string   Sandbox/FullGame.unity
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Run()   →  void
+    */
     public static class FullGameUiSetup
     {
         private const string ScenePath = "Assets/Scenes/Sandbox/FullGame.unity";

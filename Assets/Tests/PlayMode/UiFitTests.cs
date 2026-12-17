@@ -1,3 +1,10 @@
+/*
+╔═ UiFitTests.cs ═══════════════════════════════════════════════════════════════════════
+║  tests · ui fit
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      Unity Test Runner  →  PlayMode
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
@@ -18,17 +25,6 @@ using UnityEngine.TestTools;
 
 namespace Driftward.Tests
 {
-    /// <summary>
-    /// Opens the real FullGame scene in play mode, pushes it to the worst
-    /// cases (huge numbers, every research state, a full council draw, all
-    /// six minigames, every popup) and checks every label on screen at
-    /// 1080x1920, 720x1600 and 1080x2400 (and with a notch): its text must
-    /// fit its box, it must use one of the game's two fonts, and its size
-    /// must be one of the five sizes of the type scale.
-    ///
-    /// The real save file is moved aside while the test runs and put back
-    /// afterwards.
-    /// </summary>
     public sealed class UiFitTests
     {
         private const string ScenePath = "Assets/Scenes/Sandbox/FullGame.unity";
@@ -200,7 +196,7 @@ namespace Driftward.Tests
             Assert.That(offScale, Is.Not.Null);
         }
 
-        // ---------- Setting up the worst case ----------
+        // ─── setting up the worst case ───────────────────────────────────
 
         // Huge numbers everywhere, a high level, most research done with
         // the community choice waiting, and lots of Crystals.
@@ -268,7 +264,7 @@ namespace Driftward.Tests
             }
         }
 
-        // ---------- Checking ----------
+        // ─── checking ────────────────────────────────────────────────────
 
         // Opens something, then checks it at each screen size.
         private IEnumerator CheckAllSizes(RectTransform canvas, string what, System.Action open)

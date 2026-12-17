@@ -1,10 +1,30 @@
+/*
+╔═ Icons.cs ════════════════════════════════════════════════════════════════════════════
+║  ui · icons
+╠═ declares ════════════════════════════════════════════════════════════════════════════
+║      Icon      enum
+║      Icons     static class
+║      Painter   class
+║      Shape     static class
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      every panel, through UiKit.IconImage
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System;
 using System.Collections.Generic;
 using UnityEngine;
 
 namespace Driftward.UI
 {
-    /// <summary>Every small picture the UI uses.</summary>
+    /*
+    ┏━ Icon ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  names every small picture the UI uses
+    ┣━ cases ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Credits … Happiness         money, resources, people
+    ┃      Check … Hourglass           UI marks and tabs
+    ┃      Flower, Meteor, Ice, Drop   minigames
+    ┃      Pod … Mist                  buildings
+    */
     public enum Icon
     {
         Credits, Crystal, Sunlight, Water, Harvest, Ore, Colonists, Happiness,
@@ -13,19 +33,34 @@ namespace Driftward.UI
         Pod, Dome, House, Flame, Crate, Tower, Tree, Cup, Spire, Balloon, Flag, Quarry, Leaf, Lodge, Mist,
     }
 
-    /// <summary>
-    /// Draws the game's icons in code from simple shapes (circles, rounded
-    /// boxes, capsules, polygons, stars), the way a vector app would, and
-    /// keeps each as a small sprite. No art files, nothing from the store.
-    /// Colored icons use the theme palette; mono icons are white so they can
-    /// be tinted, for example in the tab bar.
-    /// </summary>
+    /*
+    ┏━ Icons ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  draws every icon in code from shapes, cached as sprites
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      static class
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Size    const int                          128 px
+    ┃      Cache   Dictionary<(Icon, bool), Sprite>   one per icon and mono
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Get(Icon, bool)        →  Sprite
+    ┃      For(ResourceType)      →  Icon
+    ┃      ForBuilding(string)    →  Icon, House if unknown
+    ┃      BuildingTint(string)   →  Color
+    ┃      ForMinigame(string)    →  Icon
+    */
     public static class Icons
     {
         private const int Size = 128;
 
         private static readonly Dictionary<(Icon, bool), Sprite> Cache = new Dictionary<(Icon, bool), Sprite>();
 
+        /*
+        ┌─ Icons ─────────────────────────────────────────
+        │  draws an icon once, then serves it from the cache
+        ├─ in ────────────────────────────────────────────
+        │      icon   Icon
+        │      mono   bool   white, for tinting
+        */
         public static Sprite Get(Icon icon, bool mono = false)
         {
             if (Cache.TryGetValue((icon, mono), out Sprite s) && s != null)
@@ -40,7 +75,6 @@ namespace Driftward.UI
             return s;
         }
 
-        /// <summary>The icon for a resource.</summary>
         public static Icon For(Economy.ResourceType r)
         {
             switch (r)
@@ -53,7 +87,6 @@ namespace Driftward.UI
             }
         }
 
-        /// <summary>The icon for a building, by its id. Unknown buildings get a house.</summary>
         public static Icon ForBuilding(string id)
         {
             switch (id)
@@ -80,7 +113,6 @@ namespace Driftward.UI
             }
         }
 
-        /// <summary>The soft background tint behind a building's icon.</summary>
         public static Color BuildingTint(string id)
         {
             switch (ForBuilding(id))
@@ -94,7 +126,6 @@ namespace Driftward.UI
             }
         }
 
-        /// <summary>The icon for a minigame, by its id.</summary>
         public static Icon ForMinigame(string id)
         {
             switch (id)
@@ -109,7 +140,7 @@ namespace Driftward.UI
             }
         }
 
-        // ---------- The drawings (0..1, y up) ----------
+        // ─── the drawings, 0..1, y up ────────────────────────────────────
 
         private static readonly Color Gold = Theme.Sun;
         private static readonly Color GoldDark = Theme.Hex("#f0a94c");
@@ -351,8 +382,21 @@ namespace Driftward.UI
 
         private static Sdf Star4(float cx, float cy, float r, float inner) => Shape.StarN(cx, cy, r, inner / r, 4);
 
-        // ---------- Painter ----------
+        // ─── painter ─────────────────────────────────────────────────────
 
+        /*
+        ┏━ Painter ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        ┃  paints shapes into a texture; mono cuts details out
+        ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        ┃      size   int   128
+        ┃      mono   bool
+        ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        ┃      Fill(Sdf, Color)     →  void
+        ┃      Detail(Sdf, Color)   →  void
+        ┃      ToSprite(string)     →  Sprite
+        ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        ┃      Icons.Get   one per icon drawn
+        */
         private sealed class Painter
         {
             private readonly int size;
@@ -376,7 +420,10 @@ namespace Driftward.UI
 
             public void Fill(Sdf shape, Color c) => Layer(shape, c, false);
 
-            /// <summary>An inner mark. In mono icons it is cut into the shape instead of painted.</summary>
+            /*
+            ┌─ Painter ───────────────────────────────────────
+            │  paints an inner mark; mono icons cut it out instead
+            */
             public void Detail(Sdf shape, Color c) => Layer(shape, c, true);
 
             private void Layer(Sdf shape, Color c, bool detail)
@@ -435,10 +482,27 @@ namespace Driftward.UI
         }
     }
 
-    /// <summary>A signed distance: negative inside, in 0..1 icon units.</summary>
+    /*
+    ┏━ Sdf ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  measures signed distance to a shape, negative inside
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      delegate, 0..1 icon units
+    */
     public delegate float Sdf(float x, float y);
 
-    /// <summary>Simple shapes as distance functions, and ways to combine them.</summary>
+    /*
+    ┏━ Shape ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  builds signed-distance shapes and combines them
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      static class
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Circle(float, float, float)              →  Sdf
+    ┃      Box(float, float, float, float, float)   →  Sdf
+    ┃      Poly(params float[])                     →  Sdf, convex, any winding
+    ┃      StarN(float, float, float, float, int)   →  Sdf
+    ┃      Union(Sdf, Sdf)                          →  Sdf
+    ┃      Subtract(Sdf, Sdf)                       →  Sdf
+    */
     public static class Shape
     {
         private static float Len(float x, float y) => Mathf.Sqrt(x * x + y * y);
@@ -455,10 +519,12 @@ namespace Driftward.UI
             return Len(pax - bax * h, pay - bay * h) - r;
         };
 
-        /// <summary>A ring: a circle's outline of this half-width.</summary>
         public static Sdf Annulus(float cx, float cy, float r, float halfWidth) => (x, y) => Mathf.Abs(Len(x - cx, y - cy) - r) - halfWidth;
 
-        /// <summary>An ellipse outline, tilted by some degrees (approximate distance).</summary>
+        /*
+        ┌─ Shape ─────────────────────────────────────────
+        │  outlines a tilted ellipse; the distance is approximate
+        */
         public static Sdf Ellipse(float cx, float cy, float rx, float ry, float halfWidth, float degrees)
         {
             float c = Mathf.Cos(degrees * Mathf.Deg2Rad), s = Mathf.Sin(degrees * Mathf.Deg2Rad);
@@ -473,14 +539,12 @@ namespace Driftward.UI
             };
         }
 
-        /// <summary>Everything above a line through a point at an angle.</summary>
         public static Sdf HalfPlaneAbove(float cx, float cy, float degrees)
         {
             float c = Mathf.Cos(degrees * Mathf.Deg2Rad), s = Mathf.Sin(degrees * Mathf.Deg2Rad);
             return (x, y) => -(-(x - cx) * s + (y - cy) * c);
         }
 
-        /// <summary>A convex polygon from x,y pairs, in either winding order.</summary>
         public static Sdf Poly(params float[] xy)
         {
             int n = xy.Length / 2;
@@ -512,7 +576,14 @@ namespace Driftward.UI
             };
         }
 
-        /// <summary>A star with n points; inner is the inner radius as a share of r.</summary>
+        /*
+        ┌─ Shape ─────────────────────────────────────────
+        │  makes a star with n points
+        ├─ in ────────────────────────────────────────────
+        │      cx, cy, r   float   centre and outer radius
+        │      inner       float   inner radius as a share of r
+        │      n           int     points
+        */
         public static Sdf StarN(float cx, float cy, float r, float inner, int n) => (x, y) =>
         {
             float dx = x - cx, dy = y - cy;
@@ -524,7 +595,6 @@ namespace Driftward.UI
             return (Len(dx, dy) - edge) * Mathf.Lerp(0.55f, 0.9f, k);
         };
 
-        /// <summary>A small leaf blob, for greenery inside other icons.</summary>
         public static Sdf Leafy(float cx, float cy, float r) => Intersect(Circle(cx + r * 0.5f, cy - r * 0.2f, r), Circle(cx - r * 0.5f, cy + r * 0.2f, r));
 
         public static Sdf Union(Sdf a, Sdf b) => (x, y) => Mathf.Min(a(x, y), b(x, y));
@@ -540,7 +610,6 @@ namespace Driftward.UI
             return Mathf.Lerp(db, da, h) - k * h * (1 - h);
         };
 
-        /// <summary>Rounds the corners of a shape by growing it.</summary>
         public static Sdf Rounded(Sdf a, float r) => (x, y) => a(x, y) - r;
     }
 }

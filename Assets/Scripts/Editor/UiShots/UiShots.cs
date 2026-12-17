@@ -1,3 +1,13 @@
+/*
+╔═ UiShots.cs ══════════════════════════════════════════════════════════════════════════
+║  editor tools · screenshots
+╠═ declares ════════════════════════════════════════════════════════════════════════════
+║      UiShots   static class
+║      Shooter   IDisposable
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      -executeMethod …UiShots.Run -uiShotsOut folder [-uiShotsSizes 1080x1920,…]
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -15,21 +25,17 @@ using UnityEngine.Rendering.Universal;
 
 namespace Driftward.EditorTools
 {
-    /// <summary>
-    /// Plays the FullGame scene in batch mode and saves PNG screenshots of the
-    /// running game: the colony, the building list, research, the council,
-    /// daily, settings and a minigame. Unlike SceneScreenshot it shows the
-    /// UI the panels build from code at runtime.
-    ///
-    /// Unity -batchmode -projectPath . -logFile out/log.txt
-    ///   -executeMethod Driftward.EditorTools.UiShots.Run
-    ///   -uiShotsOut out/folder [-uiShotsSizes 1080x1920,720x1600,1080x2400]
-    ///
-    /// No -quit and no -nographics: it quits by itself when done, and
-    /// rendering needs a graphics device. The player's real save file is
-    /// moved aside first and put back afterwards, so the shots always start
-    /// from a fresh colony.
-    /// </summary>
+    /*
+    ┏━ UiShots ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  screenshots the running FullGame UI from a fresh colony
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      static class, [InitializeOnLoad]
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      ScenePath       const string   Sandbox/FullGame.unity
+    ┃      SettleSeconds   const float    0.9
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Run()   →  void
+    */
     [InitializeOnLoad]
     public static class UiShots
     {
@@ -50,7 +56,12 @@ namespace Driftward.EditorTools
             EditorApplication.playModeStateChanged += OnPlayModeChanged;
         }
 
-        /// <summary>Entry point for -executeMethod.</summary>
+        /*
+        ┌─ UiShots ───────────────────────────────────────
+        │  plays without -quit or -nographics; quits by itself when done
+        ├─ example ───────────────────────────────────────
+        │      real save  →  moved aside, shots taken, put back
+        */
         public static void Run()
         {
             try
@@ -122,7 +133,7 @@ namespace Driftward.EditorTools
             waitUntil = EditorApplication.timeSinceStartup + (sequence.Current is float s ? s : 0.0);
         }
 
-        // ---------- The shots ----------
+        // ─── the shots ───────────────────────────────────────────────────
 
         private static IEnumerator Shots()
         {
@@ -361,13 +372,24 @@ namespace Driftward.EditorTools
             }
         }
 
-        // ---------- Rendering ----------
+        // ─── rendering ───────────────────────────────────────────────────
 
         // Renders the scene and the UI separately and puts them together:
         // the main camera's picture is shifted to frame the colony in the
         // window, and the UI must not move with it. The UI is drawn twice,
         // over black and over white; the difference says exactly how much of
         // the scene shows through each pixel. The scene is never saved.
+        /*
+        ┏━ Shooter ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        ┃  renders the scene and UI cameras into one PNG
+        ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        ┃      IDisposable
+        ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        ┃      Resize(int, int)       →  void
+        ┃      Save(string, string)   →  void
+        ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        ┃      UiShots.Shots   one per run
+        */
         private sealed class Shooter : IDisposable
         {
             private RenderTexture scene;
@@ -485,7 +507,7 @@ namespace Driftward.EditorTools
             }
         }
 
-        // ---------- Save file ----------
+        // ─── save file ───────────────────────────────────────────────────
 
         private static string SavePath => Path.Combine(Application.persistentDataPath, Save.SaveSystem.FileName);
         private static string BackupPath => SavePath + ".uishots-backup";
@@ -523,7 +545,7 @@ namespace Driftward.EditorTools
             }
         }
 
-        // ---------- Helpers ----------
+        // ─── helpers ─────────────────────────────────────────────────────
 
         private static T Find<T>() where T : UnityEngine.Object => UnityEngine.Object.FindAnyObjectByType<T>(FindObjectsInactive.Include);
 

@@ -1,16 +1,31 @@
+/*
+╔═ BuildingCatalog.cs ══════════════════════════════════════════════════════════════════
+║  data · buildings
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      ColonyEconomy  →  Assets/Data/BuildingCatalog.asset
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System.Collections.Generic;
 using UnityEngine;
 
 namespace Driftward.Economy
 {
-    /// <summary>
-    /// A roster of buildings the player can buy, plus the colony's rules,
-    /// saved as an asset file (a "ScriptableObject"). Select the asset in
-    /// the Project window to change names, prices, output, milestones and
-    /// Happiness in the Inspector, no code needed. A future planet can have
-    /// its own catalog asset.
-    /// Make a new one with Assets > Create > Driftward > Building Catalog.
-    /// </summary>
+    /*
+    ┏━ BuildingCatalog ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  stores a planet's buildings and rules as an editable asset
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      ScriptableObject
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      buildings               List<BuildingDefinition>           top to bottom
+    ┃      unlockAtPreviousCount   int                                3, min 0
+    ┃      milestones              int[]                              25, 50, 100, 200
+    ┃      happiness               HappinessSettings
+    ┃      levels                  List<ColonyLevelDefinition>        first is the start
+    ┃      projects                List<TerraformProjectDefinition>   done in order
+    ┃      boosts                  BoostSettings                      Crystal boost prices
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Assets > Create > Driftward > Building Catalog   asset file
+    */
     [CreateAssetMenu(menuName = "Driftward/Building Catalog", fileName = "BuildingCatalog")]
     public class BuildingCatalog : ScriptableObject
     {

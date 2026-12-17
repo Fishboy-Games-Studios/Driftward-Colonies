@@ -1,12 +1,25 @@
+/*
+╔═ AudioVolumeHook.cs ══════════════════════════════════════════════════════════════════
+║  settings · audio
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      any AudioSource  →  follows the Settings screen
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using UnityEngine;
 
 namespace Driftward.Settings
 {
-    /// <summary>
-    /// Put this next to an AudioSource to have it follow the Music or Sound
-    /// volume from the Settings screen. The source's own volume in the
-    /// Inspector is treated as its loudest level.
-    /// </summary>
+    /*
+    ┏━ AudioVolumeHook ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  scales an AudioSource by the Music or Sound setting
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      MonoBehaviour, needs AudioSource
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      channel      AudioChannel   Sound by default
+    ┃      baseVolume   float          the source's own volume = loudest
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      next to any AudioSource   lives with it
+    */
     [RequireComponent(typeof(AudioSource))]
     public sealed class AudioVolumeHook : MonoBehaviour
     {

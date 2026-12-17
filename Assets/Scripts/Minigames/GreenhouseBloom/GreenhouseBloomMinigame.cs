@@ -1,3 +1,14 @@
+/*
+╔═ GreenhouseBloomMinigame.cs ══════════════════════════════════════════════════════════
+║  minigames · Greenhouse Bloom
+╠═ declares ════════════════════════════════════════════════════════════════════════════
+║      BloomTap                  enum
+║      GreenhouseBloomRules      class
+║      GreenhouseBloomMinigame   MinigameBase
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      MinigameRunner  →  Greenhouse Bloom asset's prefab
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System.Collections.Generic;
 using Driftward.UI;
 using UnityEngine;
@@ -5,23 +16,38 @@ using UnityEngine.UI;
 
 namespace Driftward.Minigames
 {
-    /// <summary>What a tap in Greenhouse Bloom did.</summary>
+    /*
+    ┏━ BloomTap ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  names what a tap in Greenhouse Bloom did
+    ┣━ cases ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Ignored         buds still showing, or game over
+    ┃      Correct
+    ┃      RoundComplete   sequence done, a longer one starts
+    ┃      Wrong           sequence over, the next starts
+    */
     public enum BloomTap
     {
-        /// <summary>Not the player's turn (the buds are still showing), or the game is over.</summary>
         Ignored,
         Correct,
-        /// <summary>Correct, and the whole sequence is done: the next, longer one starts.</summary>
         RoundComplete,
-        /// <summary>The wrong bud: this sequence is over and the next starts.</summary>
         Wrong,
     }
 
-    /// <summary>
-    /// The Greenhouse Bloom rules, apart from the screen: buds light up in a
-    /// sequence, then the player taps them back in the same order. Three
-    /// sequences, of 3, 4 and 5 buds. A wrong tap ends that sequence.
-    /// </summary>
+    /*
+    ┏━ GreenhouseBloomRules ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  checks taps against lit bud sequences of 3, 4 and 5
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Buds              const int            6
+    ┃      SequenceLengths   int[]                3, 4, 5
+    ┃      Round             int                  0-based, Length when done
+    ┃      Sequence          IReadOnlyList<int>   bud indexes 0 to Buds-1
+    ┃      CorrectTaps       int                  over all sequences
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Tap(int)    →  BloomTap
+    ┃      TotalTaps   →  int, 12 for a perfect game
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      GreenhouseBloomMinigame, tests   one per round
+    */
     public sealed class GreenhouseBloomRules
     {
         public const int Buds = 6;
@@ -37,20 +63,16 @@ namespace Driftward.Minigames
             NewSequence();
         }
 
-        /// <summary>Which sequence this is, from 0. Equal to SequenceLengths.Length when all are done.</summary>
         public int Round { get; private set; }
 
         public bool IsOver => Round >= SequenceLengths.Length;
 
-        /// <summary>The buds to light, in order (indexes 0 to Buds-1).</summary>
         public IReadOnlyList<int> Sequence => sequence;
 
         private readonly List<int> sequence = new List<int>();
 
-        /// <summary>Correct taps so far, over all sequences.</summary>
         public int CorrectTaps { get; private set; }
 
-        /// <summary>Taps needed for a perfect game.</summary>
         public static int TotalTaps
         {
             get
@@ -120,10 +142,19 @@ namespace Driftward.Minigames
         }
     }
 
-    /// <summary>
-    /// Greenhouse Bloom: buds light up one after another; tap them back in
-    /// the same order. Each sequence is one longer than the last.
-    /// </summary>
+    /*
+    ┏━ GreenhouseBloomMinigame ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  lights buds in order for the player to tap back
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      MinigameBase
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      StepSeconds   const float   0.55 s per lit bud
+    ┃      GapSeconds    const float   0.2 s between
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Status   →  string
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      MinigameRunner   from the minigame asset's prefab, one round
+    */
     public sealed class GreenhouseBloomMinigame : MinigameBase
     {
         private const float StepSeconds = 0.55f;

@@ -1,3 +1,13 @@
+/*
+╔═ DriftSettings.cs ════════════════════════════════════════════════════════════════════
+║  data · drifting
+╠═ declares ════════════════════════════════════════════════════════════════════════════
+║      LegacySettings   class
+║      DriftSettings    ScriptableObject
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      ColonyEconomy  →  Drift Settings asset
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System;
 using System.Collections.Generic;
 using Driftward.Economy;
@@ -5,38 +15,55 @@ using UnityEngine;
 
 namespace Driftward.Drift
 {
-    /// <summary>
-    /// How much each past colony gives the colonies after it. Every number is
-    /// per level reached or per terraforming project finished, so a Thriving
-    /// Colony with full Life gives more than one left at Village.
-    /// </summary>
+    /*
+    ┏━ LegacySettings ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  tunes what each past colony gives later ones, per level or project
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      creditsPerLevel            double   0.05 = +5% a level
+    ┃      creditsPerProject          double   0.025 a project
+    ┃      projectSpeedPerLevel       double   0.05 a level
+    ┃      startingCreditsPerLevel    double   25 a level
+    ┃      creditsPerResearch         double   0.01 a research item
+    ┃      researchSpeedPerResearch   double   0.02 a research item
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      DriftSettings.legacy   serialized in the asset
+    */
     [Serializable]
     public class LegacySettings
     {
-        /// <summary>Credits bonus for each colony level a past colony reached (0.05 = +5%).</summary>
         public double creditsPerLevel = 0.05;
 
-        /// <summary>Credits bonus for each terraforming project a past colony finished.</summary>
         public double creditsPerProject = 0.025;
 
-        /// <summary>Terraforming speed for each colony level a past colony reached.</summary>
         public double projectSpeedPerLevel = 0.05;
 
-        /// <summary>Starting credits for each colony level a past colony reached.</summary>
         public double startingCreditsPerLevel = 25;
 
-        /// <summary>Credits bonus for each research item a past colony finished.</summary>
         public double creditsPerResearch = 0.01;
 
-        /// <summary>Research speed for each research item a past colony finished.</summary>
         public double researchSpeedPerResearch = 0.02;
     }
 
-    /// <summary>
-    /// Everything about drifting that designers tune: when it unlocks, the
-    /// set order of planets, the past-colony bonus and the council.
-    /// Make one with Assets > Create > Driftward > Drift Settings.
-    /// </summary>
+    /*
+    ┏━ DriftSettings ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  tunes drifting: unlock level, planet order, legacy bonus, council
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      ScriptableObject
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      minLevelToDrift      int            2 = Village, min 0
+    ┃      planetNames          List<string>   set order, endless
+    ┃      legacy               LegacySettings
+    ┃      council              CouncilSettings
+    ┃      leaders              List<LeaderArchetype>
+    ┃      DefaultPlanetNames   string[]       "Driftward Prime", "Mossmere" …
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Create(int, IEnumerable<string>, IEnumerable<LeaderArchetype>, …)   →  DriftSettings
+    ┃      PlanetName(int)                                                     →  string
+    ┃      FindLeader(string)                                                  →  LeaderArchetype
+    ┃      DefaultLeaders()                                                    →  List<LeaderArchetype>
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Assets > Create > Driftward > Drift Settings   asset file
+    */
     [CreateAssetMenu(menuName = "Driftward/Drift Settings", fileName = "DriftSettings")]
     public class DriftSettings : ScriptableObject
     {
@@ -74,7 +101,6 @@ namespace Driftward.Drift
             return planetTypes[Math.Max(0, index) % planetTypes.Count] ?? PlanetRules.Plain;
         }
 
-        /// <summary>Settings for code and tests, without an asset.</summary>
         public static DriftSettings Create(int minLevelToDrift, IEnumerable<string> planetNames, IEnumerable<LeaderArchetype> leaders,
             LegacySettings legacy = null, CouncilSettings council = null, IEnumerable<PlanetRules> planetTypes = null)
         {
@@ -88,7 +114,12 @@ namespace Driftward.Drift
             return s;
         }
 
-        /// <summary>The planet at this place in the set order. Endless: names repeat with a numeral.</summary>
+        /*
+        ┌─ DriftSettings ─────────────────────────────────
+        │  names the planet at a place in the endless set order
+        ├─ example ───────────────────────────────────────
+        │      8 names, index 9  →  "Mossmere II"
+        */
         public string PlanetName(int index)
         {
             index = Math.Max(0, index);
@@ -115,7 +146,6 @@ namespace Driftward.Drift
             return null;
         }
 
-        /// <summary>The seed leaders, used by the default asset and by the tests.</summary>
         public static List<LeaderArchetype> DefaultLeaders() => new List<LeaderArchetype>
         {
             new LeaderArchetype("gardener", "Gardener",

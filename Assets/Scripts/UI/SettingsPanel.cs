@@ -1,3 +1,10 @@
+/*
+╔═ SettingsPanel.cs ════════════════════════════════════════════════════════════════════
+║  ui · settings
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      MoneyLoopTest scene  →  Settings button
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using Driftward.Economy;
 using Driftward.Save;
 using Driftward.Settings;
@@ -7,11 +14,26 @@ using UnityEngine.UI;
 
 namespace Driftward.UI
 {
-    /// <summary>
-    /// The Settings tab, built from code: music and sound volume with big
-    /// minus and plus buttons, the game and save versions, and a "Reset
-    /// progress" button that asks in a popup before erasing anything.
-    /// </summary>
+    /*
+    ┏━ SettingsPanel ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  builds the Settings tab: volumes, versions, guarded reset
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      MonoBehaviour
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      economy             ColonyEconomy
+    ┃      canvas              RectTransform   the shell is built on it
+    ┃      shell               UiShell
+    ┃      IsConfirmingReset   bool            "are you sure?" showing
+    ┃      ResetWarning        const string
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      VolumeText(AudioChannel, float)   →  string
+    ┃      VersionText(string, int)          →  string
+    ┃      Open()                            →  void
+    ┃      Close()                           →  void
+    ┃      ConfirmReset()                    →  void
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      one scene object   lives for the scene
+    */
     public sealed class SettingsPanel : MonoBehaviour
     {
         [SerializeField] private ColonyEconomy economy;
@@ -25,7 +47,6 @@ namespace Driftward.UI
         private UiShell shell;
         private RectTransform popup;
 
-        /// <summary>True while the "are you sure?" step of a reset is showing.</summary>
         public bool IsConfirmingReset { get; private set; }
 
         private void Start()
@@ -126,9 +147,8 @@ namespace Driftward.UI
             "This erases everything: this colony, every past colony, your council, research, Crystals and daily streak. " +
             "It can't be undone.\n\nYour volume settings are kept.";
 
-        // ---------- Showing ----------
+        // ─── showing ─────────────────────────────────────────────────────
 
-        /// <summary>Shows the Settings tab.</summary>
         public void Open()
         {
             Close();
@@ -138,7 +158,6 @@ namespace Driftward.UI
             }
         }
 
-        /// <summary>Closes the reset popup, if it's open.</summary>
         public void Close()
         {
             if (popup != null)
@@ -158,7 +177,12 @@ namespace Driftward.UI
             IsConfirmingReset = false;
         }
 
-        /// <summary>Shows the "are you sure?" step. Nothing is erased until it's confirmed.</summary>
+        /*
+        ┌─ SettingsPanel ─────────────────────────────────
+        │  shows the "are you sure?" step; nothing is erased yet
+        ├─ example ───────────────────────────────────────
+        │      tap Reset progress  →  IsConfirmingReset true
+        */
         public void ConfirmReset()
         {
             Close();
@@ -196,6 +220,14 @@ namespace Driftward.UI
         }
 
         // One volume line: icon, name and value, a bar, and big minus and plus buttons.
+        /*
+        ┏━ VolumeRow ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        ┃  shows one volume with minus and plus buttons
+        ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        ┃      channel   AudioChannel
+        ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        ┃      SettingsPanel   one for Music, one for Sound
+        */
         private sealed class VolumeRow
         {
             private readonly AudioChannel channel;

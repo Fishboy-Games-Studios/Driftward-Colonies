@@ -15,20 +15,21 @@ using UnityEngine;
 
 namespace Driftward.Tests.Balance
 {
-    /// <summary>
-    /// Plays two simulated hours with bot players, using the real building
-    /// catalog, and writes a report. It takes a while, so it's [Explicit]:
-    /// it only runs when picked by hand in the Test Runner
-    /// (Window > General > Test Runner > EditMode > BalanceSimTests > right-click > Run).
-    /// The report goes to the Console and to Temp/balance_report.txt.
-    /// </summary>
+    /*
+    ┏━ BalanceSimTests ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  plays three simulated hours with bots and writes a balance report
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      CatalogPath    const string   "Assets/Data/BuildingCatalog.asset"
+    ┃      AssumedScore   const float    0.6, an average minigame round
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Test Runner, by hand only   [Explicit], report to Console and Temp/balance_report.txt
+    */
     [Explicit("Slow. Run by hand after changing the building numbers.")]
     [Category("Balance")]
     public class BalanceSimTests
     {
         private const string CatalogPath = "Assets/Data/BuildingCatalog.asset";
 
-        /// <summary>The score an average player gets in a minigame, from 0 to 1.</summary>
         private const float AssumedScore = 0.6f;
 
         // Crystals an average round pays, averaged over every minigame asset.
@@ -67,12 +68,6 @@ namespace Driftward.Tests.Balance
             Debug.Log(report);
         }
 
-        /// <summary>
-        /// Crystals a day from every source, for a casual and a regular player,
-        /// and what they buy. Minigames pop up every 8 to 12 minutes while the
-        /// game is open (10 on average); the player plays each one, scoring
-        /// AssumedScore with no ads.
-        /// </summary>
         [Test]
         public void Report_crystals_per_day()
         {
@@ -96,13 +91,6 @@ namespace Driftward.Tests.Balance
             Debug.Log(report.ToString());
         }
 
-        /// <summary>
-        /// Plays five colonies in a row with the Guided bot, first without and
-        /// then with the Research Lab. Each colony drifts when it reaches the
-        /// top level, or after DriftAfterHours if it is at least at the drift
-        /// level by then, and takes the rarest leaders on offer. Shows how much
-        /// faster each new colony grows, and what research adds.
-        /// </summary>
         [Test]
         public void Report_drifting_through_five_colonies()
         {
@@ -112,12 +100,6 @@ namespace Driftward.Tests.Balance
             Debug.Log(report.ToString());
         }
 
-        /// <summary>
-        /// The whole loop, as the full game scene plays it: five colonies in a
-        /// row with research, every pop-up minigame played (scoring AssumedScore,
-        /// no ads) and its Crystals spent on Sunny Spells, plus one day's login
-        /// gift and two missions per colony. Compare with the research-only chain.
-        /// </summary>
         [Test]
         public void Report_whole_loop_through_five_colonies()
         {

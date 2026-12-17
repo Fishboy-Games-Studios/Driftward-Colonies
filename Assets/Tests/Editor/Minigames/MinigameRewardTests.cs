@@ -1,3 +1,13 @@
+/*
+╔═ MinigameRewardTests.cs ══════════════════════════════════════════════════════════════
+║  tests · minigames
+╠═ declares ════════════════════════════════════════════════════════════════════════════
+║      MinigameRewardTests   class
+║      Wallet                ICrystalWallet
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      Unity Test Runner  →  EditMode
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System.Collections.Generic;
 using Driftward.Minigames;
 using NUnit.Framework;

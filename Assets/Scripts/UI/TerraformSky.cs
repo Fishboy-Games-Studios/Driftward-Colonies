@@ -1,19 +1,34 @@
+/*
+╔═ TerraformSky.cs ═════════════════════════════════════════════════════════════════════
+║  visuals · terraforming
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      MoneyLoopTest scene  →  skybox
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using Driftward.Economy;
 using UnityEngine;
 
 namespace Driftward.UI
 {
-    /// <summary>
-    /// Tints the sky as the planet is terraformed. Fresh Air turns the
-    /// dusty orange sky clear and blue, and Living Soil turns the far-off
-    /// ground from dust to rich earth. While a project runs, the colors
-    /// drift along with its progress, so finishing it fades in rather than
-    /// snapping. Water and plants are shown by TerraformScenery.
-    ///
-    /// Works with Unity's built-in procedural sky (Skybox/Procedural), which
-    /// the sandbox scene uses. It changes a copy of the sky material, never
-    /// the asset itself. Put it on any object and drag in the Colony.
-    /// </summary>
+    /*
+    ┏━ TerraformSky ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  tints a copy of the procedural sky as Fresh Air and Living Soil progress
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      MonoBehaviour
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      economy                     ColonyEconomy
+    ┃      skyProject                  string   "fresh_air"
+    ┃      dustySky, clearSky          Color
+    ┃      dustyAtmosphere             float    1.8
+    ┃      clearAtmosphere             float    1
+    ┃      groundProject               string   "living_soil"
+    ┃      dustyGround, livingGround   Color
+    ┃      fadeSpeed                   float    1.5, min 0.1
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Apply(Material, float, float)   →  void
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      any scene object   needs Skybox/Procedural
+    */
     public class TerraformSky : MonoBehaviour
     {
         [SerializeField] private ColonyEconomy economy;
@@ -113,7 +128,6 @@ namespace Driftward.UI
             }
         }
 
-        /// <summary>Sets a sky material for this much Fresh Air and Living Soil (each 0 to 1).</summary>
         public void Apply(Material material, float air, float soil)
         {
             material.SetColor(SkyTintId, Color.Lerp(dustySky, clearSky, air));

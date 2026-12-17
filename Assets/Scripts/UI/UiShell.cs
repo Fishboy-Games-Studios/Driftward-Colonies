@@ -1,3 +1,16 @@
+/*
+╔═ UiShell.cs ══════════════════════════════════════════════════════════════════════════
+║  ui · shell
+╠═ declares ════════════════════════════════════════════════════════════════════════════
+║      UiTab           enum
+║      UiShell         MonoBehaviour
+║      TabButton       class
+║      SafeAreaFit     MonoBehaviour
+║      CameraFraming   MonoBehaviour
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      FullGame scene  →  the first panel to ask
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System;
 using System.Collections.Generic;
 using TMPro;
@@ -6,7 +19,16 @@ using UnityEngine.UI;
 
 namespace Driftward.UI
 {
-    /// <summary>The five tabs of the bottom bar.</summary>
+    /*
+    ┏━ UiTab ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  names the five tabs of the bottom bar
+    ┣━ cases ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Colony     0
+    ┃      Research   1
+    ┃      Drift      2
+    ┃      Daily      3
+    ┃      Settings   4
+    */
     public enum UiTab
     {
         Colony = 0,
@@ -16,16 +38,29 @@ namespace Driftward.UI
         Settings = 4,
     }
 
-    /// <summary>
-    /// The frame every screen sits in, built from code on the canvas the
-    /// first time a panel asks for it: a top bar for the colony's numbers, a
-    /// page per tab, a bottom tab bar, and layers above for popups, toasts,
-    /// floating "+N" text and celebrations. It keeps everything inside the
-    /// phone's safe area, so notches and rounded corners never cover a button.
-    ///
-    /// Panels don't place themselves on the screen any more; they ask the
-    /// shell for a section of their tab's page and fill it.
-    /// </summary>
+    /*
+    ┏━ UiShell ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  frames every screen inside the safe area: bars, pages, popups
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      MonoBehaviour
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      TopBarHeight   const float      236
+    ┃      TabBarHeight   const float      168
+    ┃      Instance       static UiShell   null until a panel asks
+    ┃      Current        UiTab            Colony
+    ┃      TopBar         RectTransform    ColonyHUD fills it
+    ┃      BubbleLayer    RectTransform    over every tab
+    ┃      TabChanged     event Action<UiTab>
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      For(RectTransform)                →  UiShell
+    ┃      Slot(string)                      →  RectTransform
+    ┃      Section(UiTab, int, string)       →  RectTransform
+    ┃      Popup(string, float, bool)        →  (RectTransform, RectTransform)
+    ┃      Toast(string, Icon)               →  void
+    ┃      Celebrate(string, string, Icon)   →  void
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      UiShell.For   first panel to ask, lives for the scene
+    */
     public sealed class UiShell : MonoBehaviour
     {
         public const float TopBarHeight = 236f;
@@ -50,28 +85,20 @@ namespace Driftward.UI
         private RectTransform toast;
         private RectTransform celebration;
 
-        /// <summary>The shell, once a panel has asked for it.</summary>
         public static UiShell Instance => instance;
 
-        /// <summary>The tab showing now.</summary>
         public UiTab Current { get; private set; } = UiTab.Colony;
 
-        /// <summary>The top bar, for ColonyHUD to fill.</summary>
         public RectTransform TopBar { get; private set; }
 
-        /// <summary>Where the colony's 3D scene shows through on the Colony tab.</summary>
         public RectTransform Window => Slot("Window");
 
-        /// <summary>The layer above everything, for floating text.</summary>
         public RectTransform FloatLayer => floatLayer;
 
-        /// <summary>Between the top bar and tab bar, over every tab: for tappable things such as the minigame bubble.</summary>
         public RectTransform BubbleLayer { get; private set; }
 
-        /// <summary>Raised after the tab changes.</summary>
         public event Action<UiTab> TabChanged;
 
-        /// <summary>The shell on this canvas, built the first time it's asked for.</summary>
         public static UiShell For(RectTransform canvas)
         {
             if (instance != null)
@@ -107,7 +134,7 @@ namespace Driftward.UI
             }
         }
 
-        // ---------- Building ----------
+        // ─── building ────────────────────────────────────────────────────
 
         private void Build(RectTransform shellRect)
         {
@@ -233,18 +260,20 @@ namespace Driftward.UI
             return rt;
         }
 
-        // ---------- Pages ----------
+        // ─── pages ───────────────────────────────────────────────────────
 
-        /// <summary>
-        /// A named place on the Colony tab: Goal, Window, Project, Boosts or
-        /// List (the scrolling building list).
-        /// </summary>
+        /*
+        ┌─ UiShell ───────────────────────────────────────
+        │  finds a named place on the Colony tab
+        ├─ example ───────────────────────────────────────
+        │      "List"  →  the scrolling building list
+        */
         public RectTransform Slot(string name) => slots.TryGetValue(name, out RectTransform rt) ? rt : null;
 
-        /// <summary>
-        /// A new section on a scrolling tab, placed by order (lower first),
-        /// which stacks its children and grows to fit them.
-        /// </summary>
+        /*
+        ┌─ UiShell ───────────────────────────────────────
+        │  adds a section to a scrolling tab, lower order first
+        */
         public RectTransform Section(UiTab tab, int order, string name)
         {
             RectTransform content = pageContent[(int)tab] ?? Slot("List");
@@ -264,7 +293,6 @@ namespace Driftward.UI
             return rt;
         }
 
-        /// <summary>The scrolling content of a tab, for finding its scroll position.</summary>
         public RectTransform Content(UiTab tab) => pageContent[(int)tab] ?? Slot("List");
 
         public void ShowTab(UiTab tab) => ShowTab(tab, true);
@@ -301,16 +329,24 @@ namespace Driftward.UI
             }
         }
 
-        /// <summary>Shows a small number or "!" on a tab, or hides it with null.</summary>
+        /*
+        ┌─ UiShell ───────────────────────────────────────
+        │  shows a small number or "!" on a tab
+        ├─ in ────────────────────────────────────────────
+        │      tab    UiTab
+        │      text   string   null hides it
+        */
         public void SetBadge(UiTab tab, string text) => tabs[(int)tab]?.SetBadge(text);
 
-        // ---------- Popups, toasts, floating text, celebrations ----------
+        // ─── popups, toasts, floating text, celebrations ─────────────────
 
-        /// <summary>
-        /// A popup over everything: a dimmed backdrop and a centred card of
-        /// this width. The card stacks its children and grows to fit them.
-        /// Returns the popup root (destroy it to close) and the card.
-        /// </summary>
+        /*
+        ┌─ UiShell ───────────────────────────────────────
+        │  opens a dimmed popup with a card that grows to fit
+        ├─ out ───────────────────────────────────────────
+        │      root   RectTransform   destroy it to close
+        │      card   RectTransform   stacks its children
+        */
         public (RectTransform root, RectTransform card) Popup(string name, float width = 960f, bool tapOutsideCloses = true)
         {
             RectTransform popup = UiKit.Fill(modalLayer, name);
@@ -335,7 +371,6 @@ namespace Driftward.UI
             return (popup, card);
         }
 
-        /// <summary>Fades a popup out and destroys it.</summary>
         public void ClosePopup(RectTransform popup)
         {
             if (popup == null)
@@ -359,10 +394,8 @@ namespace Driftward.UI
             });
         }
 
-        /// <summary>True while any popup is open.</summary>
         public bool HasPopup => modalLayer != null && modalLayer.childCount > 0;
 
-        /// <summary>A short message above the tab bar that fades away by itself.</summary>
         public void Toast(string message, Icon icon = Icon.Sparkle)
         {
             if (toast != null)
@@ -389,14 +422,13 @@ namespace Driftward.UI
             });
         }
 
-        /// <summary>Text that floats up from a point on the screen and fades, like "+12".</summary>
         public void Float(Vector3 worldPosition, string text, Color color, float size = Theme.Heading) =>
             Juice.FloatText(floatLayer, worldPosition, text, color, size);
 
-        /// <summary>
-        /// A celebration: a card drops in from the top with a burst of
-        /// confetti, then leaves by itself after a few seconds (or on a tap).
-        /// </summary>
+        /*
+        ┌─ UiShell ───────────────────────────────────────
+        │  drops a card with confetti; leaves after a few seconds or a tap
+        */
         public void Celebrate(string title, string subtitle, Icon icon = Icon.Star)
         {
             if (celebration != null)
@@ -462,9 +494,15 @@ namespace Driftward.UI
             }
         }
 
-        // ---------- For the screenshot tool and tests ----------
+        // ─── for the screenshot tool and tests ───────────────────────────
 
-        /// <summary>Shows a tab by name and scrolls it: 0 = top, 1 = bottom, negative = leave it.</summary>
+        /*
+        ┌─ UiShell ───────────────────────────────────────
+        │  shows a tab by name and scrolls it, for screenshots
+        ├─ in ────────────────────────────────────────────
+        │      tab      string
+        │      scroll   float   0 top, 1 bottom, below 0 stays
+        */
         public static void ShowTabForShots(string tab, float scroll)
         {
             if (instance == null || !Enum.TryParse(tab, out UiTab t))
@@ -492,7 +530,6 @@ namespace Driftward.UI
             }
         }
 
-        /// <summary>Closes every popup at once.</summary>
         public static void CloseAllForShots()
         {
             if (instance == null)
@@ -513,8 +550,17 @@ namespace Driftward.UI
             instance.ShowTab(UiTab.Colony, false);
         }
 
-        // ---------- Tab button ----------
+        // ─── tab button ──────────────────────────────────────────────────
 
+        /*
+        ┏━ TabButton ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        ┃  draws one tab button with its icon, label and badge
+        ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        ┃      SetActive(bool)    →  void
+        ┃      SetBadge(string)   →  void
+        ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        ┃      UiShell   one per tab
+        */
         private sealed class TabButton
         {
             private readonly RectTransform pill;
@@ -574,14 +620,21 @@ namespace Driftward.UI
         }
     }
 
-    /// <summary>
-    /// Fits its rect to the phone's safe area, so the notch, the camera hole
-    /// and the home indicator never cover anything, and sizes the colored
-    /// strips behind the bars to fill the space outside it.
-    /// </summary>
+    /*
+    ┏━ SafeAreaFit ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  fits its rect to the safe area and sizes the bar strips
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      MonoBehaviour
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Simulated               static Rect?    0..1 of the screen, shots and tests
+    ┃      TopBleed, BottomBleed   RectTransform   strips outside the safe area
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Normalized()   →  Rect, 0..1 of the screen
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      UiShell, MinigameRunner, ZoomPanel   lives with its rect
+    */
     public sealed class SafeAreaFit : MonoBehaviour
     {
-        /// <summary>A safe area to use instead of the screen's, as 0..1 of the screen (for screenshots and tests).</summary>
         public static Rect? Simulated;
 
         public RectTransform TopBleed;
@@ -635,22 +688,27 @@ namespace Driftward.UI
         }
     }
 
-    /// <summary>
-    /// Nudges the camera's picture up so the colony sits in the window on
-    /// the Colony tab instead of behind the building list. Only the
-    /// projection moves; the camera and the scene stay where they are.
-    /// </summary>
+    /*
+    ┏━ CameraFraming ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  lifts the camera's picture so the colony sits in the window
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      MonoBehaviour
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      ColonyHeight   float   0.05, -1 bottom to 1 top
+    ┃      Lift           float   0.07 above the window's middle
+    ┃      Shell          UiShell
+    ┃      LastCentre     float   -1 to 1, for checks
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      UiShell   lives with the shell
+    */
     public sealed class CameraFraming : MonoBehaviour
     {
-        /// <summary>Where the colony appears with no shift, from -1 (bottom) to 1 (top) of the picture.</summary>
         public float ColonyHeight = 0.05f;
 
-        /// <summary>How far above the window's middle the colony sits (-1..1 units), leaving room for the level card below it.</summary>
         public float Lift = 0.07f;
 
         public UiShell Shell;
 
-        /// <summary>The window's middle in the last frame, -1 (bottom) to 1 (top). For checks.</summary>
         public float LastCentre { get; private set; }
 
         private Camera cam;

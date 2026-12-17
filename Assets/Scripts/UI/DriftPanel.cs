@@ -1,3 +1,10 @@
+/*
+╔═ DriftPanel.cs ═══════════════════════════════════════════════════════════════════════
+║  ui · drifting
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      MoneyLoopTest scene  →  Drift and Road So Far buttons
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -10,14 +17,25 @@ using UnityEngine.UI;
 
 namespace Driftward.UI
 {
-    /// <summary>
-    /// The Drift tab, built from code: the next planet with the big Drift
-    /// button (or what it still needs), The Road So Far as one card per
-    /// colony, the lasting bonus, and the council's leaders. Drifting opens
-    /// the council draw, where the player taps leader cards to fill the seats.
-    /// Leader cards are colored and labeled by rarity, and Legendary ones
-    /// glow.
-    /// </summary>
+    /*
+    ┏━ DriftPanel ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  builds the Drift tab: next planet, Road So Far, council
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      MonoBehaviour
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      economy   ColonyEconomy
+    ┃      canvas    RectTransform   the shell is built on it
+    ┃      shell     UiShell
+    ┃      picked    List<Leader>    chosen in the council draw
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      RarityColor(Rarity)                                →  Color
+    ┃      RarityIcon(Rarity)                                 →  Icon, never color alone
+    ┃      LeaderCardText(Leader)                             →  string
+    ┃      DriftIntroText(…)                                  →  string
+    ┃      RoadSoFarText(DriftProgress, ColonyEconomyModel)   →  string
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      one scene object   lives for the scene
+    */
     public sealed class DriftPanel : MonoBehaviour
     {
         [SerializeField] private ColonyEconomy economy;
@@ -99,7 +117,7 @@ namespace Driftward.UI
             }
         }
 
-        // ---------- The Road So Far ----------
+        // ─── the Road So Far ─────────────────────────────────────────────
 
         private void BuildRoad(DriftProgress d, ColonyEconomyModel m)
         {
@@ -147,7 +165,7 @@ namespace Driftward.UI
             }
         }
 
-        // ---------- Council ----------
+        // ─── council ─────────────────────────────────────────────────────
 
         private void BuildCouncil(DriftProgress d)
         {
@@ -169,7 +187,6 @@ namespace Driftward.UI
             }
         }
 
-        /// <summary>A leader card: rarity color and tag, name, bonus and drawback. Legendary ones glow.</summary>
         private static Button LeaderCard(RectTransform parent, Leader leader, System.Action onTap)
         {
             Color c = RarityColor(leader.Rarity);
@@ -217,7 +234,7 @@ namespace Driftward.UI
             return button;
         }
 
-        // ---------- The council draw ----------
+        // ─── the council draw ────────────────────────────────────────────
 
         private void OpenDraw()
         {
@@ -298,7 +315,7 @@ namespace Driftward.UI
             }
         }
 
-        // ---------- Helpers ----------
+        // ─── helpers ─────────────────────────────────────────────────────
 
         private static void Clear(RectTransform rt)
         {
@@ -316,7 +333,6 @@ namespace Driftward.UI
                 TextAlignmentOptions.BottomLeft, heading: true, wrap: false);
         }
 
-        /// <summary>The color of a rarity, from plain Common to golden Legendary.</summary>
         public static Color RarityColor(Rarity r)
         {
             switch (r)
@@ -329,7 +345,6 @@ namespace Driftward.UI
             }
         }
 
-        /// <summary>A picture for each rarity, so it never rests on color alone.</summary>
         public static Icon RarityIcon(Rarity r)
         {
             switch (r)
@@ -342,7 +357,12 @@ namespace Driftward.UI
             }
         }
 
-        /// <summary>One leader card: name and rarity, then the bonus and the drawback.</summary>
+        /*
+        ┌─ DriftPanel ────────────────────────────────────
+        │  writes a leader card: name, rarity, bonus, drawback
+        ├─ example ───────────────────────────────────────
+        │      Legendary Gardener  →  "<b>Legendary Gardener</b>\n+70% Harvest\n<size=24>No drawback</size>"
+        */
         public static string LeaderCardText(Leader leader)
         {
             string plus = string.Join(", ", leader.Bonus.Select(e => e.Describe()));
@@ -360,7 +380,12 @@ namespace Driftward.UI
                    $"<size=24>Each leader has a {legendary}% chance to be Legendary. Staying longer and growing bigger raises it.</size>";
         }
 
-        /// <summary>Every past colony with how far it got, then the bonus they give and the current council.</summary>
+        /*
+        ┌─ DriftPanel ────────────────────────────────────
+        │  lists past colonies, their total bonus and the council
+        ├─ example ───────────────────────────────────────
+        │      no past colonies  →  "No colonies left behind yet. Reach Village to drift…" …
+        */
         public static string RoadSoFarText(DriftProgress d, ColonyEconomyModel model)
         {
             var s = new StringBuilder();
