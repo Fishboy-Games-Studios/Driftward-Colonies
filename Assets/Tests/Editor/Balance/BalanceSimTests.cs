@@ -100,12 +100,6 @@ namespace Driftward.Tests.Balance
             Debug.Log(report.ToString());
         }
 
-        /// <summary>
-        /// The whole loop, as the full game scene plays it: five colonies in a
-        /// row with research, every pop-up minigame played (scoring AssumedScore,
-        /// no ads) and its Crystals spent on Sunny Spells, plus one day's login
-        /// gift and two missions per colony. Compare with the research-only chain.
-        /// </summary>
         [Test]
         public void Report_whole_loop_through_five_colonies()
         {

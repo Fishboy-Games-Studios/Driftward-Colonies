@@ -1,3 +1,10 @@
+/*
+╔═ FullGameSceneTests.cs ═══════════════════════════════════════════════════════════════
+║  tests · full game scene
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      Unity Test Runner  →  EditMode
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -156,7 +163,7 @@ namespace Driftward.Tests
             Assert.That(AssetDatabase.AssetPathToGUID(ScenePath), Is.Not.EqualTo(AssetDatabase.AssetPathToGUID("Assets/Scenes/Main.unity")));
         }
 
-        // ---------- Camera to zoom hand-over ----------
+        // ─── camera to zoom hand-over ────────────────────────────────────
 
         [Test]
         public void Zooming_out_past_the_furthest_camera_zoom_is_noticed()
