@@ -219,6 +219,8 @@ For example: `will/feature/DRIFT-12-colony-upgrade-timer`
 | `will` | `Willpatbarr` |
 | `devin` | `devinjburch` |
 
+A new developer goes in this table and in `.github/CODEOWNERS`, which requests their review on every PR.
+
 If you don't know who you are working for, run `gh api user --jq .login` and match the account.
 
 **`<type>`** is one of:
