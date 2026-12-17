@@ -1,3 +1,13 @@
+/*
+╔═ DailyRewards.cs ═════════════════════════════════════════════════════════════════════
+║  game logic · daily rewards
+╠═ declares ════════════════════════════════════════════════════════════════════════════
+║      Mission        class
+║      DailyRewards   class
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      ColonyEconomy  →  lasts across drifts
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -5,7 +15,16 @@ using Driftward.Save;
 
 namespace Driftward.Daily
 {
-    /// <summary>One of today's missions and how far along it is.</summary>
+    /*
+    ┏━ Mission ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  tracks one of today's missions and its progress
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Definition   MissionDefinition
+    ┃      Progress     double   toward Definition.target
+    ┃      Claimed      bool
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      DailyRewards   drawn each day, saved with the colony
+    */
     public sealed class Mission
     {
         public Mission(MissionDefinition definition, double progress = 0, bool claimed = false)
@@ -23,18 +42,28 @@ namespace Driftward.Daily
         public double Fraction => Math.Min(1, Progress / Math.Max(1e-9, Definition.target));
     }
 
-    /// <summary>
-    /// The daily login gift and daily missions. Pure C#: ColonyEconomy keeps
-    /// one, tells it the time and what the player did, and pays the Crystals
-    /// it hands out. It lasts across drifts.
-    ///
-    /// Days follow the player's local calendar. The clock guard: the latest
-    /// time ever seen is remembered, and while the device clock reads earlier
-    /// than that (moved back), the day is held where it was, so going back
-    /// and forth can't hand out a gift or new missions twice. Moving the
-    /// clock forward does give the next day, but then the real date is
-    /// "in the past" and nothing new comes until it catches up.
-    /// </summary>
+    /*
+    ┏━ DailyRewards ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  runs the login gift and missions by local day, guarding the clock
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      settings         DailySettings
+    ┃      missions         List<Mission>   today's
+    ┃      LatestSeenUtc    DateTime        never trusted to go back past this
+    ┃      ClockMovedBack   bool            beyond the slack, day held
+    ┃      Today            int             days since 0001-01-01 local, -1 before Observe
+    ┃      GiftClaimedDay   int             -1 if never
+    ┃      Streak           int             days in a row, counting the last claim
+    ┃      MissionDay       int             day the missions were drawn
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Observe(DateTime, TimeSpan)   →  void
+    ┃      ClaimGift()                   →  int
+    ┃      Record(MissionKind, double)   →  void
+    ┃      ClaimMission(int)             →  int
+    ┃      WriteTo(ColonySaveData)       →  void
+    ┃      ReadFrom(ColonySaveData)      →  void
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      ColonyEconomy   lasts across drifts
+    */
     public sealed class DailyRewards
     {
         private readonly DailySettings settings;
@@ -47,40 +76,43 @@ namespace Driftward.Daily
 
         public DailySettings Settings => settings;
 
-        /// <summary>The latest UTC time ever seen. The clock is never trusted to go back past this.</summary>
         public DateTime LatestSeenUtc { get; private set; } = DateTime.MinValue;
 
-        /// <summary>True when the last Observe saw the clock earlier than LatestSeenUtc (beyond the slack).</summary>
         public bool ClockMovedBack { get; private set; }
 
-        /// <summary>The current day number (days since 0001-01-01 in local time), as of the last Observe.</summary>
         public int Today { get; private set; } = -1;
 
-        /// <summary>The day the gift was last claimed, -1 if never.</summary>
         public int GiftClaimedDay { get; private set; } = -1;
 
-        /// <summary>Days in a row the gift has been claimed, counting the last claim.</summary>
         public int Streak { get; private set; }
 
-        /// <summary>The day today's missions were drawn for.</summary>
         public int MissionDay { get; private set; } = -1;
 
         public IReadOnlyList<Mission> Missions => missions;
 
         public bool GiftReady => Today >= 0 && Today > GiftClaimedDay;
 
-        /// <summary>The streak day the next gift counts as: one more if the last was yesterday, else 1.</summary>
+        /*
+        ┌─ DailyRewards ──────────────────────────────────
+        │  the streak day the next gift counts as
+        ├─ example ───────────────────────────────────────
+        │      claimed yesterday on day 3  →  4; missed a day  →  1
+        */
         public int NextStreakDay => GiftClaimedDay >= 0 && Today == GiftClaimedDay + 1 ? Streak + 1 : 1;
 
         public int NextGift => settings.GiftFor(NextStreakDay);
 
         public bool AnythingToClaim => GiftReady || missions.Any(m => m.CanClaim);
 
-        /// <summary>
-        /// Tells the clock what time it is. Call on start and every so often.
-        /// A new day draws new missions. The local offset is the time zone's
-        /// offset from UTC at that moment.
-        /// </summary>
+        /*
+        ┌─ DailyRewards ──────────────────────────────────
+        │  moves the day forward; a new day draws new missions
+        ├─ in ────────────────────────────────────────────
+        │      nowUtc        DateTime
+        │      localOffset   TimeSpan   time zone's offset from UTC now
+        ├─ example ───────────────────────────────────────
+        │      clock set back 2 h  →  ClockMovedBack, day held
+        */
         public void Observe(DateTime nowUtc, TimeSpan localOffset)
         {
             ClockMovedBack = LatestSeenUtc != DateTime.MinValue && nowUtc < LatestSeenUtc - settings.ClockSlack;
@@ -95,7 +127,14 @@ namespace Driftward.Daily
 
         public static int DayNumber(DateTime utc, TimeSpan localOffset) => (int)((utc + localOffset).Ticks / TimeSpan.TicksPerDay);
 
-        /// <summary>Claims today's gift. Returns the Crystals to pay, 0 if there is none.</summary>
+        /*
+        ┌─ DailyRewards ──────────────────────────────────
+        │  claims today's gift and moves the streak on
+        ├─ out ───────────────────────────────────────────
+        │      int   Crystals to pay, 0 if none
+        ├─ example ───────────────────────────────────────
+        │      streak day 7  →  15
+        */
         public int ClaimGift()
         {
             if (!GiftReady)
@@ -108,7 +147,6 @@ namespace Driftward.Daily
             return settings.GiftFor(Streak);
         }
 
-        /// <summary>Counts something the player did toward today's missions.</summary>
         public void Record(MissionKind kind, double amount = 1)
         {
             if (amount <= 0)
@@ -122,7 +160,14 @@ namespace Driftward.Daily
             }
         }
 
-        /// <summary>Claims a finished mission. Returns the Crystals to pay, 0 if it can't be claimed.</summary>
+        /*
+        ┌─ DailyRewards ──────────────────────────────────
+        │  claims a finished mission
+        ├─ out ───────────────────────────────────────────
+        │      int   Crystals to pay, 0 if not claimable
+        ├─ example ───────────────────────────────────────
+        │      "Buy 10 buildings" done, 5 Crystals  →  5
+        */
         public int ClaimMission(int index)
         {
             if (index < 0 || index >= missions.Count || !missions[index].CanClaim)
@@ -134,7 +179,12 @@ namespace Driftward.Daily
             return missions[index].Definition.crystals;
         }
 
-        /// <summary>The same day always draws the same missions, one of each kind where the pool allows.</summary>
+        /*
+        ┌─ DailyRewards ──────────────────────────────────
+        │  draws a day's missions, one per kind where possible
+        ├─ example ───────────────────────────────────────
+        │      same day number twice  →  same missions
+        */
         private void DrawMissions(int day)
         {
             missions.Clear();
@@ -167,7 +217,7 @@ namespace Driftward.Daily
             }
         }
 
-        // ---------- Saving ----------
+        // ─── saving ──────────────────────────────────────────────────────
 
         public void WriteTo(ColonySaveData data)
         {
@@ -179,7 +229,12 @@ namespace Driftward.Daily
             data.missions = missions.Select(m => new MissionSave { id = m.Definition.id, progress = m.Progress, claimed = m.Claimed }).ToList();
         }
 
-        /// <summary>Restores from a save. Saves before version 7 start with no gift claimed and no missions.</summary>
+        /*
+        ┌─ DailyRewards ──────────────────────────────────
+        │  restores the gift, streak, missions and clock guard
+        ├─ example ───────────────────────────────────────
+        │      version 6 save  →  no gift claimed, no missions
+        */
         public void ReadFrom(ColonySaveData data)
         {
             missions.Clear();

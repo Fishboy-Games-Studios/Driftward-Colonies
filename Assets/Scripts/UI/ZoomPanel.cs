@@ -1,3 +1,10 @@
+/*
+╔═ ZoomPanel.cs ════════════════════════════════════════════════════════════════════════
+║  ui · zoom
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      MoneyLoopTest scene  →  zoom button
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System.Collections.Generic;
 using System.Text;
 using Driftward.Drift;
@@ -10,13 +17,24 @@ using UnityEngine.UI;
 
 namespace Driftward.UI
 {
-    /// <summary>
-    /// Zooming out from the colony: first to the whole planet, showing how far
-    /// terraforming has come, then to the galaxy map, showing the set path of
-    /// planets with past colonies, the current one and the planets ahead.
-    /// Built from code (UiKit) like the other panels. The colony view is the
-    /// normal game screen, so zooming all the way in just closes the overlay.
-    /// </summary>
+    /*
+    ┏━ ZoomPanel ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  builds the planet and galaxy overlays the player zooms out to
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      MonoBehaviour
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      economy    ColonyEconomy
+    ┃      canvas     RectTransform   built here with UiKit
+    ┃      position   Vector2         (250, 250)
+    ┃      Level      ZoomLevel       Colony = overlay closed
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      ZoomOut()                         →  void
+    ┃      ZoomIn()                          →  void
+    ┃      Show(ZoomLevel)                   →  void
+    ┃      ProjectList(ColonyEconomyModel)   →  string
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      one scene object   lives for the scene
+    */
     public sealed class ZoomPanel : MonoBehaviour
     {
         private static readonly Color Space = new Color(0.04f, 0.05f, 0.11f, 1f);
@@ -41,7 +59,6 @@ namespace Driftward.UI
         private TextMeshProUGUI details;
         private string shownState = "";
 
-        /// <summary>The level being shown. Colony means the overlay is closed.</summary>
         public ZoomLevel Level { get; private set; } = ZoomLevel.Colony;
 
         private void Start()
@@ -67,7 +84,6 @@ namespace Driftward.UI
 
         public void ZoomIn() => Show(GalaxyMap.In(Level));
 
-        /// <summary>Shows one zoom level; Colony closes the overlay.</summary>
         public void Show(ZoomLevel level)
         {
             Level = level;
@@ -116,7 +132,7 @@ namespace Driftward.UI
 
         private bool HasCharts() => economy.Research != null && economy.Research.HasUnlock(GalaxyMap.ChartsUnlock);
 
-        // ---------- Planet ----------
+        // ─── planet ──────────────────────────────────────────────────────
 
         private void BuildPlanet(RectTransform root)
         {
@@ -162,7 +178,6 @@ namespace Driftward.UI
             UiKit.Button(UiKit.Box(root, "ZoomOut", new Vector2(460, 110), new Vector2(250, -800)), "Zoom out: Galaxy", 32, ZoomBlue, ZoomOut);
         }
 
-        /// <summary>Each terraform project and how far it has got, for the planet view.</summary>
         public static string ProjectList(ColonyEconomyModel m)
         {
             var sb = new StringBuilder();
@@ -192,7 +207,7 @@ namespace Driftward.UI
             return sb.ToString().TrimEnd();
         }
 
-        // ---------- Galaxy ----------
+        // ─── galaxy ──────────────────────────────────────────────────────
 
         private void BuildGalaxy(RectTransform root)
         {
@@ -273,7 +288,7 @@ namespace Driftward.UI
             details.text = GalaxyMap.StopDetails(stop, past);
         }
 
-        // ---------- Shapes ----------
+        // ─── shapes ──────────────────────────────────────────────────────
 
         private static void Stars(RectTransform root)
         {

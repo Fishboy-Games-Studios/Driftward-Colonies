@@ -1,3 +1,10 @@
+/*
+╔═ DailyTests.cs ═══════════════════════════════════════════════════════════════════════
+║  tests · daily rewards
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      Unity Test Runner  →  EditMode
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System;
 using System.Linq;
 using Driftward.Daily;
@@ -30,7 +37,7 @@ namespace Driftward.Tests
             return d;
         }
 
-        // ---------- Login gift ----------
+        // ─── login gift ──────────────────────────────────────────────────
 
         [Test]
         public void The_gift_comes_once_a_day()
@@ -79,7 +86,7 @@ namespace Driftward.Tests
             Assert.That(DailyRewards.DayNumber(late, TimeSpan.FromHours(2)), Is.EqualTo(DailyRewards.DayNumber(late, Utc) + 1));
         }
 
-        // ---------- Clock guard ----------
+        // ─── clock guard ─────────────────────────────────────────────────
 
         [Test]
         public void Moving_the_clock_back_gives_nothing_new()
@@ -130,7 +137,7 @@ namespace Driftward.Tests
             Assert.That(d.Missions[0].Claimed, Is.True);
         }
 
-        // ---------- Missions ----------
+        // ─── missions ────────────────────────────────────────────────────
 
         [Test]
         public void Three_missions_a_day_of_different_kinds()
@@ -174,7 +181,7 @@ namespace Driftward.Tests
             Assert.That(d.Missions.All(m => m.Progress == 0 && !m.Claimed), Is.True);
         }
 
-        // ---------- Saving ----------
+        // ─── saving ──────────────────────────────────────────────────────
 
         [Test]
         public void Daily_progress_survives_save_and_load()
@@ -220,7 +227,7 @@ namespace Driftward.Tests
             Assert.That(ColonySaveData.CurrentVersion, Is.GreaterThanOrEqualTo(7));
         }
 
-        // ---------- Text and the real asset ----------
+        // ─── text and the real asset ─────────────────────────────────────
 
         [Test]
         public void Panel_text()
