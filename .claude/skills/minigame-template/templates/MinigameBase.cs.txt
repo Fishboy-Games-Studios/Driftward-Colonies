@@ -3,12 +3,26 @@ using UnityEngine;
 
 namespace Driftward.Minigames
 {
+    /*
+    ┏━ MinigameBase ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  runs one round; each minigame overrides OnBegin, OnTick, Score
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      abstract MonoBehaviour
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      IsFinished    bool
+    ┃      SecondsLeft   float   counts down
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Begin(float)   →  void, MinigameRunner only
+    ┃      Tick(float)    →  void, unscaled time
+    ┃      FinalScore()   →  float, 0 to 1, read once after the round
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      MinigameRunner   from def.prefab, one round
+    */
     public abstract class MinigameBase : MonoBehaviour
     {
         public bool IsFinished { get; private set; }
         protected float SecondsLeft { get; private set; }
 
-        /// <summary>Called by MinigameRunner only.</summary>
         public void Begin(float durationSeconds)
         {
             SecondsLeft = durationSeconds;
@@ -16,7 +30,6 @@ namespace Driftward.Minigames
             OnBegin();
         }
 
-        /// <summary>Called by MinigameRunner every frame with unscaled time.</summary>
         public void Tick(float dt)
         {
             if (IsFinished) return;
@@ -25,10 +38,12 @@ namespace Driftward.Minigames
             OnTick(SecondsLeft);
         }
 
-        /// <summary>A minigame may end itself early, for example when everything is caught.</summary>
+        /*
+        ┌─ MinigameBase ──────────────────────────────────
+        │  ends the round early, e.g. when everything is caught
+        */
         protected void Finish() => IsFinished = true;
 
-        /// <summary>The round's score, 0 to 1. Read once, after the round ends.</summary>
         public float FinalScore() => Mathf.Clamp01(Score());
 
         protected abstract void OnBegin();

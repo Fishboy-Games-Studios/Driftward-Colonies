@@ -1,3 +1,10 @@
+/*
+╔═ SceneScreenshot.cs ══════════════════════════════════════════════════════════════════
+║  editor tools · screenshots
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      unity-check skill  →  -executeMethod …SceneScreenshot.Capture -screenshotOut folder
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System;
 using System.IO;
 using UnityEditor;
@@ -6,21 +13,23 @@ using UnityEngine;
 
 namespace Driftward.EditorTools
 {
-    /// <summary>
-    /// Renders scenes to PNG files from the command line, without opening the editor window.
-    /// Used by the unity-check skill (.claude/skills/unity-check/SKILL.md).
-    ///
-    /// Unity -batchmode -projectPath . -logFile out/log.txt
-    ///   -executeMethod Driftward.EditorTools.SceneScreenshot.Capture
-    ///   -screenshotScenes Assets/Scenes/Main.unity[,Assets/Scenes/Other.unity]
-    ///   -screenshotOut out/folder [-screenshotSize 1080x1920]
-    ///
-    /// Don't add -nographics: rendering needs a graphics device.
-    /// It shows each scene as saved (edit mode), not a game in progress.
-    /// Scenes are opened, never saved.
-    /// </summary>
+    /*
+    ┏━ SceneScreenshot ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  renders saved scenes to PNGs from the command line
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      static class
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Capture()                          →  void
+    ┃      Render(string, string, int, int)   →  void
+    */
     public static class SceneScreenshot
     {
+        /*
+        ┌─ SceneScreenshot ───────────────────────────────
+        │  renders each scene as saved; never add -nographics
+        ├─ example ───────────────────────────────────────
+        │      Main.unity, 1080x1920  →  out/folder/Main.png
+        */
         public static void Capture()
         {
             try

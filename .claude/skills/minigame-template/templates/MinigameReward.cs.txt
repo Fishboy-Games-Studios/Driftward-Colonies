@@ -1,9 +1,23 @@
 // Reference sketch for the shared reward rules. Pure C#, so EditMode tests need no scene.
 namespace Driftward.Minigames
 {
+    /*
+    ┏━ MinigameReward ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  turns a round's score into Crystals
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      static class
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Base(MinigameDefinition, float)   →  int
+    ┃      Doubled(int)                      →  int
+    */
     public static class MinigameReward
     {
-        /// <summary>Crystals for a score from 0 to 1. A bad round still pays the minimum.</summary>
+        /*
+        ┌─ MinigameReward ────────────────────────────────
+        │  pays Crystals for a score; a bad round still pays the minimum
+        ├─ example ───────────────────────────────────────
+        │      min 1, max 5, score 0.5  →  3
+        */
         public static int Base(MinigameDefinition def, float score)
         {
             float s = score < 0f ? 0f : score > 1f ? 1f : score;
