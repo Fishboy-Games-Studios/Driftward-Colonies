@@ -1,0 +1,228 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ae30c48dd22663a4888c064e49e3d57c, type: 3}
+  m_Name: DriftSettings
+  m_EditorClassIdentifier: Driftward::Driftward.Drift.DriftSettings
+  minLevelToDrift: 2
+  planetNames:
+  - Driftward Prime
+  - Glimmerfrost
+  - Amberdune
+  - Tidewell
+  - Mossmere
+  - Snowhollow
+  - Sunscatter
+  - Brightreach
+  planetTypes:
+  - id: meadow
+    displayName: Meadow
+    twist: No twist. A gentle place to learn the ropes.
+    effects: []
+    plots: 0
+    plotsPerLevel: 0
+    plotName: plots
+    limits: []
+    dayMinutes: 0
+    nightMinutes: 0
+    nightSunlight: 1
+    groundColor: {r: 0.66, g: 0.45, b: 0.32, a: 1}
+    skyColor: {r: 0.25, g: 0.62, b: 0.85, a: 1}
+    planetColor: {r: 0.55, g: 0.72, b: 0.45, a: 1}
+  - id: frost_moon
+    displayName: Frost Moon
+    twist: Long nights. Every few minutes the sun sets and Sunlight drops to a fifth. Warm Lanterns and Sun Batteries glow through the dark.
+    effects:
+    - kind: 3
+      resource: 1
+      amount: 0.6
+    - kind: 3
+      resource: 0
+      amount: -0.25
+    plots: 0
+    plotsPerLevel: 0
+    plotName: plots
+    limits: []
+    dayMinutes: 3
+    nightMinutes: 2
+    nightSunlight: 0.2
+    groundColor: {r: 0.78, g: 0.86, b: 0.92, a: 1}
+    skyColor: {r: 0.6, g: 0.5, b: 0.35, a: 1}
+    planetColor: {r: 0.75, g: 0.86, b: 0.95, a: 1}
+  - id: desert
+    displayName: Desert
+    twist: The oasis. Dew Collectors only work on oasis spots. You start with 6, and each terraforming project opens 6 more.
+    effects:
+    - kind: 3
+      resource: 0
+      amount: 0.6
+    - kind: 3
+      resource: 1
+      amount: -0.35
+    plots: 0
+    plotsPerLevel: 0
+    plotName: plots
+    limits:
+    - buildingId: dew_collector
+      count: 6
+      perProject: 6
+      spotName: oasis spots
+    dayMinutes: 0
+    nightMinutes: 0
+    nightSunlight: 1
+    groundColor: {r: 0.9, g: 0.72, b: 0.42, a: 1}
+    skyColor: {r: 0.18, g: 0.5, b: 0.9, a: 1}
+    planetColor: {r: 0.93, g: 0.76, b: 0.45, a: 1}
+  - id: archipelago
+    displayName: Archipelago
+    twist: Islands. Only so many kinds of building fit. You start with 5 plots, and each colony level raises a new island with 2 more.
+    effects:
+    - kind: 3
+      resource: 2
+      amount: 0.4
+    - kind: 3
+      resource: 4
+      amount: -0.4
+    plots: 5
+    plotsPerLevel: 2
+    plotName: island plots
+    limits: []
+    dayMinutes: 0
+    nightMinutes: 0
+    nightSunlight: 1
+    groundColor: {r: 0.86, g: 0.8, b: 0.6, a: 1}
+    skyColor: {r: 0.45, g: 0.48, b: 0.5, a: 1}
+    planetColor: {r: 0.35, g: 0.65, b: 0.85, a: 1}
+  legacy:
+    creditsPerLevel: 0.05
+    creditsPerProject: 0.025
+    projectSpeedPerLevel: 0.05
+    startingCreditsPerLevel: 25
+  council:
+    startingSeats: 3
+    maxSeats: 5
+    extraSeatAtColony: 050000000a000000i
+    drawSize: 5
+    baseWeights:
+    - 60
+    - 25
+    - 10
+    - 4
+    - 1
+    oddsGrowthPerPoint: 0.15
+    hoursPerPoint: 1
+    maxTimePoints: 3
+    bonusScale:
+    - 1
+    - 1.5
+    - 2
+    - 2.75
+    - 3.5
+    drawbackScale:
+    - 1
+    - 0.75
+    - 0.5
+    - 0.25
+    - 0
+  leaders:
+  - id: gardener
+    displayName: Gardener
+    bonus:
+    - kind: 3
+      resource: 2
+      amount: 0.2
+    drawback:
+    - kind: 1
+      resource: 0
+      amount: 0.1
+  - id: engineer
+    displayName: Engineer
+    bonus:
+    - kind: 1
+      resource: 0
+      amount: -0.08
+    drawback:
+    - kind: 2
+      resource: 0
+      amount: -0.05
+  - id: explorer
+    displayName: Explorer
+    bonus:
+    - kind: 5
+      resource: 0
+      amount: 0.2
+    drawback:
+    - kind: 0
+      resource: 0
+      amount: -0.05
+  - id: elder
+    displayName: Elder
+    bonus:
+    - kind: 2
+      resource: 0
+      amount: 0.05
+    - kind: 6
+      resource: 0
+      amount: 1
+    drawback:
+    - kind: 4
+      resource: 0
+      amount: -0.1
+  - id: hydrologist
+    displayName: Hydrologist
+    bonus:
+    - kind: 3
+      resource: 1
+      amount: 0.2
+    drawback:
+    - kind: 3
+      resource: 0
+      amount: -0.08
+  - id: prospector
+    displayName: Prospector
+    bonus:
+    - kind: 3
+      resource: 4
+      amount: 0.25
+    drawback:
+    - kind: 2
+      resource: 0
+      amount: -0.04
+  - id: merchant
+    displayName: Merchant
+    bonus:
+    - kind: 0
+      resource: 0
+      amount: 0.1
+    drawback:
+    - kind: 1
+      resource: 0
+      amount: 0.08
+  - id: terraformer
+    displayName: Terraformer
+    bonus:
+    - kind: 4
+      resource: 0
+      amount: 0.2
+    drawback:
+    - kind: 0
+      resource: 0
+      amount: -0.05
+  - id: quartermaster
+    displayName: Quartermaster
+    bonus:
+    - kind: 7
+      resource: 0
+      amount: 150
+    drawback:
+    - kind: 5
+      resource: 0
+      amount: -0.1

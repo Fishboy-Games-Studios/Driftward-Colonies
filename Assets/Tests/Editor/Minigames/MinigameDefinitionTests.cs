@@ -1,0 +1,56 @@
+/*
+╔═ MinigameDefinitionTests.cs ══════════════════════════════════════════════════════════
+║  tests · minigames
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      Unity Test Runner  →  EditMode
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
+using Driftward.Minigames;
+using NUnit.Framework;
+using UnityEditor;
+
+namespace Driftward.Tests.Minigames
+{
+    // Checks every minigame asset under Assets/Data/Minigames.
+    public class MinigameDefinitionTests
+    {
+        [Test]
+        public void There_are_six_minigames_with_sensible_numbers()
+        {
+            string[] guids = AssetDatabase.FindAssets("t:MinigameDefinition", new[] { "Assets/Data/Minigames" });
+            Assert.That(guids.Length, Is.EqualTo(6));
+            foreach (string guid in guids)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                var definition = AssetDatabase.LoadAssetAtPath<MinigameDefinition>(path);
+                Assert.That(definition.Problem(), Is.Null, path);
+                Assert.That(definition.durationSeconds, Is.InRange(10f, 20f), path);
+                Assert.That(definition.minReward, Is.GreaterThanOrEqualTo(1), path);
+                Assert.That(definition.minReward, Is.LessThanOrEqualTo(definition.maxReward), path);
+                Assert.That(definition.howToPlay, Is.Not.Empty, path);
+            }
+        }
+
+        [Test]
+        public void Problem_catches_bad_numbers()
+        {
+            var definition = UnityEngine.ScriptableObject.CreateInstance<MinigameDefinition>();
+            try
+            {
+                definition.id = "test";
+                definition.durationSeconds = 25;
+                StringAssert.Contains("10 to 20 seconds", definition.Problem());
+                definition.durationSeconds = 15;
+                definition.minReward = 9;
+                definition.maxReward = 3;
+                StringAssert.Contains("minimum", definition.Problem());
+                definition.minReward = 1;
+                Assert.That(definition.Problem(), Is.EqualTo("has no prefab"));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(definition);
+            }
+        }
+    }
+}

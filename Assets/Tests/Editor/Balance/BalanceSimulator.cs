@@ -1,14 +1,3 @@
-﻿/*
-╔═ BalanceSimulator.cs ═════════════════════════════════════════════════════════════════
-║  tests · balance
-╠═ declares ════════════════════════════════════════════════════════════════════════════
-║      BalanceSimulator   class
-║      Strategy           enum
-║      Result             class
-╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      BalanceSimTests
-╚═══════════════════════════════════════════════════════════════════════════════════════
-*/
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -22,14 +11,21 @@ namespace Driftward.Tests.Balance
     ┏━ BalanceSimulator ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃  plays the real economy model with a bot, deterministically
     ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      AllStrategies   Strategy[]   Greedy, Guided, Cheapest (report order)
-    ┃      ReportMinutes   int[]        1, 3, 5, 15, 30, 60, 120, 180
-    ┃      buildings       IReadOnlyList<BuildingDefinition>
-    ┃      rules           BuildingRules
-    ┃      settings        EconomySettings
+    ┃      AllStrategies          Strategy[]                        Greedy, Guided, Cheapest (report order)
+    ┃      ReportMinutes          int[]                             1, 3, 5, 15, 30, 60, 120, 180
+    ┃      buildings              IReadOnlyList<BuildingDefinition>
+    ┃      rules                  BuildingRules
+    ┃      settings               EconomySettings
+    ┃      TimelineMinutes        const int                         120, where pacing matters most
+    ┃      CrystalsPerMinigame    double                            5, set from the minigame assets
+    ┃      MinigameEverySeconds   int                               600
+    ┃      Modifiers              ColonyModifiers                   null for none, simulates a drifted colony
+    ┃      EverySecond            Action<ColonyEconomyModel, int>   hook for systems bots skip, like research
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      Run(Strategy, int)   →  Result
     ┃      Describe(Result)     →  string
+    ┃      Timeline(Result)     →  List<NewThing>
+    ┃      BiggestGap(Result)   →  (int from, int to)
     ┃      Duration(int)        →  string
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      BalanceSimTests   one per test run
@@ -40,18 +36,35 @@ namespace Driftward.Tests.Balance
         ┏━ Strategy ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
         ┃  names how the bot chooses what to buy
         ┣━ cases ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-        ┃      Greedy     best credits/sec per credit, support included
-        ┃      Cheapest   cheapest affordable, right away
-        ┃      Guided     follows the goal line, else cheapest
+        ┃      Greedy           best credits/sec per credit, support included
+        ┃      Cheapest         cheapest affordable, right away
+        ┃      Guided           follows the goal line, else cheapest
+        ┃      GuidedTimeSkip   Guided, plays minigames, buys Time Skips
+        ┃      GuidedSunny      Guided, plays minigames, buys Sunny Spells
         */
         public enum Strategy
         {
             Greedy,
             Cheapest,
             Guided,
+            GuidedTimeSkip,
+            GuidedSunny,
         }
 
-        public static readonly Strategy[] AllStrategies = { Strategy.Greedy, Strategy.Guided, Strategy.Cheapest };
+        public static readonly Strategy[] AllStrategies =
+            { Strategy.Greedy, Strategy.Guided, Strategy.Cheapest, Strategy.GuidedTimeSkip, Strategy.GuidedSunny };
+
+        public double CrystalsPerMinigame { get; set; } = 5;
+
+        public ColonyModifiers Modifiers { get; set; }
+
+        public Action<ColonyEconomyModel, int> EverySecond { get; set; }
+
+        public int MinigameEverySeconds { get; set; } = 600;
+
+        private static bool IsGuided(Strategy s) => s == Strategy.Guided || s == Strategy.GuidedTimeSkip || s == Strategy.GuidedSunny;
+
+        private static bool PlaysMinigames(Strategy s) => s == Strategy.GuidedTimeSkip || s == Strategy.GuidedSunny;
 
         private static readonly int[] ReportMinutes = { 1, 3, 5, 15, 30, 60, 120, 180 };
         private static readonly ResourceType[] Resources = (ResourceType[])Enum.GetValues(typeof(ResourceType));
@@ -84,6 +97,10 @@ namespace Driftward.Tests.Balance
         ┃      FirstMilestoneAt                         Dictionary<int, int>
         ┃      FinalCounts                              Dictionary<string, int>
         ┃      LevelReachedAt                           SortedDictionary<int, int>         by level number
+        ┃      ProjectStartedAt, ProjectDoneAt          Dictionary<string, int>            seconds, by project id
+        ┃      CrystalsEarned, BoostsBought             int
+        ┃      BoostCredits                             double                             Time Skip pay, or Sunny Spell's extra
+        ┃      TotalCredits                             double                             boosts included
         ┃      Purchases                                int
         ┃      LongestWaitSeconds, LongestWaitEndedAt   int
         ┃      LongestWaitFirstHour                     int
@@ -108,16 +125,22 @@ namespace Driftward.Tests.Balance
             public readonly Dictionary<int, int> FirstMilestoneAt = new Dictionary<int, int>();
             public readonly Dictionary<string, int> FinalCounts = new Dictionary<string, int>();
             public readonly SortedDictionary<int, int> LevelReachedAt = new SortedDictionary<int, int>();
+            public readonly Dictionary<string, int> ProjectStartedAt = new Dictionary<string, int>();
+            public readonly Dictionary<string, int> ProjectDoneAt = new Dictionary<string, int>();
             public int Purchases;
             public int LongestWaitSeconds;
             public int LongestWaitEndedAt;
             public int LongestWaitFirstHour;
             public double FinalCreditsPerSecond;
+            public int CrystalsEarned;
+            public int BoostsBought;
+            public double BoostCredits;
+            public double TotalCredits;
         }
 
         public Result Run(Strategy strategy, int seconds = 7200)
         {
-            var model = new ColonyEconomyModel(settings, buildings, rules);
+            var model = new ColonyEconomyModel(settings, buildings, rules, Modifiers);
             var result = new Result { Strategy = strategy, Seconds = seconds };
             var shortRun = new Dictionary<ResourceType, int>();
             foreach (ResourceType r in Resources)
@@ -133,9 +156,56 @@ namespace Driftward.Tests.Balance
             int lastPurchase = 0;
             Record(model, result, 0);
 
+            double crystalPart = 0;
             for (int t = 1; t <= seconds; t++)
             {
+                double earning = model.BoostedCreditsPerSecond;
+                result.TotalCredits += earning;
+                if (model.IsSunny)
+                {
+                    result.BoostCredits += earning - model.CreditsPerSecond;
+                }
+
                 model.Tick(1);
+                EverySecond?.Invoke(model, t);
+
+                if (PlaysMinigames(strategy))
+                {
+                    if (t % MinigameEverySeconds == 0)
+                    {
+                        // Fractions carry over, so 5.5 a game pays 5, 6, 5, 6...
+                        crystalPart += CrystalsPerMinigame;
+                        int whole = (int)Math.Floor(crystalPart);
+                        crystalPart -= whole;
+                        model.AddCrystals(whole);
+                        result.CrystalsEarned += whole;
+                    }
+
+                    if (strategy == Strategy.GuidedTimeSkip)
+                    {
+                        double paid = model.TryBuyTimeSkip();
+                        if (paid > 0)
+                        {
+                            result.BoostsBought++;
+                            result.BoostCredits += paid;
+                            result.TotalCredits += paid;
+                        }
+                    }
+                    else if (!model.IsSunny && model.TryBuySunnySpell())
+                    {
+                        result.BoostsBought++;
+                    }
+                }
+
+                // Every strategy starts the next project as soon as it can
+                // pay; the guided player waits until the goal line says so.
+                if (model.CanStartProject &&
+                    (!IsGuided(strategy) || ColonyGoals.Next(model).Kind == GoalKind.StartProject) &&
+                    model.TryStartProject())
+                {
+                    result.ProjectStartedAt[model.CurrentProject.id] = t;
+                    lastPurchase = NoteAction(result, t, lastPurchase);
+                }
 
                 int guard = 0;
                 int pick;
@@ -148,19 +218,7 @@ namespace Driftward.Tests.Balance
                         result.FirstBoughtAt[id] = t;
                     }
 
-                    int wait = t - lastPurchase;
-                    if (t <= 3600 && wait > result.LongestWaitFirstHour)
-                    {
-                        result.LongestWaitFirstHour = wait;
-                    }
-
-                    if (wait > result.LongestWaitSeconds)
-                    {
-                        result.LongestWaitSeconds = wait;
-                        result.LongestWaitEndedAt = t;
-                    }
-
-                    lastPurchase = t;
+                    lastPurchase = NoteAction(result, t, lastPurchase);
                 }
 
                 Record(model, result, t);
@@ -219,8 +277,35 @@ namespace Driftward.Tests.Balance
             return result;
         }
 
+        // A purchase or project start at time t: tracks the longest wait between them.
+        private static int NoteAction(Result result, int t, int lastAction)
+        {
+            int wait = t - lastAction;
+            if (t <= 3600 && wait > result.LongestWaitFirstHour)
+            {
+                result.LongestWaitFirstHour = wait;
+            }
+
+            if (wait > result.LongestWaitSeconds)
+            {
+                result.LongestWaitSeconds = wait;
+                result.LongestWaitEndedAt = t;
+            }
+
+            return t;
+        }
+
         private void Record(ColonyEconomyModel model, Result result, int t)
         {
+            for (int p = 0; p < model.ProjectsDone; p++)
+            {
+                string id = model.GetProject(p).id;
+                if (!result.ProjectDoneAt.ContainsKey(id))
+                {
+                    result.ProjectDoneAt[id] = t;
+                }
+            }
+
             for (int level = 1; level <= model.Level; level++)
             {
                 if (!result.LevelReachedAt.ContainsKey(level))
@@ -262,6 +347,8 @@ namespace Driftward.Tests.Balance
                 case Strategy.Cheapest:
                     return ChooseCheapest(model);
                 case Strategy.Guided:
+                case Strategy.GuidedTimeSkip:
+                case Strategy.GuidedSunny:
                     return ChooseGuided(model);
                 default:
                     return ChooseGreedy(model);
@@ -271,6 +358,25 @@ namespace Driftward.Tests.Balance
         private static int ChooseGuided(ColonyEconomyModel model)
         {
             ColonyGoal goal = ColonyGoals.Next(model);
+            if (goal.Kind == GoalKind.StartProject)
+            {
+                return -1; // Saving up for the project.
+            }
+
+            if (goal.Kind == GoalKind.ChooseUpgrade)
+            {
+                // A new player takes the first upgrade they can pay for.
+                for (int c = 0; c < model.GetUpgradeCount(goal.BuildingIndex); c++)
+                {
+                    if (model.TryChooseUpgrade(goal.BuildingIndex, c))
+                    {
+                        break;
+                    }
+                }
+
+                return -1;
+            }
+
             if (goal.BuildingIndex < 0)
             {
                 return ChooseCheapest(model);
@@ -334,6 +440,23 @@ namespace Driftward.Tests.Balance
             if (unlockStep >= 0 && (bestFirst < 0 || model.GetCost(unlockStep) * 2 < bestCost))
             {
                 return model.CanAfford(unlockStep) ? unlockStep : -1;
+            }
+
+            // A slow project the next level needs: buy what feeds it when
+            // that's cheap next to the best bundle.
+            if (ColonyGoals.ProjectIsHoldingUpTheColony(model))
+            {
+                int feeder = ColonyGoals.FeederOf(model, model.CurrentProject);
+                if (feeder >= 0 && (bestFirst < 0 || model.GetCost(feeder) * 2 < bestCost))
+                {
+                    return model.CanAfford(feeder) ? feeder : -1;
+                }
+            }
+
+            // Saving up to start the next project comes before a pricey bundle.
+            if (model.IsProjectAvailable && !model.CanStartProject && model.CurrentProject.startCost < bestCost)
+            {
+                return -1;
             }
 
             if (bestFirst < 0)
@@ -428,7 +551,7 @@ namespace Driftward.Tests.Balance
         {
             var data = model.ToSaveData(DateTime.UtcNow);
             data.credits = credits;
-            var copy = new ColonyEconomyModel(settings, buildings, rules);
+            var copy = new ColonyEconomyModel(settings, buildings, rules, Modifiers);
             copy.LoadFrom(data);
             return copy;
         }
@@ -471,6 +594,17 @@ namespace Driftward.Tests.Balance
                 s.AppendLine();
             }
 
+            if (rules.Projects.Length > 0)
+            {
+                s.Append("  Projects (started / done):");
+                foreach (TerraformProjectDefinition p in rules.Projects)
+                {
+                    s.Append($"  {p.displayName} {Clock(r.ProjectStartedAt, p.id)} / {Clock(r.ProjectDoneAt, p.id)}");
+                }
+
+                s.AppendLine();
+            }
+
             s.Append("  Population / Happiness:");
             foreach (var kv in r.PopulationAtMinute)
             {
@@ -494,7 +628,127 @@ namespace Driftward.Tests.Balance
 
             s.AppendLine();
             s.AppendLine($"  Longest wait between purchases: {Duration(r.LongestWaitFirstHour)} in the first hour, {Duration(r.LongestWaitSeconds)} overall (ending at {Duration(r.LongestWaitEndedAt)})");
+            if (PlaysMinigames(r.Strategy))
+            {
+                double hours = r.Seconds / 3600.0;
+                s.AppendLine(string.Format(CultureInfo.InvariantCulture,
+                    "  Crystals: {0} earned ({1:0} an hour, one minigame every {2}), {3} boosts bought, boosts added {4:0.0}% of all credits",
+                    r.CrystalsEarned, r.CrystalsEarned / hours, Duration(MinigameEverySeconds), r.BoostsBought,
+                    r.TotalCredits > 0 ? 100 * r.BoostCredits / r.TotalCredits : 0));
+            }
+
+            AppendTimeline(s, r);
             return s.ToString();
+        }
+
+        public const int TimelineMinutes = 120;
+
+        /*
+        ┏━ NewThing ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        ┃  marks something new for the player at a moment
+        ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        ┃      Seconds   int
+        ┃      What      string   unlock, level or project
+        ┃      Counts    bool     false for project starts
+        ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        ┃      BalanceSimulator.Timeline   one per event
+        */
+        public readonly struct NewThing
+        {
+            public NewThing(int seconds, string what, bool counts)
+            {
+                Seconds = seconds;
+                What = what;
+                Counts = counts;
+            }
+
+            public int Seconds { get; }
+            public string What { get; }
+            public bool Counts { get; }
+        }
+
+        public List<NewThing> Timeline(Result r)
+        {
+            var things = new List<NewThing>();
+            int end = TimelineMinutes * 60;
+            foreach (BuildingDefinition b in buildings)
+            {
+                if (b.purchasable && r.UnlockedAt.TryGetValue(b.id, out int t) && t > 0 && t <= end)
+                {
+                    things.Add(new NewThing(t, b.displayName, true));
+                }
+            }
+
+            foreach (var kv in r.LevelReachedAt)
+            {
+                if (kv.Value <= end)
+                {
+                    things.Add(new NewThing(kv.Value, rules.Levels[kv.Key].displayName.ToUpperInvariant(), true));
+                }
+            }
+
+            foreach (TerraformProjectDefinition p in rules.Projects)
+            {
+                if (r.ProjectStartedAt.TryGetValue(p.id, out int started) && started <= end)
+                {
+                    things.Add(new NewThing(started, $"({p.displayName} started)", false));
+                }
+
+                if (r.ProjectDoneAt.TryGetValue(p.id, out int done) && done <= end)
+                {
+                    things.Add(new NewThing(done, $"{p.displayName} done", true));
+                }
+            }
+
+            return things.OrderBy(x => x.Seconds).ThenBy(x => x.Counts ? 0 : 1).ToList();
+        }
+
+        /*
+        ┌─ BalanceSimulator ──────────────────────────────
+        │  the longest early stretch with nothing new
+        ├─ example ───────────────────────────────────────
+        │      new things at 300 s and 900 s only  →  (300, 900)
+        */
+        public (int from, int to) BiggestGap(Result r)
+        {
+            int end = TimelineMinutes * 60;
+            int last = 0;
+            (int from, int to) biggest = (0, 0);
+            foreach (NewThing thing in Timeline(r))
+            {
+                if (!thing.Counts)
+                {
+                    continue;
+                }
+
+                if (thing.Seconds - last > biggest.to - biggest.from)
+                {
+                    biggest = (last, thing.Seconds);
+                }
+
+                last = thing.Seconds;
+            }
+
+            if (Math.Min(end, r.Seconds) - last > biggest.to - biggest.from)
+            {
+                biggest = (last, Math.Min(end, r.Seconds));
+            }
+
+            return biggest;
+        }
+
+        // "New things, first 2 hours:" with one line per minute something
+        // happened, then the biggest gap.
+        private void AppendTimeline(StringBuilder s, Result r)
+        {
+            s.AppendLine($"  New things, first {TimelineMinutes / 60} hours (unlocks, levels, finished projects):");
+            foreach (var minute in Timeline(r).GroupBy(x => x.Seconds / 60))
+            {
+                s.AppendLine($"    {minute.Key,4}m  {string.Join(", ", minute.Select(x => x.What))}");
+            }
+
+            (int from, int to) gap = BiggestGap(r);
+            s.AppendLine($"  Biggest gap with nothing new: {Duration(gap.to - gap.from)} (from {Duration(gap.from)} to {Duration(gap.to)})");
         }
 
         private static string Clock<TKey>(Dictionary<TKey, int> times, TKey key) =>
