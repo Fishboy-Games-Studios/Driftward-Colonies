@@ -68,6 +68,14 @@ When a developer asks for a ticket artifact, follow `.claude/skills/ticket-artif
 
 When a developer asks for a PR, follow `.claude/skills/open-pr/SKILL.md` (in Claude Code: `/open-pr`). It runs through naming, which files to include, project checks, the PR description, and the reviewer.
 
+### Checks on pull requests
+
+GitHub Actions runs these on every PR. Run them locally before pushing with `python3 tools/ci/check_repo.py` (`python` on Windows).
+
+| Check | Workflow | What it catches |
+|---|---|---|
+| Repo checks | `repo-checks.yml` | Missing or orphaned `.meta` files, disallowed file names, paths that differ only by case, conflict markers, LFS files committed without LFS |
+
 ## Rules that are easy to break
 
 - **This repo is public.** Never commit API keys, signing files, store credentials, or purchased Asset Store content.
