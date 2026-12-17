@@ -12,14 +12,35 @@ using UnityEngine.UI;
 
 namespace Driftward.UI
 {
-    /// <summary>
-    /// The on-screen display for the colony: shows credits and production
-    /// per second, the resource bar, a goal line suggesting the next step,
-    /// and a list with one row per building to buy.
-    ///
-    /// Put this on the Canvas, then drag the Colony object, the two text
-    /// fields, the row template and the list's container into its slots.
-    /// </summary>
+    /*
+    ┏━ ColonyHUD ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  shows credits, resources, level, goal line and the building list
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      MonoBehaviour
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      economy                  ColonyEconomy     the Colony object
+    ┃      creditsText              TextMeshProUGUI
+    ┃      productionText           TextMeshProUGUI
+    ┃      resourceText             TextMeshProUGUI   made / needed per resource
+    ┃      levelText                TextMeshProUGUI
+    ┃      populationText           TextMeshProUGUI
+    ┃      goalText                 TextMeshProUGUI
+    ┃      rowTemplate              BuildingRow       hidden, copied per building
+    ┃      rowContainer             Transform         usually a Vertical Layout Group
+    ┃      welcomeBackPanel         GameObject        optional, hidden at start
+    ┃      welcomeBackText          TextMeshProUGUI   optional
+    ┃      welcomeBackCloseButton   Button            optional
+    ┃      Suffixes                 string[]          "", K, M, B … Dc
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      ResourceLine(ColonyEconomyModel)       →  string
+    ┃      LevelLine(ColonyEconomyModel)          →  string
+    ┃      PopulationLine(ColonyEconomyModel)     →  string
+    ┃      WelcomeBackMessage(double, TimeSpan)   →  string
+    ┃      FormatDuration(TimeSpan)               →  string
+    ┃      FormatNumber(double)                   →  string
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Canvas in the scene   lives for the scene
+    */
     public class ColonyHUD : MonoBehaviour
     {
         // These are the "slots" you fill in the Inspector by dragging objects in.
@@ -174,12 +195,12 @@ namespace Driftward.UI
             }
         }
 
-        /// <summary>
-        /// The resource bar's text, for example "Sunlight 12/8   Water 3/6".
-        /// Made / needed per second. Green when there's enough, red when
-        /// short, grey when nothing uses it yet. Colonists have their own
-        /// line (PopulationLine).
-        /// </summary>
+        /*
+        ┌─ ColonyHUD ─────────────────────────────────────
+        │  writes made / needed per resource, coloured green, red or grey
+        ├─ example ───────────────────────────────────────
+        │      Sunlight 12 of 8, Water 3 of 6  →  "Sunlight 12/8   Water 3/6"
+        */
         public static string ResourceLine(ColonyEconomyModel model)
         {
             var parts = new System.Collections.Generic.List<string>();
@@ -205,11 +226,12 @@ namespace Driftward.UI
             return string.Join("   ", parts);
         }
 
-        /// <summary>
-        /// The colony level and what the next one needs, for example
-        /// "Outpost   Next: Village needs 60 colonists (34), 60% Happiness".
-        /// Each requirement is green when met and red when not.
-        /// </summary>
+        /*
+        ┌─ ColonyHUD ─────────────────────────────────────
+        │  writes the level and the next one's needs, green or red each
+        ├─ example ───────────────────────────────────────
+        │      Outpost, 34 colonists  →  "Outpost   Next: Village needs 60 colonists (34), 60% Happiness"
+        */
         public static string LevelLine(ColonyEconomyModel model)
         {
             string line = $"<b>{model.LevelName}</b>";
@@ -238,12 +260,12 @@ namespace Driftward.UI
         private const string Green = "#1E8A3E";
         private const string Red = "#C62828";
 
-        /// <summary>
-        /// Population and Happiness, for example
-        /// "Population 24 (12 at work)   Happiness 72% (x1.22 income)".
-        /// Happiness is green from 60%, amber from 40%, red below. The crew
-        /// count turns red when there aren't enough colonists to go round.
-        /// </summary>
+        /*
+        ┌─ ColonyHUD ─────────────────────────────────────
+        │  writes population, crew and Happiness, coloured by thresholds
+        ├─ example ───────────────────────────────────────
+        │      24 colonists, 12 crew, 72%  →  "Population 24 (12 at work)   Happiness 72% (x1.22 income)"
+        */
         public static string PopulationLine(ColonyEconomyModel model)
         {
             double population = model.Population;

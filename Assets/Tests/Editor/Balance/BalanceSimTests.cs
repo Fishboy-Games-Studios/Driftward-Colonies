@@ -1,3 +1,10 @@
+/*
+╔═ BalanceSimTests.cs ══════════════════════════════════════════════════════════════════
+║  tests · balance
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      Unity Test Runner  →  EditMode, by hand
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System.IO;
 using Driftward.Economy;
 using NUnit.Framework;
@@ -6,13 +13,14 @@ using UnityEngine;
 
 namespace Driftward.Tests.Balance
 {
-    /// <summary>
-    /// Plays two simulated hours with bot players, using the real building
-    /// catalog, and writes a report. It takes a while, so it's [Explicit]:
-    /// it only runs when picked by hand in the Test Runner
-    /// (Window > General > Test Runner > EditMode > BalanceSimTests > right-click > Run).
-    /// The report goes to the Console and to Temp/balance_report.txt.
-    /// </summary>
+    /*
+    ┏━ BalanceSimTests ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  plays two simulated hours with bots and writes a balance report
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      CatalogPath   const string   "Assets/Data/BuildingCatalog.asset"
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Test Runner, by hand only   [Explicit], report to Console and Temp/balance_report.txt
+    */
     [Explicit("Slow. Run by hand after changing the building numbers.")]
     [Category("Balance")]
     public class BalanceSimTests

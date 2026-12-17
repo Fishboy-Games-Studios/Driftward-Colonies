@@ -1,12 +1,29 @@
+/*
+╔═ BuildingRules.cs ════════════════════════════════════════════════════════════════════
+║  data · buildings
+╠═ declares ════════════════════════════════════════════════════════════════════════════
+║      BuildingRules       class
+║      HappinessSettings   class
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      BuildingCatalog.Rules  →  ColonyEconomyModel
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System;
 using System.Linq;
 
 namespace Driftward.Economy
 {
-    /// <summary>
-    /// The rules shared by every building in a roster: when the next one
-    /// unlocks, the counts where output doubles, and how Happiness works.
-    /// </summary>
+    /*
+    ┏━ BuildingRules ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  holds unlock, milestone and Happiness rules shared by a roster
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Levels                  ColonyLevelDefinition[]   first is the start
+    ┃      UnlockAtPreviousCount   int                       3 by default
+    ┃      Milestones              int[]                     ×2 output each, smallest first
+    ┃      Happiness               HappinessSettings
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      BuildingCatalog.Rules, BuildingRules.Default   new copy each read
+    */
     public class BuildingRules
     {
         // A new copy each time rather than a stored static, so Unity's
@@ -25,47 +42,41 @@ namespace Driftward.Economy
                 : new[] { new ColonyLevelDefinition("Colony", 0, 0) };
         }
 
-        /// <summary>The colony's levels in order. The first is where every colony starts.</summary>
         public ColonyLevelDefinition[] Levels { get; }
 
-        /// <summary>How many of the building above you need before the next one unlocks.</summary>
         public int UnlockAtPreviousCount { get; }
 
-        /// <summary>Counts where a building's output doubles, smallest first.</summary>
         public int[] Milestones { get; }
 
         public HappinessSettings Happiness { get; }
     }
 
-    /// <summary>
-    /// How Happiness is worked out. All values are fractions: 0.5 = 50%.
-    ///
-    /// Happiness = start + (cheer bonus x share of colonists kept cheerful)
-    ///             - (shortage penalty x how short Water is)
-    ///             - (shortage penalty x how short Harvest is),
-    /// kept between 0 and the cap.
-    /// Colonist income is multiplied by a number from minIncome (at 0%) to
-    /// maxIncome (at 100%), so 50% Happiness means x1.
-    /// </summary>
+    /*
+    ┏━ HappinessSettings ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  tunes Happiness and how it scales colonist income
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      start             double   0.5, no social buildings or shortages
+    ┃      cheerBonus        double   0.5 × share kept cheerful
+    ┃      shortagePenalty   double   0.5 × shortfall, for Water and Harvest
+    ┃      cap               double   1.0 max
+    ┃      minIncome         double   0.5 × income at 0%
+    ┃      maxIncome         double   1.5 × income at 100%
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      BuildingCatalog.happiness   serialized in the asset
+    */
     [Serializable]
     public class HappinessSettings
     {
-        /// <summary>Happiness with no social buildings and no shortages.</summary>
         public double start = 0.5;
 
-        /// <summary>Added when every colonist is kept cheerful by social buildings.</summary>
         public double cheerBonus = 0.5;
 
-        /// <summary>Taken off for a total shortage of Water, and again for Harvest.</summary>
         public double shortagePenalty = 0.5;
 
-        /// <summary>The highest Happiness can go. Terraforming can raise it later.</summary>
         public double cap = 1.0;
 
-        /// <summary>Colonist income multiplier at 0% Happiness.</summary>
         public double minIncome = 0.5;
 
-        /// <summary>Colonist income multiplier at 100% Happiness.</summary>
         public double maxIncome = 1.5;
     }
 }
