@@ -1,3 +1,10 @@
+/*
+╔═ DailyPanel.cs ═══════════════════════════════════════════════════════════════════════
+║  ui · daily rewards
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      MoneyLoopTest scene  →  Daily button
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System.Linq;
 using Driftward.Daily;
 using Driftward.Economy;
@@ -7,11 +14,23 @@ using UnityEngine.UI;
 
 namespace Driftward.UI
 {
-    /// <summary>
-    /// The Daily button and popup, built from code (UiKit): today's login
-    /// gift with the week's streak, and today's three missions with their
-    /// progress and Claim buttons. The button says when something is ready.
-    /// </summary>
+    /*
+    ┏━ DailyPanel ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  builds the Daily button and popup: gift, streak and missions
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      MonoBehaviour
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      economy    ColonyEconomy
+    ┃      canvas     RectTransform   built here with UiKit
+    ┃      position   Vector2         (-250, 250)
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      ButtonText(…)            →  string
+    ┃      GiftText(…)              →  string
+    ┃      WeekText(DailyRewards)   →  string
+    ┃      MissionText(…)           →  string
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      one scene object   lives for the scene
+    */
     public sealed class DailyPanel : MonoBehaviour
     {
         private static readonly Color Daily = new Color(0.85f, 0.45f, 0.6f);
@@ -101,7 +120,7 @@ namespace Driftward.UI
         private static string State(DailyRewards d) =>
             $"{d.Today}|{d.GiftReady}|" + string.Join(",", d.Missions.Select(m => $"{(int)(m.Fraction * 100)}{m.Claimed}"));
 
-        // ---------- Text (static so the tests can check it) ----------
+        // ─── text, static so the tests can check it ──────────────────────
 
         public static string ButtonText(DailyRewards d)
         {
@@ -123,7 +142,12 @@ namespace Driftward.UI
             ? $"<b>Login gift</b>\nDay {d.NextStreakDay} of the week: {d.NextGift} Crystals"
             : $"<b>Login gift</b>\nCome back tomorrow for day {(d.Streak % d.Settings.GiftByDay.Count) + 1}";
 
-        /// <summary>The seven days of the week with their Crystals, the day reached so far in brackets.</summary>
+        /*
+        ┌─ DailyPanel ────────────────────────────────────
+        │  lists the week's gifts, highlighting the days reached
+        ├─ example ───────────────────────────────────────
+        │      day 1 claimed  →  "<color=#7A5FD9><b>D1:3</b></color>  D2:3  D3:4 …"
+        */
         public static string WeekText(DailyRewards d)
         {
             int reached = d.GiftReady ? (d.NextStreakDay - 1) % d.Settings.GiftByDay.Count : ((d.Streak - 1) % d.Settings.GiftByDay.Count) + 1;

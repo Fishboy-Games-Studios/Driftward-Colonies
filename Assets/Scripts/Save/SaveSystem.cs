@@ -1,24 +1,40 @@
-﻿using System;
+﻿/*
+╔═ SaveSystem.cs ═══════════════════════════════════════════════════════════════════════
+║  save · save file
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      ColonyEconomy  →  load on start, save on pause and quit
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
+using System;
 using System.IO;
 using UnityEngine;
 
 namespace Driftward.Save
 {
-    /// <summary>
-    /// Reads and writes the save file on the device. No internet needed.
-    /// The file lives in Application.persistentDataPath, a folder Unity
-    /// gives every app that survives updates.
-    /// </summary>
+    /*
+    ┏━ SaveSystem ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  reads and writes the save file in persistentDataPath
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      static class
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      FileName   const string   "colony_save.json"
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Save(ColonySaveData, string)   →  void
+    ┃      Load(string)                   →  ColonySaveData
+    ┃      Delete(string)                 →  void
+    */
     public static class SaveSystem
     {
         public const string FileName = "colony_save.json";
 
         public static string DefaultPath => Path.Combine(Application.persistentDataPath, FileName);
 
-        /// <summary>
-        /// Writes the save. It writes to a temporary file first and then swaps
-        /// it in, so a crash halfway through can't leave a broken save.
-        /// </summary>
+        /*
+        ┌─ SaveSystem ────────────────────────────────────
+        │  writes via a temp file so a crash can't break the save
+        ├─ example ───────────────────────────────────────
+        │      credits 120, "colony_save.json"  →  file swapped in whole
+        */
         public static void Save(ColonySaveData data, string path)
         {
             string json = JsonUtility.ToJson(data);
@@ -35,9 +51,12 @@ namespace Driftward.Save
             }
         }
 
-        /// <summary>
-        /// Reads the save, or returns null if there isn't one or it can't be read.
-        /// </summary>
+        /*
+        ┌─ SaveSystem ────────────────────────────────────
+        │  reads the save, or null if missing or unreadable
+        ├─ example ───────────────────────────────────────
+        │      no file at path  →  null
+        */
         public static ColonySaveData Load(string path)
         {
             if (!File.Exists(path))
@@ -56,7 +75,6 @@ namespace Driftward.Save
             }
         }
 
-        /// <summary>Deletes the save, for starting over while testing.</summary>
         public static void Delete(string path)
         {
             if (File.Exists(path))

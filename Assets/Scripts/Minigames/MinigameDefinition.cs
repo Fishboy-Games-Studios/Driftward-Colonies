@@ -1,12 +1,32 @@
+/*
+╔═ MinigameDefinition.cs ═══════════════════════════════════════════════════════════════
+║  minigames · data
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      MinigameRunner.minigames  →  Assets/Data/Minigames/
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using UnityEngine;
 
 namespace Driftward.Minigames
 {
-    /// <summary>
-    /// One minigame's settings, saved as an asset under Assets/Data/Minigames/
-    /// so the numbers can be tuned in the Inspector.
-    /// Make a new one with Assets > Create > Driftward > Minigame.
-    /// </summary>
+    /*
+    ┏━ MinigameDefinition ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  holds one minigame's tunable settings as an asset
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      ScriptableObject
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      id                string   log key, never change once released
+    ┃      displayName       string
+    ┃      howToPlay         string   one line
+    ┃      durationSeconds   float    15, 10 to 20
+    ┃      minReward         int      2 Crystals, min 1
+    ┃      maxReward         int      8 Crystals, min 1
+    ┃      prefab            MinigameBase
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Problem()   →  string, null when fine
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Assets > Create > Driftward > Minigame   under Assets/Data/Minigames/
+    */
     [CreateAssetMenu(menuName = "Driftward/Minigame", fileName = "Minigame")]
     public sealed class MinigameDefinition : ScriptableObject
     {
@@ -30,7 +50,12 @@ namespace Driftward.Minigames
         [Tooltip("The minigame itself: a prefab with a MinigameBase component on it.")]
         public MinigameBase prefab;
 
-        /// <summary>Problems with the numbers, or null if they're fine. Checked by the tests.</summary>
+        /*
+        ┌─ MinigameDefinition ────────────────────────────
+        │  describes what's wrong with the numbers, or null
+        ├─ example ───────────────────────────────────────
+        │      no id  →  "has no id"; all fine  →  null
+        */
         public string Problem()
         {
             if (string.IsNullOrEmpty(id))

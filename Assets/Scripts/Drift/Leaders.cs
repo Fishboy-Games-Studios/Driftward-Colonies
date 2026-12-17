@@ -1,3 +1,16 @@
+/*
+╔═ Leaders.cs ══════════════════════════════════════════════════════════════════════════
+║  game logic · council
+╠═ declares ════════════════════════════════════════════════════════════════════════════
+║      Rarity            enum
+║      LeaderArchetype   class
+║      Leader            class
+║      CouncilSettings   class
+║      CouncilDraw       static class
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      DriftProgress, DriftPanel
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -5,7 +18,16 @@ using Driftward.Economy;
 
 namespace Driftward.Drift
 {
-    /// <summary>How rare a leader is. Rarer leaders have bigger bonuses and smaller drawbacks; Legendary ones have none.</summary>
+    /*
+    ┏━ Rarity ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  ranks a leader; rarer means bigger bonus, smaller drawback
+    ┣━ cases ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Common
+    ┃      Uncommon
+    ┃      Rare
+    ┃      Epic
+    ┃      Legendary   no drawback
+    */
     public enum Rarity
     {
         Common = 0,
@@ -15,11 +37,17 @@ namespace Driftward.Drift
         Legendary = 4,
     }
 
-    /// <summary>
-    /// A kind of leader, such as the Gardener, with its bonus and drawback at
-    /// Common rarity. Every leader comes in all five rarities; the rarity
-    /// scales the numbers (see CouncilSettings).
-    /// </summary>
+    /*
+    ┏━ LeaderArchetype ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  describes a kind of leader at Common rarity
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      id            string               "gardener"
+    ┃      displayName   string               "Gardener"
+    ┃      bonus         List<ColonyEffect>   at Common
+    ┃      drawback      List<ColonyEffect>   at Common
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      DriftSettings.leaders   serialized in the asset
+    */
     [Serializable]
     public class LeaderArchetype
     {
@@ -39,7 +67,20 @@ namespace Driftward.Drift
         }
     }
 
-    /// <summary>One leader as drawn: a kind and a rarity, with its numbers worked out.</summary>
+    /*
+    ┏━ Leader ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  holds one drawn leader: kind, rarity and scaled effects
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Archetype   LeaderArchetype
+    ┃      Rarity      Rarity
+    ┃      Bonus       IReadOnlyList<ColonyEffect>   scaled by rarity
+    ┃      Drawback    IReadOnlyList<ColonyEffect>   empty when Legendary
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      AddTo(ColonyModifiers)   →  void
+    ┃      Describe()               →  string
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      CouncilDraw.Draw, DriftProgress.ReadFrom   lives on the council
+    */
     public sealed class Leader
     {
         public Leader(LeaderArchetype archetype, Rarity rarity, CouncilSettings council)
@@ -70,7 +111,12 @@ namespace Driftward.Drift
             modifiers.Add(Drawback);
         }
 
-        /// <summary>For example "Rare Gardener: +40% Harvest / 5% pricier buildings".</summary>
+        /*
+        ┌─ Leader ────────────────────────────────────────
+        │  writes the leader's name, bonus and drawback
+        ├─ example ───────────────────────────────────────
+        │      Rare Gardener  →  "Rare Gardener: +40% Harvest / 5% pricier buildings"
+        */
         public string Describe()
         {
             string plus = string.Join(", ", Bonus.Select(e => e.Describe()));
@@ -79,55 +125,63 @@ namespace Driftward.Drift
         }
     }
 
-    /// <summary>
-    /// The council's rules: seats, how many leaders a draw offers, rarity
-    /// odds and how they improve, and how rarity scales a leader's numbers.
-    /// The numbers are a starting point to tune with the balance sim.
-    /// </summary>
+    /*
+    ┏━ CouncilSettings ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  tunes seats, draw size, rarity odds and rarity scaling
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      startingSeats        int        3
+    ┃      maxSeats             int        5
+    ┃      extraSeatAtColony    int[]      5, 10, proposed
+    ┃      drawSize             int        5 leaders offered
+    ┃      baseWeights          double[]   60, 25, 10, 4, 1, Common first
+    ┃      oddsGrowthPerPoint   double     0.15, weight × (1 + this × points)^tier
+    ┃      hoursPerPoint        double     1
+    ┃      maxTimePoints        double     3
+    ┃      bonusScale           double[]   1, 1.5, 2, 2.75, 3.5
+    ┃      drawbackScale        double[]   1, 0.75, 0.5, 0.25, 0
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      SeatsFor(int)                     →  int
+    ┃      ProgressPoints(int, double)       →  double
+    ┃      RarityOdds(double)                →  double[]
+    ┃      ChanceOfLegendaryInDraw(double)   →  double
+    ┃      BonusScale(Rarity)                →  double
+    ┃      DrawbackScale(Rarity)             →  double
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      DriftSettings.council   serialized in the asset
+    */
     [Serializable]
     public class CouncilSettings
     {
-        /// <summary>Seats on the first council.</summary>
         public int startingSeats = 3;
 
-        /// <summary>Most seats there can ever be.</summary>
         public int maxSeats = 5;
 
-        /// <summary>
-        /// Colony numbers that open one more seat each: with {5, 10}, colony 5
-        /// gets 4 seats and colony 10 gets 5. Proposed, not decided.
-        /// </summary>
         public int[] extraSeatAtColony = { 5, 10 };
 
-        /// <summary>Leaders offered in each draw; the player picks up to the seat count.</summary>
         public int drawSize = 5;
 
-        /// <summary>Chance weights for Common, Uncommon, Rare, Epic, Legendary with no progress.</summary>
         public double[] baseWeights = { 60, 25, 10, 4, 1 };
 
-        /// <summary>
-        /// How much each progress point raises rarer weights: a rarity's
-        /// weight is multiplied by (1 + this x points) ^ (its tier).
-        /// </summary>
         public double oddsGrowthPerPoint = 0.15;
 
-        /// <summary>Hours on a planet that count as one progress point.</summary>
         public double hoursPerPoint = 1;
 
-        /// <summary>Most progress points that time alone can give, so idling forever isn't the answer.</summary>
         public double maxTimePoints = 3;
 
-        /// <summary>Bonus multiplier for each rarity, Common first.</summary>
         public double[] bonusScale = { 1, 1.5, 2, 2.75, 3.5 };
 
-        /// <summary>Drawback multiplier for each rarity, Common first. Legendary is always 0.</summary>
         public double[] drawbackScale = { 1, 0.75, 0.5, 0.25, 0 };
 
         public double BonusScale(Rarity r) => Pick(bonusScale, r, 1);
 
         public double DrawbackScale(Rarity r) => r == Rarity.Legendary ? 0 : Pick(drawbackScale, r, 1);
 
-        /// <summary>Seats for this colony number (1 for the first colony).</summary>
+        /*
+        ┌─ CouncilSettings ───────────────────────────────
+        │  seats for a colony number, capped at maxSeats
+        ├─ example ───────────────────────────────────────
+        │      colony 1  →  3; colony 5  →  4; colony 10  →  5
+        */
         public int SeatsFor(int colonyNumber)
         {
             int seats = startingSeats;
@@ -139,17 +193,24 @@ namespace Driftward.Drift
             return Math.Max(0, Math.Min(maxSeats, seats));
         }
 
-        /// <summary>
-        /// Progress points for a colony: its level (0 = Landing Pod, 2 =
-        /// Village, 4 = Thriving Colony) plus time on the planet, capped.
-        /// </summary>
+        /*
+        ┌─ CouncilSettings ───────────────────────────────
+        │  level plus hours on the planet, time capped at maxTimePoints
+        ├─ example ───────────────────────────────────────
+        │      Village (2), 90 min  →  3.5; Village, 10 h  →  5
+        */
         public double ProgressPoints(int levelReached, double secondsPlayed)
         {
             double time = hoursPerPoint > 0 ? secondsPlayed / 3600.0 / hoursPerPoint : 0;
             return Math.Max(0, levelReached) + Math.Max(0, Math.Min(maxTimePoints, time));
         }
 
-        /// <summary>The chance of each rarity for one leader in a draw, Common first. Adds up to 1.</summary>
+        /*
+        ┌─ CouncilSettings ───────────────────────────────
+        │  each rarity's chance for one leader, Common first, sums to 1
+        ├─ example ───────────────────────────────────────
+        │      0 points  →  0.60, 0.25, 0.10, 0.04, 0.01
+        */
         public double[] RarityOdds(double progressPoints)
         {
             int tiers = Enum.GetValues(typeof(Rarity)).Length;
@@ -171,7 +232,12 @@ namespace Driftward.Drift
             return odds;
         }
 
-        /// <summary>The chance a whole draw has at least one Legendary leader.</summary>
+        /*
+        ┌─ CouncilSettings ───────────────────────────────
+        │  chance a whole draw holds at least one Legendary
+        ├─ example ───────────────────────────────────────
+        │      0 points, draw of 5  →  about 0.049
+        */
         public double ChanceOfLegendaryInDraw(double progressPoints) =>
             1 - Math.Pow(1 - RarityOdds(progressPoints)[(int)Rarity.Legendary], Math.Max(0, drawSize));
 
@@ -179,7 +245,14 @@ namespace Driftward.Drift
             table != null && (int)r < table.Length ? Math.Max(0, table[(int)r]) : fallback;
     }
 
-    /// <summary>Draws leaders for a council. The same seed and progress always give the same draw.</summary>
+    /*
+    ┏━ CouncilDraw ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  draws council leaders; same seed and progress, same draw
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      static class
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Draw(…)   →  List<Leader>
+    */
     public static class CouncilDraw
     {
         public static List<Leader> Draw(IReadOnlyList<LeaderArchetype> archetypes, CouncilSettings council, double progressPoints, int seed)

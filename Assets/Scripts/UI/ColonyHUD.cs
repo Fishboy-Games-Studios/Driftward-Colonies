@@ -1,3 +1,10 @@
+/*
+╔═ ColonyHUD.cs ════════════════════════════════════════════════════════════════════════
+║  ui · hud
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      Canvas  →  MoneyLoopTest scene
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using Driftward.Economy;
 using TMPro;
 using UnityEngine;
@@ -5,14 +12,39 @@ using UnityEngine.UI;
 
 namespace Driftward.UI
 {
-    /// <summary>
-    /// The on-screen display for the colony: shows credits and production
-    /// per second, the resource bar, a goal line suggesting the next step,
-    /// and a list with one row per building to buy.
-    ///
-    /// Put this on the Canvas, then drag the Colony object, the two text
-    /// fields, the row template and the list's container into its slots.
-    /// </summary>
+    /*
+    ┏━ ColonyHUD ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  shows credits, resources, level, goal, terraforming and the building list
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      MonoBehaviour
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      economy                  ColonyEconomy     the Colony object
+    ┃      creditsText              TextMeshProUGUI
+    ┃      productionText           TextMeshProUGUI
+    ┃      resourceText             TextMeshProUGUI   made / needed per resource
+    ┃      levelText                TextMeshProUGUI
+    ┃      populationText           TextMeshProUGUI
+    ┃      goalText                 TextMeshProUGUI
+    ┃      projectText              TextMeshProUGUI
+    ┃      projectButton            Button            starts the current project
+    ┃      projectButtonText        TextMeshProUGUI
+    ┃      celebrationSeconds       float             6 s, min 0
+    ┃      rowTemplate              BuildingRow       hidden, copied per building
+    ┃      rowContainer             Transform         usually a Vertical Layout Group
+    ┃      welcomeBackPanel         GameObject        optional, hidden at start
+    ┃      welcomeBackText          TextMeshProUGUI   optional
+    ┃      welcomeBackCloseButton   Button            optional
+    ┃      Suffixes                 string[]          "", K, M, B … Dc
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      CreditsLine(ColonyEconomyModel)         →  string
+    ┃      ResourceLine(ColonyEconomyModel)        →  string
+    ┃      LevelLine(ColonyEconomyModel)           →  string
+    ┃      ProjectLine(ColonyEconomyModel)         →  string
+    ┃      BonusLine(TerraformProjectDefinition)   →  string
+    ┃      FormatNumber(double)                    →  string
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Canvas in the scene   lives for the scene
+    */
     public class ColonyHUD : MonoBehaviour
     {
         // These are the "slots" you fill in the Inspector by dragging objects in.
@@ -280,11 +312,15 @@ namespace Driftward.UI
             }
         }
 
-        /// <summary>Credits with Crystals beside them, for example "Credits: 1.2K   Crystals: 14".</summary>
+        /*
+        ┌─ ColonyHUD ─────────────────────────────────────
+        │  writes credits with Crystals beside them
+        ├─ example ───────────────────────────────────────
+        │      1234 credits, 14 Crystals  →  "Credits: 1.23K   Crystals: 14"
+        */
         public static string CreditsLine(ColonyEconomyModel model) =>
             $"Credits: {FormatNumber(model.Credits)}   <color=#7359D9>Crystals: {model.Crystals}</color>";
 
-        /// <summary>Credits per second, with the Sunny Spell when one is running.</summary>
         public static string ProductionLine(ColonyEconomyModel model)
         {
             string line = $"+{FormatNumber(model.BoostedCreditsPerSecond)} credits / sec";
@@ -293,10 +329,12 @@ namespace Driftward.UI
                 : line;
         }
 
-        /// <summary>
-        /// The terraforming line, for example
-        /// "Fresh Air 42%: spare Sunlight +18/sec, about 3m left".
-        /// </summary>
+        /*
+        ┌─ ColonyHUD ─────────────────────────────────────
+        │  writes the running project's progress, feed and time left
+        ├─ example ───────────────────────────────────────
+        │      Fresh Air at 42%  →  "Fresh Air 42%: spare Sunlight +18/sec, about 3m left"
+        */
         public static string ProjectLine(ColonyEconomyModel model)
         {
             TerraformProjectDefinition p = model.CurrentProject;
@@ -326,7 +364,12 @@ namespace Driftward.UI
             return $"<b>{p.displayName} {percent}%</b>: spare {feeds} +{FormatNumber(rate)}/sec, about {FormatDuration(System.TimeSpan.FromSeconds(model.ProjectSecondsLeft))} left";
         }
 
-        /// <summary>What a finished project gives, for example "Happiness can go 20% higher."</summary>
+        /*
+        ┌─ ColonyHUD ─────────────────────────────────────
+        │  says what a finished project gives
+        ├─ example ───────────────────────────────────────
+        │      happinessCapBonus 0.2  →  "Happiness can go 20% higher."
+        */
         public static string BonusLine(TerraformProjectDefinition p)
         {
             var parts = new System.Collections.Generic.List<string>();
@@ -381,12 +424,12 @@ namespace Driftward.UI
             return string.Join(", ", names.GetRange(0, names.Count - 1)) + " and " + names[names.Count - 1];
         }
 
-        /// <summary>
-        /// The resource bar's text, for example "Sunlight 12/8   Water 3/6".
-        /// Made / needed per second. Green when there's enough, red when
-        /// short, grey when nothing uses it yet. Colonists have their own
-        /// line (PopulationLine).
-        /// </summary>
+        /*
+        ┌─ ColonyHUD ─────────────────────────────────────
+        │  writes made / needed per resource, coloured green, red or grey
+        ├─ example ───────────────────────────────────────
+        │      Sunlight 12 of 8, Water 3 of 6  →  "Sunlight 12/8   Water 3/6"
+        */
         public static string ResourceLine(ColonyEconomyModel model)
         {
             var parts = new System.Collections.Generic.List<string>();
@@ -412,11 +455,12 @@ namespace Driftward.UI
             return string.Join("   ", parts);
         }
 
-        /// <summary>
-        /// The colony level and what the next one needs, for example
-        /// "Outpost   Next: Village needs 60 colonists (34), 60% Happiness".
-        /// Each requirement is green when met and red when not.
-        /// </summary>
+        /*
+        ┌─ ColonyHUD ─────────────────────────────────────
+        │  writes the level and the next one's needs, green or red each
+        ├─ example ───────────────────────────────────────
+        │      Outpost, 34 colonists  →  "Outpost   Next: Village needs 60 colonists (34), 60% Happiness"
+        */
         public static string LevelLine(ColonyEconomyModel model)
         {
             string line = $"<b>{model.LevelName}</b>";
@@ -450,12 +494,12 @@ namespace Driftward.UI
         private const string Green = "#1E8A3E";
         private const string Red = "#C62828";
 
-        /// <summary>
-        /// Population and Happiness, for example
-        /// "Population 24 (12 at work)   Happiness 72% (x1.22 income)".
-        /// Happiness is green from 60%, amber from 40%, red below. The crew
-        /// count turns red when there aren't enough colonists to go round.
-        /// </summary>
+        /*
+        ┌─ ColonyHUD ─────────────────────────────────────
+        │  writes population, crew and Happiness, coloured by thresholds
+        ├─ example ───────────────────────────────────────
+        │      24 colonists, 12 crew, 72%  →  "Population 24 (12 at work)   Happiness 72% (x1.22 income)"
+        */
         public static string PopulationLine(ColonyEconomyModel model)
         {
             double population = model.Population;
@@ -473,13 +517,23 @@ namespace Driftward.UI
             return $"{people}   {mood}";
         }
 
-        /// <summary>The popup's text, for example "Welcome back!\nYou were away 2h 5m\nand earned 7.50K credits."</summary>
+        /*
+        ┌─ ColonyHUD ─────────────────────────────────────
+        │  builds the welcome back popup's text
+        ├─ example ───────────────────────────────────────
+        │      7500, 2 h 5 m  →  "Welcome back!\nYou were away 2h 5m\nand earned 7.50K credits."
+        */
         public static string WelcomeBackMessage(double earned, System.TimeSpan away)
         {
             return $"Welcome back!\nYou were away {FormatDuration(away)}\nand earned {FormatNumber(earned)} credits.";
         }
 
-        /// <summary>Short, friendly time: "45s", "12m", "2h 5m", "8h".</summary>
+        /*
+        ┌─ ColonyHUD ─────────────────────────────────────
+        │  writes a time span as short, friendly text
+        ├─ example ───────────────────────────────────────
+        │      2 h 5 m  →  "2h 5m"
+        */
         public static string FormatDuration(System.TimeSpan time)
         {
             if (time.TotalMinutes < 1)
@@ -496,10 +550,12 @@ namespace Driftward.UI
             return time.Minutes == 0 ? $"{hours}h" : $"{hours}h {time.Minutes}m";
         }
 
-        /// <summary>
-        /// Turns a number into short text: 950 → "950", 1234 → "1.23K",
-        /// 3400000 → "3.40M".
-        /// </summary>
+        /*
+        ┌─ ColonyHUD ─────────────────────────────────────
+        │  shortens a number with K, M, B suffixes, rounding down
+        ├─ example ───────────────────────────────────────
+        │      1234  →  "1.23K"
+        */
         public static string FormatNumber(double value)
         {
             if (value < 1000)

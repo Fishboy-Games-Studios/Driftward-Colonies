@@ -1,3 +1,10 @@
+/*
+╔═ ResearchLab.cs ══════════════════════════════════════════════════════════════════════
+║  game logic · research
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      ColonyEconomy  →  one lab per colony
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -6,15 +13,25 @@ using Driftward.Save;
 
 namespace Driftward.Research
 {
-    /// <summary>
-    /// One colony's Research Lab: what has been studied, what is being
-    /// studied now, and the community building chosen. Pure C#; ColonyEconomy
-    /// keeps one, ticks it, and makes a new one when the colony drifts.
-    ///
-    /// One item is studied at a time. Within a branch, items go in order.
-    /// Finishing Nature unlocks the Seed Vault, Discovery the Observatory,
-    /// and Community a choice of one community building.
-    /// </summary>
+    /*
+    ┏━ ResearchLab ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  tracks one colony's research: done, in progress, community building
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      settings              ResearchSettings
+    ┃      done                  HashSet<string>   item ids
+    ┃      Current               ResearchItem      null when idle, one at a time
+    ┃      Progress              double            study seconds at normal speed
+    ┃      CommunityBuildingId   string            "" until chosen
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      WhyNot(ResearchItem, ColonyEconomyModel)     →  string, "" if it can start
+    ┃      TryStart(ResearchItem, ColonyEconomyModel)   →  bool
+    ┃      Advance(double, double)                      →  ResearchItem
+    ┃      TryChooseCommunityBuilding(string)           →  bool
+    ┃      Modifiers()                                  →  ColonyModifiers
+    ┃      ReadFrom(ColonySaveData)                     →  void
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      ColonyEconomy   new one each colony, after a drift
+    */
     public sealed class ResearchLab
     {
         private readonly ResearchSettings settings;
@@ -27,15 +44,12 @@ namespace Driftward.Research
 
         public ResearchSettings Settings => settings;
 
-        /// <summary>The item being studied, or null.</summary>
         public ResearchItem Current { get; private set; }
 
-        /// <summary>Seconds of study done on Current (at normal speed).</summary>
         public double Progress { get; private set; }
 
         public double CurrentFraction => Current == null ? 0 : Math.Min(1, Progress / Current.StudySeconds);
 
-        /// <summary>The chosen community building's id, or "" if none yet.</summary>
         public string CommunityBuildingId { get; private set; } = "";
 
         public SpecialBuilding CommunityBuilding => settings.CommunityChoices.FirstOrDefault(b => b != null && b.id == CommunityBuildingId);
@@ -52,14 +66,17 @@ namespace Driftward.Research
             return items.Count > 0 && items.All(i => done.Contains(i.id));
         }
 
-        /// <summary>The next item to study in a branch, or null when the branch is finished.</summary>
         public ResearchItem NextIn(ResearchBranch branch) => settings.InBranch(branch).FirstOrDefault(i => !done.Contains(i.id));
 
-        /// <summary>True if any finished item unlocks this feature (for example galaxy_map).</summary>
         public bool HasUnlock(string unlock) =>
             !string.IsNullOrEmpty(unlock) && settings.Items.Any(i => i != null && i.unlock == unlock && done.Contains(i.id));
 
-        /// <summary>Why this item can't start now, or "" if it can.</summary>
+        /*
+        ┌─ ResearchLab ───────────────────────────────────
+        │  says why an item can't start now
+        ├─ example ───────────────────────────────────────
+        │      while studying Compost Beds  →  "Studying Compost Beds."; can start  →  ""
+        */
         public string WhyNot(ResearchItem item, ColonyEconomyModel model)
         {
             if (item == null) return "Nothing to study.";
@@ -73,7 +90,6 @@ namespace Driftward.Research
 
         public bool CanStart(ResearchItem item, ColonyEconomyModel model) => WhyNot(item, model) == "";
 
-        /// <summary>Pays for and starts studying an item. Returns false and changes nothing if it can't.</summary>
         public bool TryStart(ResearchItem item, ColonyEconomyModel model)
         {
             if (!CanStart(item, model) || !model.TrySpendCredits(item.cost))
@@ -86,11 +102,17 @@ namespace Driftward.Research
             return true;
         }
 
-        /// <summary>
-        /// Studies for this many seconds at this speed (1 = normal). Returns
-        /// the item that finished, or null. Leftover time is not carried to
-        /// another item, because the player picks the next one.
-        /// </summary>
+        /*
+        ┌─ ResearchLab ───────────────────────────────────
+        │  studies for a while; leftover time is not carried over
+        ├─ in ────────────────────────────────────────────
+        │      seconds   double
+        │      speed     double   1 = normal
+        ├─ out ───────────────────────────────────────────
+        │      ResearchItem   the item finished, or null
+        ├─ example ───────────────────────────────────────
+        │      5 min item, 4 min done, 120 s  →  that item
+        */
         public ResearchItem Advance(double seconds, double speed = 1)
         {
             if (Current == null || seconds <= 0)
@@ -111,17 +133,20 @@ namespace Driftward.Research
             return finished;
         }
 
-        /// <summary>Study seconds left on Current at this speed.</summary>
         public double SecondsLeft(double speed = 1) =>
             Current == null ? 0 : Math.Max(0, Current.StudySeconds - Progress) / Math.Max(0.01, speed);
 
-        /// <summary>The community buildings to choose from: only once Community is finished and before one is chosen.</summary>
+        /*
+        ┌─ ResearchLab ───────────────────────────────────
+        │  community buildings to pick from, once, after Community
+        ├─ example ───────────────────────────────────────
+        │      Community not finished  →  empty
+        */
         public IReadOnlyList<SpecialBuilding> CommunityOffer() =>
             IsBranchDone(ResearchBranch.Community) && CommunityBuildingId == ""
                 ? settings.CommunityChoices.Where(b => b != null).ToList()
                 : new List<SpecialBuilding>();
 
-        /// <summary>Builds one community building for this colony. Only one per colony.</summary>
         public bool TryChooseCommunityBuilding(string id)
         {
             if (!CommunityOffer().Any(b => b.id == id))
@@ -133,7 +158,6 @@ namespace Driftward.Research
             return true;
         }
 
-        /// <summary>Special buildings this colony has: Seed Vault, Observatory and the community choice.</summary>
         public List<SpecialBuilding> SpecialBuildings()
         {
             var list = new List<SpecialBuilding>();
@@ -143,7 +167,6 @@ namespace Driftward.Research
             return list;
         }
 
-        /// <summary>Every change from finished research and the special buildings.</summary>
         public ColonyModifiers Modifiers()
         {
             var m = new ColonyModifiers();
@@ -160,7 +183,7 @@ namespace Driftward.Research
             return m;
         }
 
-        // ---------- Saving ----------
+        // ─── saving ──────────────────────────────────────────────────────
 
         public void WriteTo(ColonySaveData data)
         {
@@ -170,7 +193,12 @@ namespace Driftward.Research
             data.communityBuilding = CommunityBuildingId;
         }
 
-        /// <summary>Restores from a save. Saves before version 6 have no research. Unknown ids are dropped.</summary>
+        /*
+        ┌─ ResearchLab ───────────────────────────────────
+        │  restores research; unknown ids are dropped
+        ├─ example ───────────────────────────────────────
+        │      version 5 save  →  nothing studied
+        */
         public void ReadFrom(ColonySaveData data)
         {
             done.Clear();

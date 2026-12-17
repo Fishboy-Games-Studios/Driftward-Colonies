@@ -1,32 +1,56 @@
+/*
+╔═ ColonyGoals.cs ══════════════════════════════════════════════════════════════════════
+║  game logic · goal line
+╠═ declares ════════════════════════════════════════════════════════════════════════════
+║      GoalKind      enum
+║      ColonyGoal    struct
+║      ColonyGoals   static class
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      ColonyHUD goal line, BalanceSimulator
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System;
 using System.Collections.Generic;
 
 namespace Driftward.Economy
 {
-    /// <summary>What kind of next step the goal line suggests.</summary>
+    /*
+    ┏━ GoalKind ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  names the kind of next step the goal line suggests
+    ┣━ cases ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      None           nothing to suggest
+    ┃      FixShortage    build what makes a short resource
+    ┃      BuildFirst     unlocked, none owned yet
+    ┃      Unlock         buy more to unlock the next
+    ┃      EarnMore       best credits per credit
+    ┃      Milestone      EarnMore, a few from ×2
+    ┃      LevelUp        colonists or Happiness for the next level
+    ┃      StartProject   pay to start the next project, index -1
+    ┃      FeedProject    build what feeds the running project
+    */
     public enum GoalKind
     {
-        /// <summary>Nothing to suggest.</summary>
         None,
-        /// <summary>A resource is short: build more of what makes it.</summary>
         FixShortage,
-        /// <summary>A building is unlocked but the player has none yet.</summary>
         BuildFirst,
-        /// <summary>Buy more of a building to unlock the next one.</summary>
         Unlock,
-        /// <summary>Buy another of the building that earns the most per credit.</summary>
         EarnMore,
-        /// <summary>Same as EarnMore, but the building is a few away from its next x2 bonus.</summary>
         Milestone,
-        /// <summary>A step toward the next colony level: more colonists or more Happiness.</summary>
         LevelUp,
-        /// <summary>Pay to start the next terraforming project. BuildingIndex is -1.</summary>
         StartProject,
-        /// <summary>Build more of what feeds the running project, so it finishes sooner.</summary>
         FeedProject,
     }
 
-    /// <summary>One suggested next step, and the building it points at.</summary>
+    /*
+    ┏━ ColonyGoal ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  holds one suggested next step and its building
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Kind            GoalKind
+    ┃      BuildingIndex   int      -1 when none
+    ┃      Text            string   "Goal: build your first Hab Dome"
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      ColonyGoals.Next   recomputed as the colony changes
+    */
     public readonly struct ColonyGoal
     {
         public ColonyGoal(GoalKind kind, int buildingIndex, string text)
@@ -38,21 +62,30 @@ namespace Driftward.Economy
 
         public GoalKind Kind { get; }
 
-        /// <summary>The building to buy next, or -1 when there is none.</summary>
         public int BuildingIndex { get; }
 
-        /// <summary>The line shown at the top of the screen, for example "Goal: build your first Hab Dome".</summary>
         public string Text { get; }
 
         public static ColonyGoal None => new ColonyGoal(GoalKind.None, -1, "");
     }
 
-    /// <summary>
-    /// Works out the one most useful next step, so a new player always knows
-    /// what to do: first fix a shortage, then try a new building or unlock the
-    /// next one if it's affordable soon, otherwise build what earns the most.
-    /// Pure C#, so the tests and the balance simulator can use it too.
-    /// </summary>
+    /*
+    ┏━ ColonyGoals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  picks the most useful next step: shortage, new building, income
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      static class
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      PatienceSeconds          const double   120 s saving before suggesting income
+    ┃      SlowProjectSeconds       const double   180 s left before suggesting feeding it
+    ┃      UnlockLookaheadSeconds   const double   600 s of income to chase an unlock
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Next(ColonyEconomyModel)                                   →  ColonyGoal
+    ┃      SecondsToAfford(ColonyEconomyModel, int)                   →  double
+    ┃      BestMakerOf(ColonyEconomyModel, ResourceType)              →  int
+    ┃      FeederOf(ColonyEconomyModel, TerraformProjectDefinition)   →  int
+    ┃      ProjectIsHoldingUpTheColony(ColonyEconomyModel)            →  bool
+    ┃      Plural(string, int)                                        →  string
+    */
     public static class ColonyGoals
     {
         private static readonly ResourceType[] AllResources = (ResourceType[])Enum.GetValues(typeof(ResourceType));
@@ -177,22 +210,10 @@ namespace Driftward.Economy
                 $"Goal: raise Happiness to {next.happiness * 100:0}% to become {Article(next.displayName)} {next.displayName}. Build {Article(name)} {name}.");
         }
 
-        /// <summary>
-        /// How long the goal line will suggest saving up for something new
-        /// before it suggests growing income instead.
-        /// </summary>
         public const double PatienceSeconds = 120;
 
-        /// <summary>
-        /// How slow the running project can be (seconds left) before the goal
-        /// line suggests feeding it (only when the next level needs it).
-        /// </summary>
         public const double SlowProjectSeconds = 180;
 
-        /// <summary>
-        /// The goal line only suggests working toward unlocking a building
-        /// that the player could afford within this many seconds of income.
-        /// </summary>
         public const double UnlockLookaheadSeconds = 600;
 
         // Building more of what feeds the running project, when terraforming
@@ -217,19 +238,23 @@ namespace Driftward.Economy
                 $"Goal: build {Article(name)} {name}. Spare {fed} speeds up {p.displayName} ({model.ProjectFraction * 100:0}%).");
         }
 
-        /// <summary>
-        /// True when the running project is one the next level needs and it
-        /// would take longer than SlowProjectSeconds at today's rate.
-        /// </summary>
+        /*
+        ┌─ ColonyGoals ───────────────────────────────────
+        │  true when the next level waits on a slow running project
+        ├─ example ───────────────────────────────────────
+        │      level needs Fresh Air, 400 s left  →  true
+        */
         public static bool ProjectIsHoldingUpTheColony(ColonyEconomyModel model) =>
             model.CurrentProject != null && model.IsProjectRunning &&
             model.ProjectsNeededForNextLevel.Contains(model.CurrentProject) &&
             model.ProjectSecondsLeft > SlowProjectSeconds;
 
-        /// <summary>
-        /// The unlocked building that adds the most project progress per
-        /// credit, counting only what it makes that feeds the project, or -1.
-        /// </summary>
+        /*
+        ┌─ ColonyGoals ───────────────────────────────────
+        │  the unlocked building adding most project progress per credit
+        ├─ example ───────────────────────────────────────
+        │      Fresh Air fed by Sunlight  →  Sun Catcher's index; none  →  -1
+        */
         public static int FeederOf(ColonyEconomyModel model, TerraformProjectDefinition project)
         {
             int best = -1;
@@ -280,7 +305,14 @@ namespace Driftward.Economy
         private static string FormatCredits(double credits) =>
             credits.ToString("#,0", System.Globalization.CultureInfo.InvariantCulture);
 
-        /// <summary>Seconds of income until the player has this many credits, 0 if they already do.</summary>
+        /*
+        ┌─ ColonyGoals ───────────────────────────────────
+        │  seconds of income until the player has this many credits
+        ├─ out ───────────────────────────────────────────
+        │      double   0 if affordable, ∞ with no income
+        ├─ example ───────────────────────────────────────
+        │      cost 100, have 40, 10/s  →  6
+        */
         public static double SecondsToAfford(double cost, ColonyEconomyModel model)
         {
             double missing = cost - model.Credits;
@@ -292,7 +324,6 @@ namespace Driftward.Economy
             return model.CreditsPerSecond > 0 ? missing / model.CreditsPerSecond : double.PositiveInfinity;
         }
 
-        /// <summary>Seconds of income until the player can afford this building, 0 if they already can.</summary>
         public static double SecondsToAfford(ColonyEconomyModel model, int index)
         {
             double missing = model.GetCost(index) - model.Credits;
@@ -445,10 +476,14 @@ namespace Driftward.Economy
                 owned == 0 ? $"Goal: build your first {name} to earn more credits." : $"Goal: build another {name} to earn more credits.");
         }
 
-        /// <summary>
-        /// The unlocked, buyable building that makes this resource for the
-        /// fewest credits per unit, or -1 if there is none.
-        /// </summary>
+        /*
+        ┌─ ColonyGoals ───────────────────────────────────
+        │  finds the cheapest unlocked maker of a resource, per unit
+        ├─ out ───────────────────────────────────────────
+        │      int   building index, -1 if none
+        ├─ example ───────────────────────────────────────
+        │      Ore before any mine unlocks  →  -1
+        */
         public static int BestMakerOf(ColonyEconomyModel model, ResourceType resource)
         {
             int best = -1;
@@ -477,7 +512,6 @@ namespace Driftward.Economy
             return best;
         }
 
-        /// <summary>How much of a resource is in the list, 0 if none.</summary>
         public static double AmountOf(List<ResourceAmount> list, ResourceType resource)
         {
             double total = 0;
@@ -495,10 +529,20 @@ namespace Driftward.Economy
             return total;
         }
 
-        /// <summary>"Solar Panel" -> "Solar Panels" when there's more than one.</summary>
+        /*
+        ┌─ ColonyGoals ───────────────────────────────────
+        │  adds an s unless the count is 1
+        ├─ example ───────────────────────────────────────
+        │      "Solar Panel", 2  →  "Solar Panels"
+        */
         public static string Plural(string name, int count) => count == 1 ? name : name + "s";
 
-        /// <summary>"a" or "an", for example "an Ice Extractor".</summary>
+        /*
+        ┌─ ColonyGoals ───────────────────────────────────
+        │  picks "a" or "an" from the first letter
+        ├─ example ───────────────────────────────────────
+        │      "Ice Extractor"  →  "an"
+        */
         public static string Article(string name) =>
             !string.IsNullOrEmpty(name) && "AEIOUaeiou".IndexOf(name[0]) >= 0 ? "an" : "a";
     }
