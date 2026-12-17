@@ -1,18 +1,34 @@
-﻿using System;
+﻿/*
+╔═ ColonyEconomy.cs ════════════════════════════════════════════════════════════════════
+║  game logic · economy
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      Colony object  →  MoneyLoopTest scene
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
+using System;
 using Driftward.Save;
 using UnityEngine;
 
 namespace Driftward.Economy
 {
-    /// <summary>
-    /// Connects the money math (ColonyEconomyModel) to Unity: it adds
-    /// earnings every frame, loads the save when the game starts, pays out
-    /// what the colony earned while the game was closed, and saves progress.
-    ///
-    /// Put this on one GameObject in the scene (for example an empty object
-    /// called "Colony") and drag the BuildingCatalog asset into its slot.
-    /// The HUD reads its numbers and calls TryBuyBuilding().
-    /// </summary>
+    /*
+    ┏━ ColonyEconomy ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  runs the colony model each frame, pays offline time, saves
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      MonoBehaviour
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      settings              EconomySettings   tuned in the Inspector
+    ┃      catalog               BuildingCatalog   buildings, prices, output
+    ┃      useSaveFile           bool              true
+    ┃      autoSaveInterval      float             30 s, min 1
+    ┃      LastOfflineEarnings   double            0 if no save
+    ┃      LastOfflineDuration   TimeSpan          zero if no save
+    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      TryBuyBuilding(int)   →  bool
+    ┃      SaveNow()             →  void
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      "Colony" scene object   lives for the scene
+    */
     public class ColonyEconomy : MonoBehaviour
     {
         // [SerializeField] makes a private field show up in the Inspector,
@@ -34,13 +50,10 @@ namespace Driftward.Economy
         public double Credits => model.Credits;
         public double CreditsPerSecond => model.CreditsPerSecond;
 
-        /// <summary>The money math, for reading building counts, prices and output.</summary>
         public ColonyEconomyModel Model => model;
 
-        /// <summary>Credits earned while the game was closed, paid out at start. 0 if none.</summary>
         public double LastOfflineEarnings { get; private set; }
 
-        /// <summary>How long the game was closed before this start. Zero if there was no save.</summary>
         public TimeSpan LastOfflineDuration { get; private set; }
 
         // Unity calls Awake once, when the object is created, before the first frame.
@@ -105,10 +118,6 @@ namespace Driftward.Economy
             SaveNow();
         }
 
-        /// <summary>
-        /// Buys one of the building at this position in the catalog, if the
-        /// player can afford it. Returns true if it was bought.
-        /// </summary>
         public bool TryBuyBuilding(int index)
         {
             bool bought = model.TryBuy(index);
