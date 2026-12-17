@@ -15,10 +15,10 @@ namespace Driftward.Tests.Minigames
     public class MinigameDefinitionTests
     {
         [Test]
-        public void There_are_three_minigames_with_sensible_numbers()
+        public void There_are_six_minigames_with_sensible_numbers()
         {
             string[] guids = AssetDatabase.FindAssets("t:MinigameDefinition", new[] { "Assets/Data/Minigames" });
-            Assert.That(guids.Length, Is.EqualTo(3));
+            Assert.That(guids.Length, Is.EqualTo(6));
             foreach (string guid in guids)
             {
                 string path = AssetDatabase.GUIDToAssetPath(guid);

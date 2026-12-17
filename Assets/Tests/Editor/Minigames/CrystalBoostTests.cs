@@ -99,7 +99,7 @@ namespace Driftward.Tests.Minigames
             model.TryBuySunnySpell();
             model.Tick(100);
             ColonySaveData data = model.ToSaveData(DateTime.UtcNow);
-            Assert.That(data.version, Is.EqualTo(4));
+            Assert.That(data.version, Is.EqualTo(ColonySaveData.CurrentVersion));
             Assert.That(data.crystals, Is.EqualTo(15));
             Assert.That(data.sunnySecondsLeft, Is.EqualTo(500).Within(1e-9));
 

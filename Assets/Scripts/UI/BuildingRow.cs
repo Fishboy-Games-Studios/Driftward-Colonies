@@ -1,10 +1,4 @@
-﻿/*
-╔═ BuildingRow.cs ══════════════════════════════════════════════════════════════════════
-║  ui · building list
-╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      ColonyHUD  →  one row per building
-╚═══════════════════════════════════════════════════════════════════════════════════════
-*/
+using System.Collections.Generic;
 using Driftward.Economy;
 using TMPro;
 using UnityEngine;
@@ -14,46 +8,70 @@ namespace Driftward.UI
 {
     /*
     ┏━ BuildingRow ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃  shows one building's flows, speed, bonus progress and Buy button
+    ┃  shows one building card: icon, flows, status, bonus bar, Buy
     ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      MonoBehaviour
     ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      nameText          TextMeshProUGUI   "???" while locked
-    ┃      descriptionText   TextMeshProUGUI
-    ┃      outputText        TextMeshProUGUI
-    ┃      neededByText      TextMeshProUGUI
-    ┃      milestoneText     TextMeshProUGUI
-    ┃      milestoneBar      GameObject        hidden while locked
-    ┃      milestoneFill     RectTransform     stretched 0 to full width
-    ┃      buyButton         Button
-    ┃      buyButtonText     TextMeshProUGUI   the price
-    ┃      economy           ColonyEconomy     set by Bind
-    ┃      index             int               -1 until bound
+    ┃      Height         const float       236
+    ┃      economy        ColonyEconomy     set by Bind
+    ┃      shell          UiShell
+    ┃      index          int               -1 until bound
+    ┃      nameText       TextMeshProUGUI   "???" while locked
+    ┃      statusText     TextMeshProUGUI
+    ┃      milestoneBar   ProgressBar       hidden while locked
+    ┃      buyButton      Button            price and caption on it
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      Bind(ColonyEconomy, int)                →  void
-    ┃      FlowLine(BuildingDefinition)            →  string
-    ┃      NeededByLine(ColonyEconomyModel, int)   →  string
-    ┃      LockedLine(ColonyEconomyModel, int)     →  string
+    ┃      Create(RectTransform, ColonyEconomy, UiShell, int)   →  BuildingRow
+    ┃      Bind(ColonyEconomy, int)                             →  void
+    ┃      StatusLine(…)                                        →  string
+    ┃      FlowLine(BuildingDefinition)                         →  string
+    ┃      NeededByLine(ColonyEconomyModel, int)                →  string
+    ┃      LockedLine(ColonyEconomyModel, int)                  →  string
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      ColonyHUD.BuildRows   copied from a template row, one per building
+    ┃      ColonyHUD   one per building, through Create
     */
     public class BuildingRow : MonoBehaviour
     {
-        [SerializeField] private TextMeshProUGUI nameText;
-        [SerializeField] private TextMeshProUGUI descriptionText;
-        [SerializeField] private TextMeshProUGUI outputText;
-        [Tooltip("Which buildings need what this one makes, for example \"Needed by: Ice Extractor, Hydroponics Farm\".")]
-        [SerializeField] private TextMeshProUGUI neededByText;
-        [SerializeField] private TextMeshProUGUI milestoneText;
-        [Tooltip("The bar's background, hidden while the building is locked.")]
-        [SerializeField] private GameObject milestoneBar;
-        [Tooltip("The coloured bar inside the progress bar. It is stretched from 0 to full width to show progress to the next bonus.")]
-        [SerializeField] private RectTransform milestoneFill;
-        [SerializeField] private Button buyButton;
-        [SerializeField] private TextMeshProUGUI buyButtonText;
+        public const float Height = 236f;
 
         private ColonyEconomy economy;
+        private UiShell shell;
         private int index = -1;
+
+        private CanvasGroup group;
+        private RectTransform tile;
+        private Image tileIcon;
+        private Image tileBack;
+        private RectTransform countBadge;
+        private TextMeshProUGUI countText;
+        private TextMeshProUGUI nameText;
+        private RectTransform flowRow;
+        private TextMeshProUGUI statusText;
+        private TextMeshProUGUI milestoneText;
+        private ProgressBar milestoneBar;
+        private RectTransform buyRect;
+        private Button buyButton;
+        private TextMeshProUGUI buyPrice;
+        private TextMeshProUGUI buyCaption;
+        private RectTransform textArea;
+        private RectTransform upgradePill;
+        private BuildingUpgrade shownUpgrade;
+
+        private int shownOwned = -1;
+        private int shownState = -1; // 0 locked, 1 unlocked, 2 not for sale
+        private double shownMultiplier = -1;
+
+        public static BuildingRow Create(RectTransform list, ColonyEconomy economy, UiShell shell, int index)
+        {
+            RectTransform rt = UiKit.Child(list, $"Row_{economy.Model.GetDefinition(index).id}", Height);
+            var row = rt.gameObject.AddComponent<BuildingRow>();
+            row.economy = economy;
+            row.shell = shell;
+            row.index = index;
+            row.Build(rt);
+            row.Refresh();
+            return row;
+        }
 
         public void Bind(ColonyEconomy colony, int buildingIndex)
         {
@@ -62,39 +80,67 @@ namespace Driftward.UI
             Refresh();
         }
 
-        private void OnEnable()
+        private void Build(RectTransform rt)
         {
-            if (buyButton != null)
-            {
-                buyButton.onClick.AddListener(OnBuyClicked);
-            }
+            group = rt.gameObject.AddComponent<CanvasGroup>();
+            UiKit.Card(rt, Theme.Card, 34f);
+
+            tile = UiKit.Pinned(rt, "Tile", new Vector2(0, 0.5f), new Vector2(136, 136), new Vector2(22, 6));
+            tileBack = UiKit.Rounded(tile, Color.white, 30f);
+            tileIcon = UiKit.IconImage(UiKit.Fill(tile, "Icon", 18), Icon.House);
+
+            countBadge = UiKit.Pinned(rt, "Count", new Vector2(0, 0), new Vector2(112, 46), new Vector2(34, 18));
+            UiKit.Rounded(countBadge, Theme.Sun, 23f);
+            countText = UiKit.Label(UiKit.Fill(countBadge, "Text", 4), "x0", Theme.Small, Theme.NightDeep, TextAlignmentOptions.Center,
+                heading: true, wrap: false);
+
+            // Shown once the player owns enough to choose one of its two upgrades.
+            upgradePill = UiKit.Pinned(rt, "Upgrade", new Vector2(0, 1), new Vector2(156, 54), new Vector2(12, -4));
+            UiKit.Button(upgradePill, "Upgrade!", Theme.Small, Theme.Violet, OpenUpgrades);
+            upgradePill.gameObject.SetActive(false);
+
+            textArea = UiKit.Anchored(rt, "Text", Vector2.zero, Vector2.one, 180, 18, 272, 18);
+            nameText = UiKit.Label(UiKit.Anchored(textArea, "Name", new Vector2(0, 1), new Vector2(1, 1), 0, -50, 0, 0), "", Theme.Heading,
+                Theme.Cream, TextAlignmentOptions.MidlineLeft, heading: true, wrap: false);
+            flowRow = UiKit.Anchored(textArea, "Flow", new Vector2(0, 1), new Vector2(1, 1), 0, -104, 0, 56);
+            UiKit.Row(flowRow, 6, null, TextAnchor.MiddleLeft);
+            statusText = UiKit.Label(UiKit.Anchored(textArea, "Status", new Vector2(0, 1), new Vector2(1, 1), 0, -148, 0, 106), "", Theme.Small,
+                Theme.SoftText, TextAlignmentOptions.MidlineLeft, wrap: false);
+            milestoneText = UiKit.Label(UiKit.Anchored(textArea, "Milestone", new Vector2(0, 0), new Vector2(1, 0), 0, 18, 0, -50), "", Theme.Small,
+                Theme.FaintText, TextAlignmentOptions.BottomLeft, wrap: false);
+            milestoneBar = UiKit.Bar(UiKit.Anchored(textArea, "Bar", new Vector2(0, 0), new Vector2(1, 0), 0, 0, 0, -14), Theme.Sun, null, 7f);
+
+            buyRect = UiKit.Pinned(rt, "Buy", new Vector2(1, 0.5f), new Vector2(236, 168), new Vector2(-20, 3));
+            buyButton = UiKit.Button(buyRect, null, 0, Theme.Coral, OnBuyClicked);
+            buyCaption = UiKit.Label(UiKit.Anchored(buyRect, "Caption", new Vector2(0, 0.5f), new Vector2(1, 1), 12, 6, 12, 18), "Buy",
+                Theme.Heading, Theme.NightDeep, TextAlignmentOptions.Bottom, heading: true, wrap: false);
+            RectTransform price = UiKit.Anchored(buyRect, "Price", Vector2.zero, new Vector2(1, 0.5f), 12, 20, 12, 4);
+            UiKit.IconImage(UiKit.Pinned(price, "Icon", new Vector2(0, 0.5f), new Vector2(42, 42), new Vector2(8, 0)), Icon.Credits);
+            buyPrice = UiKit.Label(UiKit.Anchored(price, "Text", Vector2.zero, Vector2.one, 54, 0, 4, 0), "", Theme.Heading, Theme.NightDeep,
+                TextAlignmentOptions.MidlineLeft, heading: true, wrap: false);
+            buyButton.GetComponent<ButtonLook>().Refresh();
+            buyButton.GetComponent<PressBounce>().OnRefused = OnRefused;
         }
 
-        private void OnDisable()
-        {
-            if (buyButton != null)
-            {
-                buyButton.onClick.RemoveListener(OnBuyClicked);
-            }
-        }
+        private void OnEnable() => shownState = -1;
 
         private void Update() => Refresh();
 
         private void Refresh()
         {
-            if (economy == null || economy.Model == null || index < 0)
+            if (economy == null || economy.Model == null || index < 0 || nameText == null)
             {
                 return;
             }
 
             ColonyEconomyModel model = economy.Model;
-            if (model.IsUnlocked(index))
+            if (!model.IsUnlocked(index))
             {
-                ShowUnlocked(model);
+                ShowLocked(model);
             }
             else
             {
-                ShowLocked(model);
+                ShowUnlocked(model);
             }
         }
 
@@ -102,64 +148,329 @@ namespace Driftward.UI
         {
             BuildingDefinition building = model.GetDefinition(index);
             int owned = model.GetOwned(index);
-
-            SetText(nameText, $"{building.displayName}  x{owned}");
-            SetText(descriptionText, FlowLine(building));
-
-            // Efficiency: how fast it runs, limited by its scarcest input.
-            double efficiency = model.GetEfficiency(index);
-            string effColor = efficiency >= 0.999 ? "#1E8A3E" : "#C62828";
-            double multiplier = model.GetMultiplier(index);
-            string status = owned > 0 ? $"<color={effColor}>Running at {efficiency * 100:0}%</color>" : building.description;
-            if (owned > 0 && multiplier > 1)
+            bool forSale = model.IsPurchasable(index);
+            int state = forSale ? 1 : 2;
+            BuildingUpgrade upgrade = model.GetChosenUpgrade(index);
+            if (upgrade != shownUpgrade)
             {
-                status += $"   x{multiplier:0} bonus";
-            }
-
-            if (owned > 0 && building.creditsPerSecond > 0)
-            {
-                status += $"   +{ColonyHUD.FormatNumber(model.GetCreditsPerSecond(index))}/sec";
-            }
-
-            SetText(outputText, status);
-            SetText(neededByText, NeededByLine(model, index));
-
-            int next = model.GetNextMilestone(index);
-            SetText(milestoneText, !model.IsPurchasable(index) ? "" :
-                next > 0 ? $"Next bonus at {next}  (x2 output)" : "All bonuses earned");
-
-            if (buyButton != null)
-            {
-                // The Colony HQ can't be bought, so it has no button.
-                buyButton.gameObject.SetActive(model.IsPurchasable(index));
-            }
-
-            if (!model.IsPurchasable(index))
-            {
-                if (milestoneBar != null)
+                shownUpgrade = upgrade;
+                if (shownState == state)
                 {
-                    milestoneBar.SetActive(false);
+                    shownState = -1;
+                    Juice.Pop(transform, 0.08f);
+                }
+            }
+
+            if (shownState != state)
+            {
+                bool wasLocked = shownState == 0;
+                shownState = state;
+                group.alpha = 1f;
+                Color tint = Icons.BuildingTint(building.id);
+                tileBack.color = Theme.WithAlpha(tint, 0.22f);
+                tileIcon.sprite = Icons.Get(Icons.ForBuilding(building.id));
+                UiKit.Set(nameText, upgrade != null ? upgrade.displayName : building.displayName);
+                BuildFlow(model);
+                buyRect.gameObject.SetActive(forSale);
+                textArea.offsetMax = new Vector2(forSale ? -272 : -28, textArea.offsetMax.y);
+                milestoneBar.gameObject.SetActive(forSale);
+                countBadge.gameObject.SetActive(true);
+                if (wasLocked)
+                {
+                    Juice.PopIn(transform);
+                    shell?.Toast($"New building: {building.displayName}!", Icons.ForBuilding(building.id));
+                }
+            }
+
+            if (owned != shownOwned)
+            {
+                if (shownOwned >= 0 && owned > shownOwned)
+                {
+                    Juice.Pop(tile, 0.14f);
+                    Juice.Pop(countBadge, 0.3f);
+                    shell?.Float(tile.position, $"+{owned - shownOwned}", Theme.Mint);
                 }
 
+                shownOwned = owned;
+                UiKit.Set(countText, $"x{owned}");
+            }
+
+            // How well it runs: limited by its scarcest input.
+            double efficiency = model.GetEfficiency(index);
+            double multiplier = model.GetMultiplier(index);
+            if (shownMultiplier >= 0 && multiplier > shownMultiplier)
+            {
+                shell?.Float(tile.position + new Vector3(0, 40, 0), $"x{multiplier:0} output!", Theme.Sun, Theme.Body);
+                Juice.Pop(transform, 0.05f);
+            }
+
+            shownMultiplier = multiplier;
+            UiKit.Set(statusText, StatusLine(model, index, owned, efficiency, multiplier));
+            bool ready = model.IsUpgradeReady(index);
+            if (upgradePill.gameObject.activeSelf != ready)
+            {
+                upgradePill.gameObject.SetActive(ready);
+                if (ready)
+                {
+                    Juice.PopIn(upgradePill);
+                }
+            }
+
+            if (!forSale)
+            {
+                UiKit.Set(milestoneText, NeededByLine(model, index));
                 return;
             }
 
-            if (milestoneBar != null)
+            int next = model.GetNextMilestone(index);
+            UiKit.Set(milestoneText, next > 0 ? $"{owned}/{next} to the next x2 bonus" : "Every bonus earned!");
+            milestoneBar.Value = next > 0 ? model.GetMilestoneProgress(index) : 1f;
+
+            if (model.NeedsFreePlot(index))
             {
-                milestoneBar.SetActive(true);
+                UiKit.Set(buyCaption, "No plot");
+                UiKit.Set(buyPrice, "--");
+            }
+            else if (model.IsAtLimit(index))
+            {
+                UiKit.Set(buyCaption, "Full");
+                UiKit.Set(buyPrice, "--");
+            }
+            else
+            {
+                UiKit.Set(buyPrice, ColonyHUD.FormatNumber(model.GetCost(index)));
+                UiKit.Set(buyCaption, "Buy");
             }
 
-            if (milestoneFill != null)
+            buyButton.interactable = model.CanAfford(index);
+        }
+
+        /*
+        ┌─ BuildingRow ───────────────────────────────────
+        │  says how a building runs, its income and bonus
+        ├─ example ───────────────────────────────────────
+        │      short of Water, 64%  →  Short of Water · 64%
+        */
+        public static string StatusLine(ColonyEconomyModel model, int index, int owned, double efficiency, double multiplier)
+        {
+            BuildingDefinition building = model.GetDefinition(index);
+            if (owned <= 0)
             {
-                // The bar's right edge sits at this fraction of the full width.
-                milestoneFill.anchorMax = new Vector2(model.GetMilestoneProgress(index), 1f);
+                if (model.NeedsFreePlot(index))
+                {
+                    return $"<color={Theme.Tag(Theme.Rose)}>Every {model.Planet.plotName.TrimEnd('s')} is taken ({model.PlotsUsed}/{model.PlotsTotal})</color>";
+                }
+
+                if (model.HasPlotLimit && model.IsPurchasable(index))
+                {
+                    return $"Takes a new {model.Planet.plotName.TrimEnd('s')} ({model.PlotsUsed}/{model.PlotsTotal} used)";
+                }
+
+                return building.description;
             }
 
-            SetText(buyButtonText, $"Buy\n{ColonyHUD.FormatNumber(model.GetCost(index))}");
-            if (buyButton != null)
+            var parts = new List<string>();
+            if (efficiency >= 0.999)
             {
-                // Grey the button out when the player can't afford it.
-                buyButton.interactable = model.CanAfford(index);
+                parts.Add($"<color={Theme.Tag(Theme.Mint)}>Running 100%</color>");
+            }
+            else
+            {
+                string scarce = ScarcestInput(model, building);
+                parts.Add($"<color={Theme.Tag(Theme.Rose)}>{(scarce != null ? $"Short of {scarce}" : "Slowed")} · {efficiency * 100:0}%</color>");
+            }
+
+            if (building.creditsPerSecond > 0)
+            {
+                parts.Add($"<color={Theme.Tag(Theme.Sun)}>+{ColonyHUD.FormatNumber(model.GetCreditsPerSecond(index))}/sec</color>");
+            }
+
+            if (multiplier > 1)
+            {
+                parts.Add($"x{multiplier:0} bonus");
+            }
+
+            int limit = model.GetLimit(index);
+            if (limit >= 0)
+            {
+                Color c = owned >= limit ? Theme.Rose : Theme.Sky;
+                parts.Add($"<color={Theme.Tag(c)}>{owned}/{limit} {model.GetLimitName(index)}</color>");
+            }
+
+            if (model.IsNight && !model.GlowsAtNight(index) && MakesSunlight(model, index))
+            {
+                parts.Add($"<color={Theme.Tag(Theme.Sky)}>Dim at night</color>");
+            }
+
+            return string.Join("  ·  ", parts);
+        }
+
+        private static bool MakesSunlight(ColonyEconomyModel model, int index)
+        {
+            foreach (ResourceAmount a in model.GetMakes(index))
+            {
+                if (a.resource == ResourceType.Sunlight && a.amount > 0)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static string ScarcestInput(ColonyEconomyModel model, BuildingDefinition building)
+        {
+            string worst = null;
+            double lowest = 0.999;
+            int index = -1;
+            for (int i = 0; i < model.BuildingCount; i++)
+            {
+                if (model.GetDefinition(i) == building)
+                {
+                    index = i;
+                }
+            }
+
+            if (index < 0)
+            {
+                return null;
+            }
+
+            foreach (ResourceAmount a in model.GetUses(index))
+            {
+                double s = model.GetSatisfaction(a.resource);
+                if (a.amount > 0 && s < lowest)
+                {
+                    lowest = s;
+                    worst = a.resource.ToString();
+                }
+            }
+
+            return worst;
+        }
+
+        // The uses -> makes line as small icon chips: [sun 2][water 2] > [leaf 3].
+        private void BuildFlow(ColonyEconomyModel model)
+        {
+            for (int i = flowRow.childCount - 1; i >= 0; i--)
+            {
+                Destroy(flowRow.GetChild(i).gameObject);
+            }
+
+            bool any = false;
+            foreach (ResourceAmount a in model.GetUses(index))
+            {
+                FlowChip(Icons.For(a.resource), $"-{Amount(a.amount)}", Theme.Rose);
+                any = true;
+            }
+
+            if (any)
+            {
+                RectTransform arrow = UiKit.Child(flowRow, "Arrow", 40, 34);
+                UiKit.Label(UiKit.Fill(arrow, "Text"), ">", Theme.Body, Theme.FaintText, TextAlignmentOptions.Center, heading: true);
+            }
+
+            foreach (ResourceAmount a in model.GetMakes(index))
+            {
+                FlowChip(Icons.For(a.resource), $"+{Amount(a.amount)}", Theme.Mint);
+            }
+
+            if (model.GetBaseCredits(index) > 0)
+            {
+                FlowChip(Icon.Credits, $"+{Amount(model.GetBaseCredits(index))}", Theme.Sun);
+            }
+
+            if (model.GetBaseCheers(index) > 0)
+            {
+                FlowChip(Icon.Happiness, $"{Amount(model.GetBaseCheers(index))}", Theme.Coral);
+            }
+
+            RectTransform each = UiKit.Child(flowRow, "Each", 40, 110);
+            UiKit.Label(UiKit.Fill(each, "Text"), "/sec each", Theme.Small, Theme.FaintText, TextAlignmentOptions.MidlineLeft, wrap: false);
+        }
+
+        // Upgrades make amounts like 6.4, so keep one decimal under 100.
+        public static string Amount(double value) =>
+            value < 100 && System.Math.Abs(value - System.Math.Round(value)) > 0.05
+                ? value.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)
+                : ColonyHUD.FormatNumber(value + 1e-9);
+
+        private void FlowChip(Icon icon, string amount, Color color)
+        {
+            float width = 46 + 16 * amount.Length + 14;
+            RectTransform chip = UiKit.Child(flowRow, "Chip", 42, width);
+            UiKit.Rounded(chip, Theme.WithAlpha(Theme.NightDeep, 0.6f), 21f);
+            UiKit.IconImage(UiKit.Pinned(chip, "Icon", new Vector2(0, 0.5f), new Vector2(32, 32), new Vector2(7, 0)), icon);
+            UiKit.Label(UiKit.Anchored(chip, "Amount", Vector2.zero, Vector2.one, 42, 2, 8, 2), amount, Theme.Small, color,
+                TextAlignmentOptions.MidlineLeft, heading: true, wrap: false);
+        }
+
+        private void ShowLocked(ColonyEconomyModel model)
+        {
+            if (shownState != 0)
+            {
+                shownState = 0;
+                group.alpha = 0.62f;
+                tileBack.color = Theme.WithAlpha(Theme.SoftText, 0.12f);
+                tileIcon.sprite = Icons.Get(Icon.Lock);
+                UiKit.Set(nameText, "???");
+                for (int i = flowRow.childCount - 1; i >= 0; i--)
+                {
+                    Destroy(flowRow.GetChild(i).gameObject);
+                }
+
+                milestoneBar.gameObject.SetActive(false);
+                countBadge.gameObject.SetActive(false);
+                buyRect.gameObject.SetActive(true);
+                textArea.offsetMax = new Vector2(-272, textArea.offsetMax.y);
+                UiKit.Set(milestoneText, "");
+                shownOwned = -1;
+            }
+
+            UiKit.Set(statusText, LockedLine(model, index));
+            UiKit.Set(buyCaption, "Locked");
+            UiKit.Set(buyPrice, "???");
+            buyButton.interactable = false;
+        }
+
+        private void OnRefused()
+        {
+            ColonyEconomyModel model = economy.Model;
+            if (!model.IsUnlocked(index))
+            {
+                shell?.Toast(LockedLine(model, index) + ".", Icon.Lock);
+                return;
+            }
+
+            if (model.NeedsFreePlot(index))
+            {
+                shell?.Toast($"No free {model.Planet.plotName.TrimEnd('s')}. Grow the colony to raise a new island.", Icon.Planet);
+                return;
+            }
+
+            if (model.IsAtLimit(index))
+            {
+                shell?.Toast($"Every {model.GetLimitName(index).TrimEnd('s')} is in use. Terraforming opens more.", Icon.Planet);
+                return;
+            }
+
+            double missing = model.GetCost(index) - model.Credits;
+            shell?.Toast($"Need {ColonyHUD.FormatNumber(System.Math.Ceiling(missing))} more credits for a {model.GetDefinition(index).displayName}.", Icon.Credits);
+        }
+
+        private void OpenUpgrades()
+        {
+            if (economy != null && shell != null)
+            {
+                UpgradePopup.Open(shell, economy, index);
+            }
+        }
+
+        private void OnBuyClicked()
+        {
+            if (economy != null)
+            {
+                economy.TryBuyBuilding(index);
             }
         }
 
@@ -278,25 +589,6 @@ namespace Driftward.UI
             return string.Join(", ", parts);
         }
 
-        private void ShowLocked(ColonyEconomyModel model)
-        {
-            SetText(nameText, "???");
-            SetText(descriptionText, LockedLine(model, index));
-            SetText(outputText, "");
-            SetText(neededByText, "");
-            SetText(milestoneText, "");
-            if (milestoneBar != null)
-            {
-                milestoneBar.SetActive(false);
-            }
-
-            SetText(buyButtonText, "Locked");
-            if (buyButton != null)
-            {
-                buyButton.interactable = false;
-            }
-        }
-
         /*
         ┌─ BuildingRow ───────────────────────────────────
         │  says what unlocks a locked building
@@ -316,20 +608,5 @@ namespace Driftward.UI
             return $"Own {needed} {(needed == 1 ? previous : ColonyGoals.Plural(previous, needed))} to unlock";
         }
 
-        private static void SetText(TextMeshProUGUI field, string value)
-        {
-            if (field != null && field.text != value)
-            {
-                field.text = value;
-            }
-        }
-
-        private void OnBuyClicked()
-        {
-            if (economy != null)
-            {
-                economy.TryBuyBuilding(index);
-            }
-        }
     }
 }

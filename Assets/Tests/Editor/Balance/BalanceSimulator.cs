@@ -11,14 +11,16 @@ namespace Driftward.Tests.Balance
     ┏━ BalanceSimulator ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃  plays the real economy model with a bot, deterministically
     ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      AllStrategies          Strategy[]   Greedy, Guided, Cheapest (report order)
-    ┃      ReportMinutes          int[]        1, 3, 5, 15, 30, 60, 120, 180
+    ┃      AllStrategies          Strategy[]                        Greedy, Guided, Cheapest (report order)
+    ┃      ReportMinutes          int[]                             1, 3, 5, 15, 30, 60, 120, 180
     ┃      buildings              IReadOnlyList<BuildingDefinition>
     ┃      rules                  BuildingRules
     ┃      settings               EconomySettings
-    ┃      TimelineMinutes        const int    120, where pacing matters most
-    ┃      CrystalsPerMinigame    double       5, set from the minigame assets
-    ┃      MinigameEverySeconds   int          600
+    ┃      TimelineMinutes        const int                         120, where pacing matters most
+    ┃      CrystalsPerMinigame    double                            5, set from the minigame assets
+    ┃      MinigameEverySeconds   int                               600
+    ┃      Modifiers              ColonyModifiers                   null for none, simulates a drifted colony
+    ┃      EverySecond            Action<ColonyEconomyModel, int>   hook for systems bots skip, like research
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      Run(Strategy, int)   →  Result
     ┃      Describe(Result)     →  string
@@ -53,6 +55,10 @@ namespace Driftward.Tests.Balance
             { Strategy.Greedy, Strategy.Guided, Strategy.Cheapest, Strategy.GuidedTimeSkip, Strategy.GuidedSunny };
 
         public double CrystalsPerMinigame { get; set; } = 5;
+
+        public ColonyModifiers Modifiers { get; set; }
+
+        public Action<ColonyEconomyModel, int> EverySecond { get; set; }
 
         public int MinigameEverySeconds { get; set; } = 600;
 
@@ -134,7 +140,7 @@ namespace Driftward.Tests.Balance
 
         public Result Run(Strategy strategy, int seconds = 7200)
         {
-            var model = new ColonyEconomyModel(settings, buildings, rules);
+            var model = new ColonyEconomyModel(settings, buildings, rules, Modifiers);
             var result = new Result { Strategy = strategy, Seconds = seconds };
             var shortRun = new Dictionary<ResourceType, int>();
             foreach (ResourceType r in Resources)
@@ -161,6 +167,7 @@ namespace Driftward.Tests.Balance
                 }
 
                 model.Tick(1);
+                EverySecond?.Invoke(model, t);
 
                 if (PlaysMinigames(strategy))
                 {
@@ -356,6 +363,20 @@ namespace Driftward.Tests.Balance
                 return -1; // Saving up for the project.
             }
 
+            if (goal.Kind == GoalKind.ChooseUpgrade)
+            {
+                // A new player takes the first upgrade they can pay for.
+                for (int c = 0; c < model.GetUpgradeCount(goal.BuildingIndex); c++)
+                {
+                    if (model.TryChooseUpgrade(goal.BuildingIndex, c))
+                    {
+                        break;
+                    }
+                }
+
+                return -1;
+            }
+
             if (goal.BuildingIndex < 0)
             {
                 return ChooseCheapest(model);
@@ -530,7 +551,7 @@ namespace Driftward.Tests.Balance
         {
             var data = model.ToSaveData(DateTime.UtcNow);
             data.credits = credits;
-            var copy = new ColonyEconomyModel(settings, buildings, rules);
+            var copy = new ColonyEconomyModel(settings, buildings, rules, Modifiers);
             copy.LoadFrom(data);
             return copy;
         }
