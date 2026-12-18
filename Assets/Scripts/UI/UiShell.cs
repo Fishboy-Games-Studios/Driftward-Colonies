@@ -50,6 +50,7 @@ namespace Driftward.UI
     ┃      Current        UiTab            Colony
     ┃      TopBar         RectTransform    ColonyHUD fills it
     ┃      BubbleLayer    RectTransform    over every tab
+    ┃      Sheet          PullUpSheet      holds boosts and the building list
     ┃      TabChanged     event Action<UiTab>
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      For(RectTransform)                →  UiShell
@@ -96,6 +97,8 @@ namespace Driftward.UI
         public RectTransform FloatLayer => floatLayer;
 
         public RectTransform BubbleLayer { get; private set; }
+
+        public PullUpSheet Sheet { get; private set; }
 
         public event Action<UiTab> TabChanged;
 
@@ -221,9 +224,9 @@ namespace Driftward.UI
             }
         }
 
-        // The Colony tab: goal banner, a window onto the colony, then fixed
-        // slots for terraforming and boosts, and the building list, which
-        // takes the rest.
+        // The Colony tab: goal banner, a window onto the colony, the
+        // terraforming card, then a sheet with the boosts and the building
+        // list. The sheet rests low and slides up over the rest.
         private void BuildColonyPage(RectTransform page)
         {
             RectTransform column = UiKit.Anchored(page, "Column", Vector2.zero, Vector2.one, 0, 30, 0, 30);
@@ -234,15 +237,29 @@ namespace Driftward.UI
             RectTransform window = AddSlot(column, "Window", -1, 1);
             window.GetComponent<LayoutElement>().minHeight = 200;
             AddSlot(column, "Project", -1, 0);
-            AddSlot(column, "Boosts", 112, 0);
+            RectTransform room = AddSlot(column, "SheetRoom", 0, 0);
 
-            // The building list sits on a dark sheet that runs to the tab bar.
-            RectTransform sheet = AddSlot(column, "ListSheet", -1, 2.6f);
-            sheet.GetComponent<LayoutElement>().minHeight = 420;
-            RectTransform sheetBg = UiKit.Anchored(sheet, "Background", Vector2.zero, Vector2.one, -Theme.Margin, -60, -Theme.Margin, 0);
+            // The dark sheet runs to the tab bar, outside the column's layout.
+            RectTransform sheet = UiKit.Anchored(column, "ListSheet", Vector2.zero, new Vector2(1, 0));
+            sheet.pivot = new Vector2(0.5f, 0);
+            sheet.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            RectTransform sheetBg = UiKit.Anchored(sheet, "Background", Vector2.zero, Vector2.one, 0, -60, 0, 0);
             UiKit.Rounded(sheetBg, Theme.Night, 44f, catchTaps: true);
-            RectTransform list = UiKit.Anchored(sheet, "List", Vector2.zero, Vector2.one, -Theme.Margin, 0, -Theme.Margin, 0);
-            slots["List"] = UiKit.Scroll(list, new RectOffset((int)Theme.Margin, (int)Theme.Margin, 24, 40), 18f);
+
+            const float boostHeight = 112f;
+            float listTop = PullUpSheet.HandleHeight + boostHeight + 12f;
+            slots["Boosts"] = UiKit.Anchored(sheet, "Boosts", new Vector2(0, 1), Vector2.one, Theme.Margin,
+                -(PullUpSheet.HandleHeight + boostHeight), Theme.Margin, PullUpSheet.HandleHeight);
+            RectTransform list = UiKit.Anchored(sheet, "List", Vector2.zero, Vector2.one, 0, 0, 0, listTop);
+            slots["List"] = UiKit.Scroll(list, new RectOffset((int)Theme.Margin, (int)Theme.Margin, 12, 40), 18f);
+
+            // The grab handle: a thin pill with a taller, invisible tap area.
+            RectTransform handle = UiKit.Anchored(sheet, "Handle", new Vector2(0, 1), Vector2.one, 0, -PullUpSheet.HandleHeight, 0, -40);
+            UiKit.Button(handle, null, 0, new Color(0, 0, 0, 0), () => Sheet.Toggle());
+            UiKit.Rounded(UiKit.Pinned(sheet, "Pill", new Vector2(0.5f, 1), new Vector2(140, 10), new Vector2(0, -12)), Theme.FaintText, 5f);
+
+            Sheet = sheet.gameObject.AddComponent<PullUpSheet>();
+            Sheet.Init(list.GetComponent<ScrollRect>(), room.GetComponent<LayoutElement>());
         }
 
         private RectTransform AddSlot(RectTransform parent, string name, float height, float flexible)
@@ -518,6 +535,11 @@ namespace Driftward.UI
             }
 
             instance.ShowTab(t, false);
+            if (t == UiTab.Colony && scroll >= 0)
+            {
+                instance.Sheet.Set(scroll > 0, false);
+            }
+
             if (scroll >= 0)
             {
                 Canvas.ForceUpdateCanvases();
@@ -547,6 +569,7 @@ namespace Driftward.UI
 
             instance.toast = null;
             instance.celebration = null;
+            instance.Sheet.Set(false, false);
             instance.ShowTab(UiTab.Colony, false);
         }
 
@@ -694,13 +717,14 @@ namespace Driftward.UI
     ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      MonoBehaviour
     ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      ColonyHeight   float   0.05, -1 bottom to 1 top
+    ┃      ColonyHeight   float   0.05, 0 when orthographic, -1 to 1
     ┃      Lift           float   0.07 above the window's middle
     ┃      Shell          UiShell
     ┃      LastCentre     float   -1 to 1, for checks
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      UiShell   lives with the shell
     */
+    [DefaultExecutionOrder(100)] // After TopDownCamera has moved the camera.
     public sealed class CameraFraming : MonoBehaviour
     {
         public float ColonyHeight = 0.05f;
@@ -742,8 +766,19 @@ namespace Driftward.UI
 
             cam.ResetProjectionMatrix();
             Matrix4x4 p = cam.projectionMatrix;
-            // Shifts the picture up by (centre - ColonyHeight) in clip space.
-            p[1, 2] = -(Mathf.Clamp(centre + Lift, -1f, 1f) - ColonyHeight);
+            // Shifts the picture up in clip space. A perspective camera shifts
+            // through the z column, an orthographic one through the w column.
+            float aim = Mathf.Clamp(centre + Lift, -1f, 1f);
+            if (cam.orthographic)
+            {
+                // The top-down camera already looks straight at the colony.
+                p[1, 3] = aim;
+            }
+            else
+            {
+                p[1, 2] = -(aim - ColonyHeight);
+            }
+
             cam.projectionMatrix = p;
         }
 

@@ -65,6 +65,8 @@ namespace Driftward.CameraControl
         private bool dragging;
         private Vector3 dragWorldPoint;
         private float lastPinchDistance;
+        private bool pinchOnColony;
+        private bool wasPinching;
 
         public float Zoom => zoom;
 
@@ -126,6 +128,18 @@ namespace Driftward.CameraControl
             {
                 // Pinch to zoom: fingers apart = zoom in.
                 dragging = false;
+                if (!wasPinching)
+                {
+                    // A pinch on a list, popup or minigame isn't for the camera.
+                    wasPinching = true;
+                    pinchOnColony = !IsOverUI(touches[0].touchId) && !IsOverUI(touches[1].touchId);
+                }
+
+                if (!pinchOnColony)
+                {
+                    return;
+                }
+
                 float pinch = Vector2.Distance(touches[0].screenPosition, touches[1].screenPosition);
                 if (lastPinchDistance > 0f && pinch > 0f)
                 {
@@ -137,6 +151,7 @@ namespace Driftward.CameraControl
             }
 
             lastPinchDistance = 0f;
+            wasPinching = false;
             var touch = touches[0];
             bool began = touch.phase == UnityEngine.InputSystem.TouchPhase.Began;
             DragWithPointer(touch.screenPosition, began, IsOverUI(touch.touchId));
@@ -145,6 +160,7 @@ namespace Driftward.CameraControl
         private void HandleMouse()
         {
             lastPinchDistance = 0f;
+            wasPinching = false;
             var mouse = Mouse.current;
             if (mouse == null)
             {

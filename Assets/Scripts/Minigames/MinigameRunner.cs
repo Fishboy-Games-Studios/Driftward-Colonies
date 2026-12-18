@@ -138,6 +138,7 @@ namespace Driftward.Minigames
 
             if (show)
             {
+                PlaceBubble();
                 MinigameDefinition offered = minigames[schedule.OfferedGame];
                 bubbleIcon.sprite = Icons.Get(Icons.ForMinigame(offered.id));
                 UiKit.Set(bubbleTitle, offered.displayName);
@@ -149,6 +150,17 @@ namespace Driftward.Minigames
         }
 
         // The bubble floats over every tab, just above the tab bar on the right.
+        // Over the colony on the Colony tab, so it never covers the Buy buttons;
+        // low in the corner on the others.
+        private void PlaceBubble()
+        {
+            UiShell shell = UiShell.Instance;
+            bool overColony = shell.Current == UiTab.Colony;
+            bool coaching = overColony && shell.Window.Find("TutorialCard") != null;
+            bubbleRect.anchorMin = bubbleRect.anchorMax = bubbleRect.pivot = new Vector2(1, overColony ? 1 : 0);
+            bubbleRect.anchoredPosition = new Vector2(-Theme.Margin, !overColony ? 40 : coaching ? -410 : -145);
+        }
+
         private void BuildBubble()
         {
             UiShell shell = UiShell.For(canvas);

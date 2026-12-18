@@ -78,6 +78,7 @@ namespace Driftward.Tests
         {
             typeof(ColonyHUD), typeof(CrystalBoostBar), typeof(DriftPanel), typeof(ResearchPanel), typeof(DailyPanel),
             typeof(ZoomPanel), typeof(SettingsPanel), typeof(TutorialPanel), typeof(MinigameRunner), typeof(TerraformScenery), typeof(TerraformSky),
+            typeof(ColonyModels),
         };
 
         [Test]
@@ -138,6 +139,7 @@ namespace Driftward.Tests
             Camera main = All<Camera>().Single(c => c.CompareTag("MainCamera"));
             CameraZoomOut link = One<CameraZoomOut>();
 
+            Assert.That(rig.gameObject.activeInHierarchy, Is.True, "the colony is seen from above");
             Assert.That(Field(rig, "targetCamera"), Is.SameAs(main));
             Assert.That(Field(link, "topDownCamera"), Is.SameAs(rig));
             Assert.That(Field(link, "zoomPanel"), Is.SameAs(One<ZoomPanel>()));

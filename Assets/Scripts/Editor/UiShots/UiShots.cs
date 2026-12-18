@@ -188,6 +188,7 @@ namespace Driftward.EditorTools
         private static IEnumerable<KeyValuePair<string, Action>> ShotList(ColonyEconomy economy)
         {
             yield return Shot("02_colony", () => Tab(economy, "Colony", 0f));
+            yield return Shot("02b_sheet_up", () => Tab(economy, "Colony", 0.001f));
             yield return Shot("03_buildings", () => Tab(economy, "Colony", 1f));
             yield return Shot("04_research", () => Tab(economy, "Research", 0f));
             yield return Shot("04b_research_more", () => Tab(economy, "Research", 0.6f));

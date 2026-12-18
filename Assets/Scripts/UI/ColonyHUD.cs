@@ -699,6 +699,15 @@ namespace Driftward.UI
                 rows.Add(BuildingRow.Create(list, economy, shell, i));
             }
 
+            // Buildings you can't buy go last, so the resting sheet shows a Buy button.
+            for (int i = 0; i < rows.Count; i++)
+            {
+                if (!economy.Model.GetDefinition(i).purchasable)
+                {
+                    rows[i].transform.SetAsLastSibling();
+                }
+            }
+
             RectTransform more = UiKit.Child(list, "MoreToDiscover", 70);
             moreToDiscover = UiKit.Label(UiKit.Fill(more, "Text"), "", Theme.Small, Theme.FaintText, TextAlignmentOptions.Center);
             builtFor = economy.Model.BuildingCount;

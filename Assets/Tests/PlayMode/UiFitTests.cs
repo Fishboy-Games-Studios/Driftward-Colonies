@@ -21,6 +21,7 @@ using Driftward.Zoom;
 using NUnit.Framework;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 
@@ -154,6 +155,7 @@ namespace Driftward.Tests
                 yield return CheckAllSizes(canvasRect, $"{tab} tab", () => shell.ShowTab(tab));
             }
 
+            yield return CheckAllSizes(canvasRect, "Colony tab, sheet up", () => shell.Sheet.Set(true, true));
             yield return CheckAllSizes(canvasRect, "toast", () =>
                 shell.Toast("Needs 999.99Qa more credits. Play minigames and claim your daily gifts to get there!", Icon.Credits));
             yield return CheckAllSizes(canvasRect, "celebration", () =>
@@ -182,6 +184,62 @@ namespace Driftward.Tests
             yield return CheckAllSizes(canvasRect, "daily, all done", () => shell.ShowTab(UiTab.Daily));
 
             Assert.That(problems, Is.Empty, string.Join("\n", problems.Distinct().Take(40)));
+        }
+
+        [UnityTest]
+        public IEnumerator The_building_list_pulls_up_and_back_down()
+        {
+#if UNITY_EDITOR
+            yield return UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(ScenePath,
+                new LoadSceneParameters(LoadSceneMode.Single));
+#else
+            Assert.Ignore("Needs the editor to open the scene.");
+            yield break;
+#endif
+            NoSaving(Object.FindAnyObjectByType<ColonyEconomy>());
+            yield return Frames(3);
+            PullUpSheet sheet = UiShell.Instance.Sheet;
+            var list = sheet.GetComponentInChildren<UnityEngine.UI.ScrollRect>();
+            float scale = sheet.GetComponentInParent<Canvas>().rootCanvas.scaleFactor;
+            float rest = sheet.Height;
+            Assert.That(sheet.IsUp, Is.False);
+            Assert.That(list.vertical, Is.False, "the resting list pulls the sheet instead of scrolling");
+
+            yield return Drag(list.gameObject, 500f * scale);
+            Assert.That(sheet.IsUp, Is.True, "dragging the list up opens the sheet");
+            Assert.That(sheet.Height, Is.GreaterThan(rest * 1.8f));
+            Assert.That(list.vertical, Is.True);
+            float full = sheet.Height;
+
+            yield return Drag(list.gameObject, 200f * scale);
+            Assert.That(sheet.Height, Is.EqualTo(full).Within(1f), "an open list scrolls");
+            list.verticalNormalizedPosition = 1f;
+            list.StopMovement();
+            yield return null;
+
+            yield return Drag(list.gameObject, -500f * scale);
+            Assert.That(sheet.IsUp, Is.False, "pulling down from the top closes it");
+            Assert.That(sheet.Height, Is.EqualTo(rest).Within(1f));
+
+            sheet.Toggle();
+            UiShell.Instance.ShowTab(UiTab.Research);
+            Assert.That(sheet.Height, Is.EqualTo(full).Within(1f), "leaving the tab finishes the slide");
+        }
+
+        private static IEnumerator Drag(GameObject target, float by)
+        {
+            var e = new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left, pressPosition = new Vector2(200, 300) };
+            e.position = e.pressPosition + new Vector2(0, by * 0.05f);
+            ExecuteEvents.Execute(target, e, ExecuteEvents.beginDragHandler);
+            for (int i = 1; i <= 10; i++)
+            {
+                e.position = e.pressPosition + new Vector2(0, by * i / 10f);
+                ExecuteEvents.Execute(target, e, ExecuteEvents.dragHandler);
+                yield return null;
+            }
+
+            ExecuteEvents.Execute(target, e, ExecuteEvents.endDragHandler);
+            yield return new WaitForSecondsRealtime(0.5f);
         }
 
         private static void NoSaving(ColonyEconomy economy) =>
