@@ -1,3 +1,13 @@
+/*
+╔═ ColonyHUD.cs ════════════════════════════════════════════════════════════════════════
+║  ui · colony screen
+╠═ declares ════════════════════════════════════════════════════════════════════════════
+║      ColonyHUD   MonoBehaviour
+║      Chip        class
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      FullGame and MoneyLoopTest scenes  →  Colony tab
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System.Collections.Generic;
 using Driftward.Economy;
 using TMPro;

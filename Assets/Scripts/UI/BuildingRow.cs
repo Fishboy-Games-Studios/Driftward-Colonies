@@ -1,3 +1,10 @@
+/*
+╔═ BuildingRow.cs ══════════════════════════════════════════════════════════════════════
+║  ui · buildings
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      ColonyHUD  →  one card per building
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System.Collections.Generic;
 using Driftward.Economy;
 using TMPro;

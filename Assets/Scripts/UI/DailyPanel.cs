@@ -1,3 +1,13 @@
+/*
+╔═ DailyPanel.cs ═══════════════════════════════════════════════════════════════════════
+║  ui · daily rewards
+╠═ declares ════════════════════════════════════════════════════════════════════════════
+║      DailyPanel    MonoBehaviour
+║      MissionCard   class
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      FullGame and MoneyLoopTest scenes  →  Daily tab
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
 using System.Collections.Generic;
 using System.Linq;
 using Driftward.Daily;
