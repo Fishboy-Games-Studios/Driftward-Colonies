@@ -94,6 +94,19 @@ namespace Driftward.Tests
         }
 
         [Test]
+        public void Replay_shows_the_story_again_from_the_first_line()
+        {
+            StoryIntro s = Fresh();
+            s.Next();
+            s.Skip();
+
+            s.Replay();
+
+            Assert.That(s.Seen, Is.False);
+            Assert.That(s.Index, Is.EqualTo(0));
+        }
+
+        [Test]
         public void Every_line_is_short_enough_for_one_screen()
         {
             foreach (string line in StoryIntro.Lines)

@@ -74,6 +74,13 @@ namespace Driftward.Onboarding
 
         public void Skip() => Seen = true;
 
+        // For playtesting: shows the story again from the first line.
+        public void Replay()
+        {
+            Index = 0;
+            Seen = false;
+        }
+
         // ─── saving ──────────────────────────────────────────────────────
 
         public void WriteTo(ColonySaveData data) => data.introSeen = Seen;
