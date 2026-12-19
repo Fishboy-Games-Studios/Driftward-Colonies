@@ -32,6 +32,8 @@
     productName: 'Driftward Colonies',
     productVersion: '0.1.0',
     autoSyncPersistentDataPath: true,
+    // Unity 6.7 throws this after handling a touch; the game carries on, so don't show an alert.
+    errorHandler: message => String(message).includes('SuspendError'),
   }, p => { document.querySelector('#fill').style.width = (p * 100) + '%'; })
   .then(() => { document.querySelector('#loading').remove(); })
   .catch(e => { document.querySelector('#status').textContent = 'Could not start: ' + e; });
