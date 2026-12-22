@@ -27,8 +27,9 @@ namespace Driftward.Tests.Balance
     ┏━ BalanceSimTests ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃  plays three simulated hours with bots and writes a balance report
     ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      CatalogPath    const string   "Assets/Data/BuildingCatalog.asset"
-    ┃      AssumedScore   const float    0.6, an average minigame round
+    ┃      CatalogPath       const string   "Assets/Data/BuildingCatalog.asset"
+    ┃      AssumedScore      const float    0.6, an average minigame round
+    ┃      DriftAfterHours   const int      3, longest stay per colony
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      Test Runner, by hand only   [Explicit], report to Console and Temp/balance_report.txt
     */
@@ -117,6 +118,16 @@ namespace Driftward.Tests.Balance
             Debug.Log(report.ToString());
         }
 
+        /*
+        ┌─ BalanceSimTests ───────────────────────────────
+        │  plays five colonies in a row, drifting between them
+        ├─ in ────────────────────────────────────────────
+        │      withResearch   bool            research bot plays too
+        │      report         StringBuilder   lines appended here
+        │      wholeLoop      bool            adds minigames, Sunny Spells, dailies
+        ├─ example ───────────────────────────────────────
+        │      false, report  →  one line block per colony, no research
+        */
         private static void RunDriftChain(bool withResearch, StringBuilder report, bool wholeLoop = false)
         {
             BuildingCatalog catalog = AssetDatabase.LoadAssetAtPath<BuildingCatalog>(CatalogPath);

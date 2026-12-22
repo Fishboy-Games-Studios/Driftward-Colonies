@@ -11,7 +11,12 @@ using UnityEditor;
 
 namespace Driftward.Tests.Minigames
 {
-    // Checks every minigame asset under Assets/Data/Minigames.
+    /*
+    ┏━ MinigameDefinitionTests ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  checks every minigame asset under Assets/Data/Minigames
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Unity Test Runner   EditMode, one per run
+    */
     public class MinigameDefinitionTests
     {
         [Test]

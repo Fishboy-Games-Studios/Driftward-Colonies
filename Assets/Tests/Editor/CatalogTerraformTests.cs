@@ -13,9 +13,12 @@ using UnityEditor;
 
 namespace Driftward.Tests
 {
-    // Checks the real BuildingCatalog asset: the four terraforming projects
-    // are there in order, the colony levels wait on the right ones, and the
-    // balance report's "new things" timeline works.
+    /*
+    ┏━ CatalogTerraformTests ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  checks the real catalog's projects, level gates and balance timeline
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Unity Test Runner   EditMode, one per run
+    */
     public class CatalogTerraformTests
     {
         private const string CatalogPath = "Assets/Data/BuildingCatalog.asset";

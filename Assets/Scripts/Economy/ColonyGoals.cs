@@ -2,7 +2,8 @@
 ╔═ ColonyGoals.cs ══════════════════════════════════════════════════════════════════════
 ║  game logic · goal line
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      ColonyHUD goal line, BalanceSimulator
+║      ColonyHUD goal line, TutorialPanel, BalanceSimulator
+║      GetArticle, FormatPlural  →  UI text in BuildingRow, UpgradePopup, DriftPanel
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using System;
@@ -20,12 +21,12 @@ namespace Driftward.Economy
     ┃      SlowProjectSeconds       const double   180 s left before suggesting feeding it
     ┃      UnlockLookaheadSeconds   const double   600 s of income to chase an unlock
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      GetNextGoal(ColonyEconomyModel)                                 →  ColonyGoal
-    ┃      GetSecondsToAfford(ColonyEconomyModel, int)                     →  double
-    ┃      FindBestMaker(ColonyEconomyModel, ResourceType)                 →  int
-    ┃      FindBestFeeder(ColonyEconomyModel, TerraformProjectDefinition)  →  int
-    ┃      IsProjectHoldingUpColony(ColonyEconomyModel)                    →  bool
-    ┃      FormatPlural(string, int)                                       →  string
+    ┃      GetNextGoal(ColonyEconomyModel)                     →  ColonyGoal
+    ┃      GetArticle(string)                                  →  string
+    ┃      FormatPlural(string, int)                           →  string
+    ┃      GetTotalAmount(List<ResourceAmount>, ResourceType)  →  double
+    ┃      FindBestMaker(ColonyEconomyModel, ResourceType)     →  int
+    ┃      IsProjectHoldingUpColony(ColonyEconomyModel)        →  bool
     */
     public static class ColonyGoals
     {
@@ -284,7 +285,7 @@ namespace Driftward.Economy
 
         /*
         ┌─ ColonyGoals ───────────────────────────────────
-        │  true when the next level waits on a slow running project
+        │  checks the next level waits on a slow running project
         ├─ example ───────────────────────────────────────
         │      level needs Fresh Air, 400 s left  →  true
         */
@@ -295,7 +296,7 @@ namespace Driftward.Economy
 
         /*
         ┌─ ColonyGoals ───────────────────────────────────
-        │  the unlocked building adding most project progress per credit
+        │  finds the unlocked building adding most project progress per credit
         ├─ example ───────────────────────────────────────
         │      Fresh Air fed by Sunlight  →  Sun Catcher's index; none  →  -1
         */
@@ -351,7 +352,7 @@ namespace Driftward.Economy
 
         /*
         ┌─ ColonyGoals ───────────────────────────────────
-        │  seconds of income until the player has this many credits
+        │  counts seconds of income until the player has this many credits
         ├─ out ───────────────────────────────────────────
         │      double   0 if affordable, ∞ with no income
         ├─ example ───────────────────────────────────────
@@ -379,8 +380,6 @@ namespace Driftward.Economy
             return model.CreditsPerSecond > 0 ? missing / model.CreditsPerSecond : double.PositiveInfinity;
         }
 
-        // An unlocked building the player hasn't tried yet, or else a step
-        // toward unlocking the next one.
         // True for a building that earns nothing, cheers no one and makes only
         // things no unlocked building uses yet (a Pebble Quarry before the
         // Trading Post), when the building that would use it is still far off.
@@ -430,6 +429,8 @@ namespace Driftward.Economy
             return false;
         }
 
+        // An unlocked building the player hasn't tried yet, or else a step
+        // toward unlocking the next one.
         private static ColonyGoal FindNewBuildingGoal(ColonyEconomyModel model)
         {
             for (int i = 0; i < model.BuildingCount; i++)
@@ -478,7 +479,7 @@ namespace Driftward.Economy
 
         /*
         ┌─ ColonyGoals ───────────────────────────────────
-        │  best credits per credit within PatienceSeconds, else quickest
+        │  picks the best credits per credit within PatienceSeconds, else quickest
         ├─ out ───────────────────────────────────────────
         │      int   building index, -1 if none
         */

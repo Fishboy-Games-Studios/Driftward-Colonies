@@ -2,7 +2,7 @@
 ╔═ CameraFraming.cs ════════════════════════════════════════════════════════════════════
 ║  ui · shell
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      FullGame scene  →  the first panel to ask
+║      UIShell  →  added when the shell builds
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using UnityEngine;
@@ -67,7 +67,7 @@ namespace Driftward.UI
 
             cam.ResetProjectionMatrix();
             Matrix4x4 projection = cam.projectionMatrix;
-            // Shifts the picture up by (centre - ColonyHeight) in clip space.
+            // Shifts the picture up by (centre + Lift - ColonyHeight) in clip space.
             projection[1, ProjectionOffsetColumn] = -(Mathf.Clamp(centre + Lift, -1f, 1f) - ColonyHeight);
             cam.projectionMatrix = projection;
         }

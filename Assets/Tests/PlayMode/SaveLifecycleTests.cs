@@ -23,11 +23,12 @@ using Object = UnityEngine.Object;
 
 namespace Driftward.Tests
 {
-    // When a running colony saves, and what the player gets on the next start.
-    // SaveFormatTests covers what's inside the file.
-    //
-    // These use the real save path, so the real save files are moved to a
-    // backup folder while each test runs and moved back afterwards.
+    /*
+    ┏━ SaveLifecycleTests ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  checks when a running colony saves and what the next start gets
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Unity Test Runner   PlayMode, one per run; real save files moved aside per test
+    */
     public sealed class SaveLifecycleTests
     {
         private const BindingFlags Private = BindingFlags.NonPublic | BindingFlags.Instance;

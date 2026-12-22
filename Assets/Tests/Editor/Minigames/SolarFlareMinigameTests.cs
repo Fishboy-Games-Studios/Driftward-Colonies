@@ -10,6 +10,12 @@ using NUnit.Framework;
 
 namespace Driftward.Tests.Minigames
 {
+    /*
+    ┏━ SolarFlareMinigameTests ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  checks Solar Flare tap scoring and the marker's swing
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Unity Test Runner   EditMode, one per run
+    */
     public class SolarFlareMinigameTests
     {
         [Test]

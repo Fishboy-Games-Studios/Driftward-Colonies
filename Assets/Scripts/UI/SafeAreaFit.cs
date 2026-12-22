@@ -2,7 +2,7 @@
 ╔═ SafeAreaFit.cs ══════════════════════════════════════════════════════════════════════
 ║  ui · shell
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      FullGame scene  →  the first panel to ask
+║      UIShell, StoryIntroPanel, ZoomPanel, MinigameRunner  →  full-screen layers
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using UnityEngine;
@@ -20,7 +20,7 @@ namespace Driftward.UI
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      GetNormalizedSafeArea()  →  Rect, 0..1 of the screen
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      UIShell, MinigameRunner, ZoomPanel   lives with its rect
+    ┃      UIShell, StoryIntroPanel, ZoomPanel, MinigameRunner   lives with its rect
     */
     public sealed class SafeAreaFit : MonoBehaviour
     {

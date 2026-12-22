@@ -2,7 +2,7 @@
 ╔═ Icon.cs ═════════════════════════════════════════════════════════════════════════════
 ║  ui · icons
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      every panel, through UIKit.IconImage
+║      every panel and minigame, through UIKit and Icons
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 namespace Driftward.UI

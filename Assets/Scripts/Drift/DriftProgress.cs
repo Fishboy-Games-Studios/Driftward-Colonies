@@ -2,7 +2,9 @@
 ╔═ DriftProgress.cs ════════════════════════════════════════════════════════════════════
 ║  game logic · drifting
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      ColonyEconomy  →  saved with the colony
+║      ColonyEconomy         →  saved with the colony
+║      DriftPanel            →  Drift tab
+║      ZoomPanel, GalaxyMap  →  zoom map stops
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using System;
@@ -21,7 +23,7 @@ namespace Driftward.Drift
     ┃      past                 List<PastColony>   oldest first
     ┃      council              List<Leader>
     ┃      PlanetIndex          int                0 = first planet
-    ┃      Planet, NextPlanet   PlanetRules        from DriftSettings.PlanetType
+    ┃      Planet, NextPlanet   PlanetRules        from DriftSettings.GetPlanetType
     ┃      Seed                 int                same draw when reopened
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      DescribeDriftRequirement(ColonyEconomyModel)            →  string, "" when ready
@@ -73,7 +75,7 @@ namespace Driftward.Drift
 
         /*
         ┌─ DriftProgress ─────────────────────────────────
-        │  what the colony still needs before it can drift
+        │  says what the colony still needs before it can drift
         ├─ example ───────────────────────────────────────
         │      at Outpost  →  "Reach Village to drift."; ready  →  ""
         */

@@ -2,7 +2,8 @@
 ╔═ StopKind.cs ═════════════════════════════════════════════════════════════════════════
 ║  game logic · zoom and galaxy map
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      ZoomPanel
+║      GalaxyMap, GalaxyStop  →  kind of each stop
+║      ZoomPanel              →  stop styling
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 namespace Driftward.Zoom

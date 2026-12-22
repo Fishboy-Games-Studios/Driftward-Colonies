@@ -2,7 +2,9 @@
 ╔═ PastColony.cs ═══════════════════════════════════════════════════════════════════════
 ║  game logic · drifting
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      ColonyEconomy  →  saved with the colony
+║      DriftProgress  →  past colonies, saved with the colony
+║      DriftPanel     →  The Road So Far
+║      GalaxyMap      →  past stops on the zoom map
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using System;
@@ -47,7 +49,7 @@ namespace Driftward.Drift
 
         /*
         ┌─ PastColony ────────────────────────────────────
-        │  the lasting bonus this colony gives every later one
+        │  builds the lasting bonus this colony gives every later one
         ├─ example ───────────────────────────────────────
         │      Village (level 2), 1 project, no research  →  +12.5% credits
         */

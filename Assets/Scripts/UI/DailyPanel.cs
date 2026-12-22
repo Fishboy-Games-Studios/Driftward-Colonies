@@ -26,11 +26,9 @@ namespace Driftward.UI
     ┃      shell          UIShell
     ┃      missionCards   Dictionary<int, MissionCard>   by mission index
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      GetTimeUntilNewDay()          →  TimeSpan, to local midnight
-    ┃      FormatButtonText(…)           →  string
-    ┃      FormatGiftText(…)             →  string
-    ┃      FormatWeekText(DailyRewards)  →  string
-    ┃      FormatMissionText(…)          →  string
+    ┃      FormatButtonText(DailyRewards)  →  string
+    ┃      FormatGiftText(DailyRewards)    →  string
+    ┃      FormatWeekText(DailyRewards)    →  string
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      one scene object   lives for the scene
     */

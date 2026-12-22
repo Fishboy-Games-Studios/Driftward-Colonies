@@ -2,7 +2,9 @@
 ╔═ ResearchItem.cs ═════════════════════════════════════════════════════════════════════
 ║  data · research
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      ColonyEconomy  →  Research Settings asset
+║      ResearchSettings  →  items in the Research Settings asset
+║      ResearchLab       →  studied one at a time
+║      ResearchPanel     →  item cards
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using System;

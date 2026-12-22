@@ -2,7 +2,8 @@
 ╔═ ZoomLevel.cs ════════════════════════════════════════════════════════════════════════
 ║  game logic · zoom and galaxy map
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      ZoomPanel
+║      ZoomPanel, GalaxyMap  →  zoom steps
+║      CameraZoomOut         →  opens the Planet view
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 namespace Driftward.Zoom

@@ -2,7 +2,8 @@
 ╔═ MissionDefinition.cs ════════════════════════════════════════════════════════════════
 ║  data · daily rewards
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      ColonyEconomy  →  Daily Settings asset
+║      DailySettings  →  mission pool in the Daily Settings asset
+║      DailyRewards   →  draws today's missions
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using System;

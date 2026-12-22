@@ -51,7 +51,7 @@ namespace Driftward.Economy
     ┃      CreateSaveData(DateTime)        →  ColonySaveData
     ┃      LoadFrom(ColonySaveData)        →  void
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      ColonyEconomy.Awake, tests, balance sim   lives for the scene
+    ┃      ColonyEconomy.CreateColony, tests, balance sim   one per colony, replaced on drift
     */
     public class ColonyEconomyModel
     {
@@ -91,7 +91,7 @@ namespace Driftward.Economy
         private double creditsBonus = 1;
         private readonly double[] outputBonus = new double[AllResources.Length];
 
-        // The building's numbers after its chosen upgrade (see RebuildEffective).
+        // The building's numbers after its chosen upgrade (see UpdateEffectiveNumbers).
         private readonly int[] chosenUpgrade;
         private readonly List<ResourceAmount>[] effUses;
         private readonly List<ResourceAmount>[] effMakes;
@@ -108,6 +108,7 @@ namespace Driftward.Economy
         │      buildings   IReadOnlyList<BuildingDefinition>
         │      rules       BuildingRules     null for Default
         │      modifiers   ColonyModifiers   null for none, as on the first planet
+        │      planet      PlanetRules       null for Plain
         */
         public ColonyEconomyModel(EconomySettings settings, IReadOnlyList<BuildingDefinition> buildings, BuildingRules rules = null,
             ColonyModifiers modifiers = null, PlanetRules planet = null)
@@ -200,7 +201,7 @@ namespace Driftward.Economy
 
         /*
         ┌─ ColonyEconomyModel ────────────────────────────
-        │  supply over demand, at most 1
+        │  divides supply by demand, at most 1
         ├─ example ───────────────────────────────────────
         │      Water 3 of 4 needed  →  0.75; nothing needs it  →  1
         */
@@ -226,7 +227,7 @@ namespace Driftward.Economy
 
         /*
         ┌─ ColonyEconomyModel ────────────────────────────
-        │  extra credits per second from one more of a building
+        │  measures extra credits per second from one more of a building
         ├─ example ───────────────────────────────────────
         │      Hab Dome at 2/s each, fully supplied  →  2
         */
@@ -250,7 +251,7 @@ namespace Driftward.Economy
 
         /*
         ┌─ ColonyEconomyModel ────────────────────────────
-        │  price of the next one, growing with each owned
+        │  prices the next one, growing with each owned
         ├─ example ───────────────────────────────────────
         │      base 10, ×1.15, own 2 past starting  →  13.225
         */
@@ -263,7 +264,7 @@ namespace Driftward.Economy
 
         /*
         ┌─ ColonyEconomyModel ────────────────────────────
-        │  false for the Landing Pod or another planet's signature building
+        │  returns false for the Landing Pod or another planet's signature building
         */
         public bool IsPurchasable(int index) => buildings[index].isPurchasable && IsAvailableHere(index);
 
@@ -274,7 +275,7 @@ namespace Driftward.Economy
 
         /*
         ┌─ ColonyEconomyModel ────────────────────────────
-        │  true when one more fits, credits aside
+        │  checks one more fits, credits aside
         */
         public bool CanBuildMore(int index) => IsPurchasable(index) && IsUnlocked(index) && !IsWaitingForPlot(index) && !IsAtLimit(index);
 
@@ -305,7 +306,7 @@ namespace Driftward.Economy
 
         /*
         ┌─ ColonyEconomyModel ────────────────────────────
-        │  true when a new kind needs a plot but none is free
+        │  checks a new kind needs a plot but none is free
         */
         public bool IsWaitingForPlot(int index) => HasPlotLimit && owned[index] == 0 && PlotsUsed >= PlotsTotal;
 
@@ -465,7 +466,7 @@ namespace Driftward.Economy
 
         /*
         ┌─ ColonyEconomyModel ────────────────────────────
-        │  unlocked by owning enough of the buyable one above
+        │  checks enough of the buyable one above is owned
         ├─ example ───────────────────────────────────────
         │      first buyable, HQ, or already owned  →  true
         */
@@ -562,7 +563,7 @@ namespace Driftward.Economy
 
         /*
         ┌─ ColonyEconomyModel ────────────────────────────
-        │  how far along a project looks, 0 to 1, for visuals
+        │  measures how far along a project looks, 0 to 1, for visuals
         ├─ example ───────────────────────────────────────
         │      done  →  1; running at 40%  →  0.4; not started  →  0
         */
@@ -605,7 +606,7 @@ namespace Driftward.Economy
 
         /*
         ┌─ ColonyEconomyModel ────────────────────────────
-        │  progress per second from spare resources
+        │  sums project progress per second from spare resources
         ├─ example ───────────────────────────────────────
         │      feeds Sunlight 1, 10 spare Sunlight/s  →  10
         */
@@ -631,7 +632,7 @@ namespace Driftward.Economy
 
         /*
         ┌─ ColonyEconomyModel ────────────────────────────
-        │  seconds until the running project finishes at today's rate
+        │  estimates seconds until the running project finishes at today's rate
         ├─ example ───────────────────────────────────────
         │      600 left, 10/s  →  60; not moving  →  ∞
         */
@@ -646,7 +647,7 @@ namespace Driftward.Economy
 
         /*
         ┌─ ColonyEconomyModel ────────────────────────────
-        │  what buildings make beyond what others use, per second
+        │  measures what buildings make beyond what others use, per second
         ├─ example ───────────────────────────────────────
         │      Sunlight 12 made, 8 used  →  4; short  →  0
         */
@@ -728,7 +729,7 @@ namespace Driftward.Economy
 
         /*
         ┌─ ColonyEconomyModel ────────────────────────────
-        │  credit multiplier from projects, past colonies and the council
+        │  multiplies credits for projects, past colonies and the council
         ├─ example ───────────────────────────────────────
         │      one project at 0.25, council +10%  →  1.25 × 1.1 = 1.375
         */
@@ -748,7 +749,7 @@ namespace Driftward.Economy
 
         /*
         ┌─ ColonyEconomyModel ────────────────────────────
-        │  the buyable building just above this one
+        │  finds the buyable building just above this one
         ├─ example ───────────────────────────────────────
         │      first buyable building  →  -1
         */
@@ -797,7 +798,7 @@ namespace Driftward.Economy
 
         /*
         ┌─ ColonyEconomyModel ────────────────────────────
-        │  output bonus, doubled at each milestone reached
+        │  doubles output at each milestone reached
         ├─ example ───────────────────────────────────────
         │      own 60, milestones 25 and 50 reached  →  4
         */
@@ -805,7 +806,7 @@ namespace Driftward.Economy
 
         /*
         ┌─ ColonyEconomyModel ────────────────────────────
-        │  the count where output doubles next
+        │  gives the count where output doubles next
         ├─ example ───────────────────────────────────────
         │      own 30  →  50; own 250  →  -1
         */
@@ -817,7 +818,7 @@ namespace Driftward.Economy
 
         /*
         ┌─ ColonyEconomyModel ────────────────────────────
-        │  progress from the last milestone to the next, 0 to 1
+        │  measures progress from the last milestone to the next, 0 to 1
         ├─ example ───────────────────────────────────────
         │      own 30, between 25 and 50  →  0.2
         */
@@ -865,7 +866,7 @@ namespace Driftward.Economy
 
         /*
         ┌─ ColonyEconomyModel ────────────────────────────
-        │  credit multiplier right now from boosts
+        │  gives the credit multiplier from boosts right now
         ├─ example ───────────────────────────────────────
         │      Sunny Spell running  →  2; none  →  1
         */
@@ -892,7 +893,7 @@ namespace Driftward.Economy
 
         /*
         ┌─ ColonyEconomyModel ────────────────────────────
-        │  credits a Time Skip would pay now, boosts not counted
+        │  works out what a Time Skip would pay now, boosts not counted
         ├─ example ───────────────────────────────────────
         │      10/s, 30 min  →  18000
         */
@@ -977,7 +978,7 @@ namespace Driftward.Economy
 
         /*
         ┌─ ColonyEconomyModel ────────────────────────────
-        │  runs the colony through time away, capped at maxOfflineHours
+        │  runs the colony through time away, capped at MaxOfflineHours
         ├─ in ────────────────────────────────────────────
         │      timeAway   TimeSpan   negative (clock moved back) earns 0
         ├─ out ───────────────────────────────────────────
@@ -1057,6 +1058,12 @@ namespace Driftward.Economy
             }
         }
 
+        /*
+        ┌─ ColonyEconomyModel ────────────────────────────
+        │  adds up output per resource, dimming Sunlight at night unless glowing
+        ├─ example ───────────────────────────────────────
+        │      2 Sun Catchers at 1/s, night 0.2  →  Sunlight 0.4
+        */
         private void RefreshSupply()
         {
             Array.Clear(supply, 0, supply.Length);
@@ -1257,6 +1264,12 @@ namespace Driftward.Economy
             }
         }
 
+        /*
+        ┌─ ColonyEconomyModel ────────────────────────────
+        │  sets owned counts from a save, refunding version 1 upgrades
+        ├─ example ───────────────────────────────────────
+        │      version 2, "solar_panel" 4  →  sun_catcher owned 4
+        */
         private void LoadBuildingCounts(ColonySaveData data)
         {
             if (data.version < FirstVersionWithBuildings)
@@ -1304,7 +1317,7 @@ namespace Driftward.Economy
 
         /*
         ┌─ ColonyEconomyModel ────────────────────────────
-        │  what a version 1 player spent on upgrades
+        │  totals what a version 1 player spent on upgrades
         ├─ example ───────────────────────────────────────
         │      level 2  →  10 + 11.5 = 21.5
         */

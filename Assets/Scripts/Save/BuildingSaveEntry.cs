@@ -2,7 +2,7 @@
 ╔═ BuildingSaveEntry.cs ════════════════════════════════════════════════════════════════
 ║  save · save file
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      SaveSystem  →  JsonUtility, on load and save
+║      ColonySaveData.buildings  →  ColonyEconomyModel save and load
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using System;
@@ -16,7 +16,7 @@ namespace Driftward.Save
     ┃      id      string   BuildingDefinition.id
     ┃      count   int
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      ColonyEconomyModel.ToSaveData   one per building
+    ┃      ColonyEconomyModel.CreateSaveData   one per building
     */
     [Serializable]
     public class BuildingSaveEntry

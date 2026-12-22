@@ -2,7 +2,7 @@
 ╔═ TerraformSky.cs ═════════════════════════════════════════════════════════════════════
 ║  visuals · terraforming
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      MoneyLoopTest scene  →  skybox
+║      FullGame, MoneyLoopTest scenes  →  skybox
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using Driftward.Economy;
@@ -12,7 +12,7 @@ namespace Driftward.UI
 {
     /*
     ┏━ TerraformSky ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃  tints a copy of the procedural sky as Fresh Air and Living Soil progress
+    ┃  tints a copied procedural sky as Fresh Air and Living Soil grow
     ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      MonoBehaviour
     ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -24,8 +24,7 @@ namespace Driftward.UI
     ┃      groundProject               string   "living_soil"
     ┃      dustyGround, livingGround   Color
     ┃      fadeSpeed                   float    1.5, min 0.1
-    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      Apply(Material, float, float)   →  void
+    ┃      nightBrightness             float    0.3, 0 to 1
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      any scene object   needs Skybox/Procedural
     */
@@ -131,6 +130,14 @@ namespace Driftward.UI
             }
         }
 
+        /*
+        ┌─ TerraformSky ──────────────────────────────────
+        │  tints a skybox material to match two project stages
+        ├─ in ────────────────────────────────────────────
+        │      material   Material   Skybox/Procedural
+        │      air        float      Fresh Air stage, 0 to 1
+        │      soil       float      Living Soil stage, 0 to 1
+        */
         public void Apply(Material material, float air, float soil)
         {
             material.SetColor(SkyTintID, Color.Lerp(dustySky, clearSky, air));

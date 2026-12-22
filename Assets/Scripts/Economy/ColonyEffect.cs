@@ -2,7 +2,7 @@
 ╔═ ColonyEffect.cs ═════════════════════════════════════════════════════════════════════
 ║  game logic · lasting bonuses
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      ColonyEconomyModel  →  one per colony
+║      Leader, PastColony, PlanetRules, ResearchItem  →  ColonyModifiers
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using System;
@@ -21,7 +21,8 @@ namespace Driftward.Economy
     ┃      GetScaled(double)  →  ColonyEffect
     ┃      Describe()         →  string
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      LeaderArchetype lists, Leader   serialized or scaled per rarity
+    ┃      LeaderArchetype, PlanetRules, ResearchItem, SpecialBuilding   serialized in assets
+    ┃      Leader, ColonyModifiers.GetEffects                            scaled or summed copies
     */
     [Serializable]
     public class ColonyEffect

@@ -18,8 +18,12 @@ using UnityEngine;
 
 namespace Driftward.Tests
 {
-    // The Research Lab: study over time, branch order, special buildings, the
-    // community choice, the past-colony bonus, and save data.
+    /*
+    ┏━ ResearchTests ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  checks the Research Lab: study, branches, special buildings, saves
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Unity Test Runner   EditMode, one per run
+    */
     public class ResearchTests
     {
         private const string CatalogPath = "Assets/Data/BuildingCatalog.asset";

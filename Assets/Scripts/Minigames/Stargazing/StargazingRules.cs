@@ -2,7 +2,7 @@
 ╔═ StargazingRules.cs ══════════════════════════════════════════════════════════════════
 ║  minigames · Stargazing
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      MinigameRunner  →  Stargazing asset's prefab
+║      StargazingMinigame, tests
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using UnityEngine;
@@ -37,7 +37,7 @@ namespace Driftward.Minigames
 
         /*
         ┌─ StargazingRules ───────────────────────────────
-        │  share of stars found, less a little per plain star tapped
+        │  scores stars found, less a little per plain star tapped
         ├─ example ───────────────────────────────────────
         │      12 found, 2 misses  →  (12 - 1) / 12 ≈ 0.92
         */

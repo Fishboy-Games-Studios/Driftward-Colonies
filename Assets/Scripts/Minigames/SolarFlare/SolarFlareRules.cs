@@ -2,7 +2,7 @@
 ╔═ SolarFlareRules.cs ══════════════════════════════════════════════════════════════════
 ║  minigames · Solar Flare
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      MinigameRunner  →  Solar Flare asset's prefab
+║      SolarFlareMinigame, tests
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using UnityEngine;
@@ -36,7 +36,7 @@ namespace Driftward.Minigames
 
         /*
         ┌─ SolarFlareRules ───────────────────────────────
-        │  seconds for one full swing, quicker each try
+        │  times one full swing, quicker each try
         ├─ example ───────────────────────────────────────
         │      try 0  →  1.8; try 2  →  1.2
         */
@@ -44,7 +44,7 @@ namespace Driftward.Minigames
 
         /*
         ┌─ SolarFlareRules ───────────────────────────────
-        │  the marker's place on the track, -1 left to 1 right
+        │  places the marker on the track, -1 left to 1 right
         ├─ example ───────────────────────────────────────
         │      0 s  →  0; a quarter swing  →  1
         */

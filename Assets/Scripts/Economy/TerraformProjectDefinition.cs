@@ -2,7 +2,7 @@
 ╔═ TerraformProjectDefinition.cs ═══════════════════════════════════════════════════════
 ║  data · terraforming
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      BuildingCatalog.projects  →  one entry per project
+║      BuildingRules.Projects  →  ColonyEconomyModel, ColonyGoals, ColonyHUD, ZoomPanel
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using System;

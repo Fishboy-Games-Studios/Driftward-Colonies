@@ -2,7 +2,8 @@
 ╔═ ResearchPanel.cs ════════════════════════════════════════════════════════════════════
 ║  ui · research
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      MoneyLoopTest scene  →  Research Lab button
+║      FullGame, MoneyLoopTest scenes  →  Research tab
+║      DailyPanel, DriftPanel, SettingsPanel  →  BuildHeader
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using System.Collections.Generic;
@@ -26,12 +27,12 @@ namespace Driftward.UI
     ┃      shell     UIShell
     ┃      cards     List<ItemCard>   one per item
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      GetItemState(…)                                                 →  ItemState
-    ┃      FormatLockedReason(…)                                           →  string
-    ┃      FormatButtonText(…)                                             →  string
-    ┃      FormatIntroText(…)                                              →  string
-    ┃      FormatItemLabel(ResearchLab, ResearchItem, ColonyEconomyModel)  →  string
-    ┃      FormatBuildingChoiceText(…)                                     →  string
+    ┃      BuildHeader(RectTransform, string, Icon)                           →  void
+    ┃      FormatItemLabel(ResearchLab, ResearchItem, ColonyEconomyModel)     →  string
+    ┃      FormatButtonText(ResearchLab, ColonyEconomyModel)                  →  string
+    ┃      FormatBranchTitle(ResearchLab, ResearchBranch)                     →  string
+    ┃      GetItemState(ResearchLab, ResearchItem, ColonyEconomyModel)        →  ItemState
+    ┃      FormatLockedReason(ResearchLab, ResearchItem, ColonyEconomyModel)  →  string
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      one scene object   lives for the scene
     */
@@ -261,6 +262,15 @@ namespace Driftward.UI
         }
 
         // check:allow one-thing choosing only picks which idle status message shows
+        /*
+        ┌─ ResearchPanel ─────────────────────────────────
+        │  shows the current study, or why the lab is idle
+        ├─ in ────────────────────────────────────────────
+        │      lab        ResearchLab
+        │      model      ColonyEconomyModel
+        │      ready      int                  items ready to study
+        │      choosing   bool                 community offer open
+        */
         private void UpdateStatus(ResearchLab lab, ColonyEconomyModel model, int ready, bool choosing)
         {
             double speed = model.Modifiers.ResearchSpeedMultiplier;
@@ -283,6 +293,12 @@ namespace Driftward.UI
                 : "Earn more credits, or finish a branch, to study more.");
         }
 
+        /*
+        ┌─ ResearchPanel ─────────────────────────────────
+        │  says what finishing a branch builds, or what it built
+        ├─ example ───────────────────────────────────────
+        │      Nature, not done  →  "Finish all to build the Seed Vault"
+        */
         private static string FormatBranchReward(ResearchLab lab, ResearchBranch branch)
         {
             switch (branch)
@@ -367,7 +383,7 @@ namespace Driftward.UI
         ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
         ┃      Item   ResearchItem
         ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-        ┃      Refresh()   →  void
+        ┃      Refresh(ResearchLab, ColonyEconomyModel)   →  void
         ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
         ┃      ResearchPanel   one per item
         */
@@ -622,7 +638,7 @@ namespace Driftward.UI
         ┌─ ResearchPanel ─────────────────────────────────
         │  writes an item row: state, name, effects, cost when next
         ├─ example ───────────────────────────────────────
-        │      studied item  →  a done row without cost or time
+        │      Compost Beds, ready  →  "<b>Compost Beds</b>  100 credits, 1m: +15% Harvest"
         */
         public static string FormatItemLabel(ResearchLab lab, ResearchItem item, ColonyEconomyModel model)
         {

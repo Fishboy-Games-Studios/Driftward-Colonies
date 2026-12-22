@@ -14,9 +14,12 @@ using NUnit.Framework;
 
 namespace Driftward.Tests
 {
-    // Checks for terraforming projects: they cost credits to start, are fed
-    // by spare resources, finish one at a time, give lasting bonuses, and
-    // can hold back a colony level.
+    /*
+    ┏━ ColonyTerraformTests ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  checks terraforming projects: start cost, feeding, order, bonuses, level holds
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Unity Test Runner   EditMode, one per run
+    */
     public class ColonyTerraformTests
     {
         private static ResourceAmount MakeAmount(ResourceType resource, double amount) => new ResourceAmount(resource, amount);

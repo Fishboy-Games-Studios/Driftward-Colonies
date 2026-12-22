@@ -15,7 +15,12 @@ using UnityEngine;
 
 namespace Driftward.Tests
 {
-    // The short first-time tutorial built on the goal line.
+    /*
+    ┏━ TutorialTests ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  checks the short first-time tutorial built on the goal line
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Unity Test Runner   EditMode, one per run
+    */
     public class TutorialTests
     {
         private GameObject colonyObject;

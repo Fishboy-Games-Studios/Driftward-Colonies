@@ -26,9 +26,8 @@ namespace Driftward.Economy
     ┃      nightSunlight                        float                1, 0 to 1 of day Sunlight
     ┃      groundColor, skyColor, planetColor   Color                before terraforming
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      Plain                           →  PlanetRules, Meadow, no twist
     ┃      IsNightAt(double)               →  bool
-    ┃      GetSecondsToNextChange(double)  →  double, infinity with no nights
+    ┃      GetSecondsToNextChange(double)  →  double
     ┃      FindLimit(string)               →  BuildingLimit
     ┃      CreateDefaults()                →  List<PlanetRules>
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

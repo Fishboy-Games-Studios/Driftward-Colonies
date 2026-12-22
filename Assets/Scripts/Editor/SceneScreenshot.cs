@@ -2,7 +2,7 @@
 ╔═ SceneScreenshot.cs ══════════════════════════════════════════════════════════════════
 ║  editor tools · screenshots
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      unity-check skill  →  -executeMethod …SceneScreenshot.Capture -screenshotOut folder
+║      unity-check skill  →  -executeMethod …SceneScreenshot.Run -screenshotOut folder
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using System;
@@ -19,8 +19,7 @@ namespace Driftward.EditorTools
     ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      static class
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      Run()                                      →  void
-    ┃      WriteScreenshot(string, string, int, int)  →  void
+    ┃      Run()   →  void
     */
     public static class SceneScreenshot
     {

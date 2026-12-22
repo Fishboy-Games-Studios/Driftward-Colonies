@@ -2,7 +2,7 @@
 ╔═ AudioVolumeHook.cs ══════════════════════════════════════════════════════════════════
 ║  settings · audio
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      any AudioSource  →  follows the Settings screen
+║      SettingsTests  →  no scene or prefab adds it yet
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using UnityEngine;
@@ -18,7 +18,7 @@ namespace Driftward.Settings
     ┃      channel      AudioChannel   Sound by default
     ┃      baseVolume   float          the source's own volume = loudest
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      next to any AudioSource   lives with it
+    ┃      added beside an AudioSource   lives with it
     */
     [RequireComponent(typeof(AudioSource))]
     public sealed class AudioVolumeHook : MonoBehaviour

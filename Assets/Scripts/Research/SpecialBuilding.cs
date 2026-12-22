@@ -2,7 +2,9 @@
 ╔═ SpecialBuilding.cs ══════════════════════════════════════════════════════════════════
 ║  data · research
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      ColonyEconomy  →  Research Settings asset
+║      ResearchSettings  →  branch buildings in the Research Settings asset
+║      ResearchLab       →  unlocked by finished branches
+║      ResearchPanel     →  community building choice
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using System;

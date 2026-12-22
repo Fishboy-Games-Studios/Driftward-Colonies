@@ -2,7 +2,8 @@
 ╔═ CouncilSettings.cs ══════════════════════════════════════════════════════════════════
 ║  game logic · council
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      DriftProgress, DriftPanel
+║      DriftSettings  →  council in the Drift Settings asset
+║      DriftPanel     →  seats and rarity odds
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using System;
@@ -65,7 +66,7 @@ namespace Driftward.Drift
 
         /*
         ┌─ CouncilSettings ───────────────────────────────
-        │  seats for a colony number, capped at maxSeats
+        │  counts seats for a colony number, capped at maxSeats
         ├─ example ───────────────────────────────────────
         │      colony 1  →  3; colony 5  →  4; colony 10  →  5
         */
@@ -82,7 +83,7 @@ namespace Driftward.Drift
 
         /*
         ┌─ CouncilSettings ───────────────────────────────
-        │  level plus hours on the planet, time capped at maxTimePoints
+        │  scores level plus hours played, time capped at maxTimePoints
         ├─ example ───────────────────────────────────────
         │      Village (2), 90 min  →  3.5; Village, 10 h  →  5
         */
@@ -94,7 +95,7 @@ namespace Driftward.Drift
 
         /*
         ┌─ CouncilSettings ───────────────────────────────
-        │  each rarity's chance for one leader, Common first, sums to 1
+        │  gives each rarity's chance for one leader, Common first
         ├─ example ───────────────────────────────────────
         │      0 points  →  0.60, 0.25, 0.10, 0.04, 0.01
         */
@@ -121,7 +122,7 @@ namespace Driftward.Drift
 
         /*
         ┌─ CouncilSettings ───────────────────────────────
-        │  chance a whole draw holds at least one Legendary
+        │  gives the chance a draw holds at least one Legendary
         ├─ example ───────────────────────────────────────
         │      0 points, draw of 5  →  about 0.049
         */

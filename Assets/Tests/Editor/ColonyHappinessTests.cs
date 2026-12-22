@@ -13,8 +13,12 @@ using NUnit.Framework;
 
 namespace Driftward.Tests
 {
-    // Checks for Happiness: social buildings raise it, Water and Harvest
-    // shortages lower it, and it scales what colonists earn.
+    /*
+    ┏━ ColonyHappinessTests ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  checks that social buildings and shortages move Happiness and income
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Unity Test Runner   EditMode, one per run
+    */
     public class ColonyHappinessTests
     {
         private static ResourceAmount MakeAmount(ResourceType resource, double amount) => new ResourceAmount(resource, amount);

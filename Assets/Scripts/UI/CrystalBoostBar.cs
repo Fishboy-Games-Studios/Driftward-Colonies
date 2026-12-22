@@ -2,7 +2,7 @@
 ╔═ CrystalBoostBar.cs ══════════════════════════════════════════════════════════════════
 ║  ui · crystal boosts
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      MoneyLoopTest scene  →  above the building list
+║      FullGame and MoneyLoopTest scenes  →  the Colony tab's Boosts slot
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using Driftward.Economy;
@@ -19,7 +19,7 @@ namespace Driftward.UI
     ┃      MonoBehaviour
     ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      economy   ColonyEconomy
-    ┃      canvas    RectTransform   built here with UIKit
+    ┃      canvas    RectTransform   the shell is built on it
     ┃      shell     UIShell         fills the Colony tab's Boosts slot
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      FormatSunnyLabel(ColonyEconomyModel)  →  string
@@ -123,7 +123,7 @@ namespace Driftward.UI
 
         /*
         ┌─ CrystalBoostBar ───────────────────────────────
-        │  the Sunny Spell button's text, with time left while running
+        │  builds the Sunny Spell label, with time left while running
         ├─ example ───────────────────────────────────────
         │      4 min left  →  "Sunny Spell: 4m left\n<size=24>20 Crystals for more</size>"
         */

@@ -2,7 +2,7 @@
 ╔═ PlayerPrefsStore.cs ═════════════════════════════════════════════════════════════════
 ║  settings · device
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      SettingsPanel, AudioVolumeHook
+║      DeviceSettings.Current  →  the store on devices
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using UnityEngine;

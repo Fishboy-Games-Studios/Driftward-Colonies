@@ -2,7 +2,7 @@
 ╔═ LeaderSave.cs ═══════════════════════════════════════════════════════════════════════
 ║  save · save file
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      SaveSystem  →  JsonUtility, on load and save
+║      ColonySaveData.council  →  DriftProgress save and load
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using System;

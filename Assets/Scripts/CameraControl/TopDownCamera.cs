@@ -3,6 +3,7 @@
 ║  camera · colony view
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
 ║      "CameraRig" object  →  FullGame and TopDownViewTest scenes
+║      CameraZoomOut       →  listens for PushedPastFurthest
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using System;
@@ -245,7 +246,7 @@ namespace Driftward.CameraControl
 
         /*
         ┌─ TopDownCamera ─────────────────────────────────
-        │  true when asking to zoom out while already at max
+        │  checks for a zoom out asked for while already at max
         ├─ example ───────────────────────────────────────
         │      18, wanted 19, max 18  →  true
         */

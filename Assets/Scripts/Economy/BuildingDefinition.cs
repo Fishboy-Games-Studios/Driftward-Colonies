@@ -2,7 +2,7 @@
 ╔═ BuildingDefinition.cs ═══════════════════════════════════════════════════════════════
 ║  data · buildings
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      BuildingCatalog  →  one entry per building
+║      BuildingCatalog.Buildings  →  ColonyEconomyModel, BuildingRow, ColonyHUD
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using System;

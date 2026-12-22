@@ -17,10 +17,10 @@ namespace Driftward.Minigames
     ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      static class
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      AddBackdrop(RectTransform, string, Color)                →  Image
-    ┃      AddBlob(RectTransform, string, Vector2, Vector2, Color)  →  Image
-    ┃      AddIconButton(…)                                         →  Button
-    ┃      ShowFloatingText(Transform, string, Color)               →  void
+    ┃      AddBackdrop(RectTransform, string, Color)                       →  Image
+    ┃      AddBlob(RectTransform, string, Vector2, Vector2, Color)         →  Image
+    ┃      AddIconButton(RectTransform, Icon, Color, Action, bool, float)  →  Button
+    ┃      ShowFloatingText(Transform, string, Color)                      →  void
     */
     public static class MinigameLook
     {

@@ -2,7 +2,7 @@
 ╔═ ColonyGoal.cs ═══════════════════════════════════════════════════════════════════════
 ║  game logic · goal line
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      ColonyHUD goal line, BalanceSimulator
+║      ColonyGoals.GetNextGoal  →  ColonyHUD goal line, TutorialPanel, BalanceSimulator
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 namespace Driftward.Economy
@@ -15,7 +15,7 @@ namespace Driftward.Economy
     ┃      BuildingIndex   int      -1 when none
     ┃      Text            string   "Goal: build your first Hab Dome"
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      ColonyGoals.Next   recomputed as the colony changes
+    ┃      ColonyGoals.GetNextGoal   recomputed as the colony changes
     */
     public readonly struct ColonyGoal
     {

@@ -19,13 +19,12 @@ namespace Driftward.UI
     ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      MonoBehaviour
     ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      economy     ColonyEconomy   set by Init
-    ┃      canvas      RectTransform   set by Init
+    ┃      economy     ColonyEconomy   set by SetUp
+    ┃      canvas      RectTransform   set by SetUp
     ┃      IsShowing   bool            story on screen
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      SetUp(ColonyEconomy, RectTransform)  →  void
     ┃      ShowNextLine()                       →  void
-    ┃      Skip()                               →  void
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      TutorialPanel.Start   added at runtime, scene unchanged
     */

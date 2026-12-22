@@ -13,7 +13,12 @@ using UnityEngine.TestTools;
 
 namespace Driftward.Tests
 {
-    // The background music that starts with the game.
+    /*
+    ┏━ MusicPlayerTests ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  checks the background music starts, loops and follows its volume
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Unity Test Runner   PlayMode, one per run
+    */
     public class MusicPlayerTests
     {
         [UnityTest]

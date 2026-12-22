@@ -2,7 +2,7 @@
 ╔═ Theme.cs ════════════════════════════════════════════════════════════════════════════
 ║  ui · theme
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      every panel and UIKit
+║      UIKit, Icons, every panel and minigame  →  colors, fonts, sizes
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using TMPro;
@@ -19,12 +19,14 @@ namespace Driftward.UI
     ┃      Night, NightDeep                Color          #0f2f38, #0b252d, background and bars
     ┃      Card, CardRaised, Line          Color          #163f4a, #1d4d59, #2a5a66
     ┃      Cream, SoftText, FaintText      Color          #f6f1e7, #bcd3d3, #7fa0a3
-    ┃      Coral                           Color          #ff8d6e, main actions only
-    ┃      Mint, Sun, Sky, Violet          Color          good, credits, water, special
-    ┃      Rose                            Color          short of something, never alone
+    ┃      Coral, CoralDark                Color          #ff8d6e, #d9694d, main actions only
+    ┃      Mint, Sun, Sky, Violet, Clay    Color          #7fdcb5, #ffd27a, #8fd0ee, #c3b5ff, #d6b597
+    ┃      Rose                            Color          #ff7a8a, never alone
+    ┃      Scrim, Disabled                 Color          72% dark teal, #2f5761
     ┃      Display … Small                 const float    64, 46, 36, 29, 23, no other sizes
     ┃      MinSize                         const float    18, smallest a label shrinks to
     ┃      Gap, Margin, Pad, Radius        const float    16, 24, 24, 28
+    ┃      ButtonHeight                    const float    104
     ┃      HeadingFontPath, BodyFontPath   const string   Fonts/Fredoka SDF, Fonts/Nunito SDF
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      Hex(string)                   →  Color

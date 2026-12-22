@@ -40,7 +40,7 @@ namespace Driftward.Economy
     ┃      Research              ResearchLab        null without Research Settings
     ┃      ResearchFinished      event Action<ResearchItem>
     ┃      Daily                 DailyRewards       null without Daily Settings, lasts across drifts
-    ┃      ProgressReset         event Action       after ResetProgress
+    ┃      ProgressReset         event Action       after StartOver
     ┃      Tutorial              Tutorial           lasts across drifts, done for good once ended
     ┃      Intro                 StoryIntro         first launch, or a playtest replay
     ┃      Now                   DateTime           UTC, plus playtest skips
@@ -449,7 +449,7 @@ namespace Driftward.Economy
 
         /*
         ┌─ ColonyEconomy ─────────────────────────────────
-        │  what research adds, council perks included; static for the sim
+        │  sums what research adds, council perks included; static for the sim
         ├─ example ───────────────────────────────────────
         │      no lab, no council  →  no changes
         */

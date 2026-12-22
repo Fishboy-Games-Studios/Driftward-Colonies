@@ -15,7 +15,7 @@ namespace Driftward.UI
 {
     /*
     ┏━ ColonyHUD ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃  builds the colony screen: top bar, goal, level, project, buildings
+    ┃  builds the colony screen: top bar, goal, level, planet, project, buildings
     ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      MonoBehaviour
     ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -26,12 +26,12 @@ namespace Driftward.UI
     ┃      shell           UIShell             Shell
     ┃      rows            List<BuildingRow>   one per building
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      FormatGoal(string)                      →  string
-    ┃      FormatCreditsLine(ColonyEconomyModel)   →  string
-    ┃      FormatResourceLine(ColonyEconomyModel)  →  string
-    ┃      FormatLevelLine(ColonyEconomyModel)     →  string
-    ┃      FormatProjectLine(ColonyEconomyModel)   →  string
-    ┃      FormatNumber(double)                    →  string
+    ┃      FormatNumber(double)                      →  string
+    ┃      FormatDuration(TimeSpan)                  →  string
+    ┃      FormatLevelLine(ColonyEconomyModel)       →  string
+    ┃      FormatProjectLine(ColonyEconomyModel)     →  string
+    ┃      FormatProductionLine(ColonyEconomyModel)  →  string
+    ┃      FormatCreditsLine(ColonyEconomyModel)     →  string
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      any scene object, Colony and Canvas dragged in   lives for the scene
     */
@@ -384,7 +384,7 @@ namespace Driftward.UI
 
         /*
         ┌─ ColonyHUD ─────────────────────────────────────
-        │  lists the planet card's detail lines
+        │  lists the planet popup's lines: twist, gifts, hardships, only-here buildings
         */
         public static List<string> FormatPlanetLines(ColonyEconomyModel model)
         {
@@ -588,6 +588,13 @@ namespace Driftward.UI
                 chipRect.GetComponent<ButtonLook>().Refresh();
             }
 
+            /*
+            ┌─ Chip ──────────────────────────────────────────
+            │  shows a value, with a mint, rose or no mark
+            ├─ in ────────────────────────────────────────────
+            │      text   string
+            │      ok     bool?    true mint, false rose, null no mark
+            */
             public void Show(string text, bool? ok)
             {
                 if (UIKit.TrySetText(value, text) && last != null && text.Length != last.Length)
@@ -980,7 +987,7 @@ namespace Driftward.UI
         ┌─ ColonyHUD ─────────────────────────────────────
         │  writes credits with Crystals beside them
         ├─ example ───────────────────────────────────────
-        │      1234, 14  →  Credits: 1.23K, purple Crystals: 14
+        │      1234, 14  →  "Credits: 1.23K   <color=#7359D9>Crystals: 14</color>"
         */
         public static string FormatCreditsLine(ColonyEconomyModel model) =>
             $"Credits: {FormatNumber(model.Credits)}   <color=#7359D9>Crystals: {model.Crystals}</color>";

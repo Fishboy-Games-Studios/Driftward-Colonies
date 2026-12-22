@@ -22,7 +22,12 @@ using UnityEngine.SceneManagement;
 
 namespace Driftward.Tests
 {
-    // The full playable sandbox scene has every system in it, wired up.
+    /*
+    ┏━ FullGameSceneTests ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  checks the FullGame sandbox scene has every system, wired up
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Unity Test Runner   EditMode, one per run
+    */
     public class FullGameSceneTests
     {
         private const string ScenePath = "Assets/Scenes/Sandbox/FullGame.unity";

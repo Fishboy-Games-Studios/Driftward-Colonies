@@ -2,7 +2,8 @@
 ╔═ AudioChannel.cs ═════════════════════════════════════════════════════════════════════
 ║  settings · device
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      SettingsPanel, AudioVolumeHook
+║      SettingsPanel                    →  Music and Sound rows
+║      DeviceSettings, AudioVolumeHook  →  volume per channel
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 namespace Driftward.Settings

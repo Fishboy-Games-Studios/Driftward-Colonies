@@ -2,7 +2,7 @@
 ╔═ GalaxyMap.cs ════════════════════════════════════════════════════════════════════════
 ║  game logic · zoom and galaxy map
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      ZoomPanel
+║      ZoomPanel  →  zoom steps and the galaxy map
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using System;
@@ -64,7 +64,7 @@ namespace Driftward.Zoom
 
         /*
         ┌─ GalaxyMap ─────────────────────────────────────
-        │  the stops to draw, oldest first, then current, then ahead
+        │  lists the stops to draw: past, current, then ahead
         ├─ example ───────────────────────────────────────
         │      2 past colonies, no charts  →  2 past, current, 4 ahead (1 named)
         */
@@ -212,6 +212,12 @@ namespace Driftward.Zoom
             }
         }
 
+        /*
+        ┌─ GalaxyMap ─────────────────────────────────────
+        │  writes seconds played as rounded hours, minutes or both
+        ├─ example ───────────────────────────────────────
+        │      5400  →  "1h 30m"; 7200  →  "2h"; 600  →  "10m"
+        */
         private static string FormatMinutes(double seconds)
         {
             int minutes = (int)Math.Round(seconds / SecondsPerMinute);

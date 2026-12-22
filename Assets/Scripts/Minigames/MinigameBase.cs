@@ -15,7 +15,7 @@ namespace Driftward.Minigames
     ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      MonoBehaviour, needs RectTransform
     ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      IsFinished    bool            time up or Finish()
+    ┃      IsFinished    bool            time up or StopRound()
     ┃      SecondsLeft   float
     ┃      Elapsed       float           protected
     ┃      Random        System.Random   seeded by the runner

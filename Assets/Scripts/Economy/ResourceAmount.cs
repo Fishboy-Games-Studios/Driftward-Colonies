@@ -2,7 +2,7 @@
 ╔═ ResourceAmount.cs ═══════════════════════════════════════════════════════════════════
 ║  data · buildings
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      BuildingCatalog  →  one entry per building
+║      BuildingDefinition lists  →  ColonyEconomyModel, ColonyGoals, BuildingRow
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using System;
@@ -16,7 +16,9 @@ namespace Driftward.Economy
     ┃      resource   ResourceType
     ┃      amount     double   per second
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      BuildingDefinition lists   serialized in the catalog asset
+    ┃      BuildingDefinition, BuildingUpgrade lists   serialized in the catalog asset
+    ┃      TerraformProjectDefinition lists            serialized in the catalog asset
+    ┃      ColonyEconomyModel                          effective copies, rebuilt on upgrade
     */
     [Serializable]
     public class ResourceAmount

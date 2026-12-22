@@ -26,6 +26,12 @@ using UnityEngine.TestTools;
 
 namespace Driftward.Tests
 {
+    /*
+    ┏━ UIFitTests ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  checks every label fits its box and uses the game fonts
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Unity Test Runner   PlayMode, one per run
+    */
     public sealed class UIFitTests
     {
         private const string ScenePath = "Assets/Scenes/Sandbox/FullGame.unity";
@@ -304,6 +310,15 @@ namespace Driftward.Tests
             yield return WaitFrames(2);
         }
 
+        /*
+        ┌─ UIFitTests ────────────────────────────────────
+        │  adds each visible label's font, size or fit problem
+        ├─ in ────────────────────────────────────────────
+        │      canvas   RectTransform   labels under it
+        │      where    string          prefix for each problem
+        ├─ out ───────────────────────────────────────────
+        │      int   labels checked for fit
+        */
         private int FindFitProblems(RectTransform canvas, string where)
         {
             Canvas.ForceUpdateCanvases();

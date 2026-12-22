@@ -2,7 +2,8 @@
 ╔═ UIKit.cs ════════════════════════════════════════════════════════════════════════════
 ║  ui · helpers
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      MinigameRunner, CrystalBoostBar
+║      UIShell, every panel, Juice  →  builds all UI from code
+║      MinigameRunner, MinigameLook, the minigames  →  minigame screens
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using System;
@@ -18,15 +19,15 @@ namespace Driftward.UI
     ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      static class
     ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      Ink, Paper            Color   cozy HUD colors
-    ┃      Green, Crystal, Sun   Color
+    ┃      Ink, Paper            Color   Theme.Cream, Theme.Card
+    ┃      Green, Crystal, Sun   Color   Theme.Mint, Theme.Sky, Theme.Sun
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      Fill(Transform, string, float)                        →  RectTransform
-    ┃      Box(Transform, string, Vector2, Vector2)              →  RectTransform
-    ┃      Panel(RectTransform, Color, bool)                     →  Image
-    ┃      Text(RectTransform, string, float, Color, …)          →  TextMeshProUGUI
-    ┃      Button(RectTransform, string, float, Color, Action)   →  Button
-    ┃      SetLabel(Button, string)                              →  void
+    ┃      Anchored(Transform, string, Vector2, Vector2, …)       →  RectTransform
+    ┃      Label(RectTransform, string, float, Color, …)          →  TextMeshProUGUI
+    ┃      Pinned(Transform, string, Vector2, Vector2, Vector2)   →  RectTransform
+    ┃      Child(Transform, string, float, float, float)          →  RectTransform
+    ┃      TrySetText(TMP_Text, string)                           →  bool
+    ┃      IconImage(RectTransform, Icon, bool, Color?)           →  Image
     */
     public static class UIKit
     {
@@ -111,6 +112,12 @@ namespace Driftward.UI
             return child;
         }
 
+        /*
+        ┌─ UIKit ─────────────────────────────────────────
+        │  adds a layout child; a size of -1 is left unset
+        ├─ example ───────────────────────────────────────
+        │      "Header", 84  →  child 84 tall, width from layout
+        */
         public static RectTransform Child(Transform parent, string name, float preferredHeight = -1, float preferredWidth = -1, float flexibleWidth = -1)
         {
             RectTransform child = NewRect(parent, name);

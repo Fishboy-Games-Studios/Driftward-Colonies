@@ -20,7 +20,7 @@ namespace Driftward.UI
     ┃      MonoBehaviour
     ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      Height         const float       236
-    ┃      economy        ColonyEconomy     set by Bind
+    ┃      economy        ColonyEconomy     set by Create or SetBuilding
     ┃      shell          UIShell
     ┃      index          int               -1 until bound
     ┃      nameText       TextMeshProUGUI   "???" while locked
@@ -29,8 +29,6 @@ namespace Driftward.UI
     ┃      buyButton      Button            price and caption on it
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      Create(RectTransform, ColonyEconomy, UIShell, int)  →  BuildingRow
-    ┃      SetBuilding(ColonyEconomy, int)                     →  void
-    ┃      FormatStatusLine(…)                                 →  string
     ┃      FormatFlowLine(BuildingDefinition)                  →  string
     ┃      FormatNeededByLine(ColonyEconomyModel, int)         →  string
     ┃      FormatLockedLine(ColonyEconomyModel, int)           →  string
@@ -275,7 +273,10 @@ namespace Driftward.UI
         ┌─ BuildingRow ───────────────────────────────────
         │  redraws the card's look when its sale state changes
         ├─ in ────────────────────────────────────────────
-        │      state     1 for sale, 2 not for sale
+        │      model      ColonyEconomyModel
+        │      building   BuildingDefinition
+        │      upgrade    BuildingUpgrade      null for none
+        │      state      int                  1 for sale, 2 not for sale
         */
         private void RefreshLook(ColonyEconomyModel model, BuildingDefinition building, BuildingUpgrade upgrade, int state)
         {

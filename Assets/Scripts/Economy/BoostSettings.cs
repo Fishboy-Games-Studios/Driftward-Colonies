@@ -2,7 +2,7 @@
 ╔═ BoostSettings.cs ════════════════════════════════════════════════════════════════════
 ║  data · buildings
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      BuildingCatalog.Rules  →  ColonyEconomyModel
+║      BuildingRules.Boosts  →  ColonyEconomyModel, CrystalBoostBar
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using System;
@@ -11,7 +11,7 @@ namespace Driftward.Economy
 {
     /*
     ┏━ BoostSettings ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃  prices and effects of the Crystal boosts
+    ┃  sets prices and effects of the Crystal boosts
     ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      sunnySpellCost         int      20 Crystals
     ┃      sunnySpellMinutes      double   10, stacks when rebought

@@ -11,7 +11,12 @@ using NUnit.Framework;
 
 namespace Driftward.Tests
 {
-    // The short story shown the very first time the game opens.
+    /*
+    ┏━ StoryIntroTests ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  checks the short story shown the first time the game opens
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Unity Test Runner   EditMode, one per run
+    */
     public class StoryIntroTests
     {
         private static StoryIntro MakeFreshIntro()

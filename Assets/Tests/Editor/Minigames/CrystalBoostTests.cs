@@ -14,7 +14,12 @@ using NUnit.Framework;
 
 namespace Driftward.Tests.Minigames
 {
-    // Crystals and what they buy: Sunny Spell and Time Skip.
+    /*
+    ┏━ CrystalBoostTests ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  checks Crystals and what they buy: Sunny Spell and Time Skip
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Unity Test Runner   EditMode, one per run
+    */
     public class CrystalBoostTests
     {
         // One building that earns 10 credits a second.

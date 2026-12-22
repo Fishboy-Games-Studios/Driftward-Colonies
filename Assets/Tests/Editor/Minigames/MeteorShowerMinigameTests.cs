@@ -10,7 +10,12 @@ using NUnit.Framework;
 
 namespace Driftward.Tests.Minigames
 {
-    // Each minigame's scoring: a perfect, an average and a bad round.
+    /*
+    ┏━ MeteorShowerMinigameTests ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  checks Meteor Shower scoring and that every meteor lands in time
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Unity Test Runner   EditMode, one per run
+    */
     public class MeteorShowerMinigameTests
     {
         [Test]

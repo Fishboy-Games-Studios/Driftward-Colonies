@@ -2,7 +2,7 @@
 ╔═ SettingsPanel.cs ════════════════════════════════════════════════════════════════════
 ║  ui · settings
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      MoneyLoopTest scene  →  Settings button
+║      FullGame, MoneyLoopTest scenes  →  Settings tab
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using System;
@@ -34,7 +34,7 @@ namespace Driftward.UI
     ┃      FormatVersionText(string, int)         →  string
     ┃      SkipText(TimeSpan, double)             →  string
     ┃      Open()                                 →  void
-    ┃      Close()                                →  void
+    ┃      ShouldShowPlaytestTools(bool, bool)    →  bool
     ┃      ShowResetConfirm()                     →  void
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      one scene object   lives for the scene
@@ -240,7 +240,7 @@ namespace Driftward.UI
 
         /*
         ┌─ SettingsPanel ─────────────────────────────────
-        │  toast text after skipping time
+        │  writes the toast text after skipping time
         ├─ example ───────────────────────────────────────
         │      8 h, 72000  →  "Skipped 8 hours: +72.0K credits."
         */

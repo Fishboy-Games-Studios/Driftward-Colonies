@@ -2,7 +2,7 @@
 ╔═ PipeLeakRules.cs ════════════════════════════════════════════════════════════════════
 ║  minigames · Pipe Leak
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      MinigameRunner  →  Pipe Leak asset's prefab
+║      PipeLeakMinigame, tests
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using UnityEngine;
@@ -35,7 +35,7 @@ namespace Driftward.Minigames
 
         /*
         ┌─ PipeLeakRules ─────────────────────────────────
-        │  the tank after some seconds with leaks open, never below 0
+        │  drains the tank by open leaks over time, never below 0
         ├─ example ───────────────────────────────────────
         │      tank 1, 2 leaks, 1 s  →  0.88
         */

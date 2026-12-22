@@ -11,7 +11,7 @@ namespace Driftward.Minigames
 {
     /*
     ┏━ NoAds ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃  never ready, so Double stays hidden in release builds
+    ┃  reports no ad ready, so Double stays hidden in release builds
     ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      IRewardedAds
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

@@ -2,7 +2,8 @@
 ╔═ UIShell.cs ══════════════════════════════════════════════════════════════════════════
 ║  ui · shell
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      FullGame scene  →  the first panel to ask
+║      FullGame, MoneyLoopTest scenes  →  the first panel to call GetOrCreate
+║      every panel, MinigameRunner, UIShots  →  tabs, popups, toasts
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using System;
@@ -34,7 +35,7 @@ namespace Driftward.UI
     ┃      ShowToast(string, Icon)                →  void
     ┃      ShowCelebration(string, string, Icon)  →  void
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      UIShell.For   first panel to ask, lives for the scene
+    ┃      UIShell.GetOrCreate   first panel to ask, lives for the scene
     */
     public sealed class UIShell : MonoBehaviour
     {
@@ -335,6 +336,12 @@ namespace Driftward.UI
             slots["List"] = UIKit.Scroll(list, new RectOffset((int)Theme.Margin, (int)Theme.Margin, ListPaddingTop, ListPaddingBottom), ListSpacing);
         }
 
+        /*
+        ┌─ UIShell ───────────────────────────────────────
+        │  adds a named Colony-tab slot; height -1 leaves it to layout
+        ├─ example ───────────────────────────────────────
+        │      "Window", -1, 1  →  slot that takes the spare height
+        */
         private RectTransform AddSlot(RectTransform parent, string name, float height, float flexible)
         {
             RectTransform slot = UIKit.Child(parent, name);
@@ -518,7 +525,7 @@ namespace Driftward.UI
 
         /*
         ┌─ UIShell ───────────────────────────────────────
-        │  drops a card with confetti; leaves after a few seconds or a tap
+        │  drops a card with confetti that fades after a few seconds
         */
         public void ShowCelebration(string title, string subtitle, Icon icon = Icon.Star)
         {
@@ -662,8 +669,8 @@ namespace Driftward.UI
         ┏━ TabButton ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
         ┃  draws one tab button with its icon, label and badge
         ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-        ┃      SetActive(bool)    →  void
-        ┃      SetBadge(string)   →  void
+        ┃      SetActive(bool, bool)   →  void
+        ┃      SetBadge(string)        →  void
         ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
         ┃      UIShell   one per tab
         */

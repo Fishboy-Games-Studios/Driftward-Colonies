@@ -18,7 +18,12 @@ using UnityEngine;
 
 namespace Driftward.Tests
 {
-    // Drifting, the past-colony bonus, the council draw and their save data.
+    /*
+    ┏━ DriftTests ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  checks drifting, the past-colony bonus, the council draw and saves
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Unity Test Runner   EditMode, one per run
+    */
     public class DriftTests
     {
         private const string CatalogPath = "Assets/Data/BuildingCatalog.asset";

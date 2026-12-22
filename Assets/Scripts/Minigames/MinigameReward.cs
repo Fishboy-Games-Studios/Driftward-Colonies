@@ -25,7 +25,7 @@ namespace Driftward.Minigames
 
         /*
         ┌─ MinigameReward ────────────────────────────────
-        │  Crystals for a score, from min to max
+        │  converts a score to Crystals, from min to max
         ├─ example ───────────────────────────────────────
         │      2, 8, score 0.5  →  5
         */

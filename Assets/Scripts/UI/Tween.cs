@@ -2,7 +2,7 @@
 ╔═ Tween.cs ════════════════════════════════════════════════════════════════════════════
 ║  ui · animation
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      Juice and the panels
+║      Juice, PressBounce, UIShell, DriftPanel, DailyPanel  →  UI animation
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using System;
@@ -41,7 +41,7 @@ namespace Driftward.UI
         ┃      Step                    Action<float>   gets eased 0..1
         ┃      Done                    Action          may be null
         ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-        ┃      Tween.Run   until it ends or is killed
+        ┃      Tween.Run   until it ends or StopTween drops it
         */
         private struct Running
         {
@@ -64,7 +64,7 @@ namespace Driftward.UI
         ┌─ Tween ─────────────────────────────────────────
         │  steps eased 0..1 over duration, replacing this channel's tween
         ├─ example ───────────────────────────────────────
-        │      Pop on a label twice  →  only the second runs
+        │      PlayPop on a label twice  →  only the second runs
         */
         public static void Run(UnityEngine.Object target, string channel, float duration, Action<float> step,
             Func<float, float> ease = null, Action done = null, float delay = 0f)

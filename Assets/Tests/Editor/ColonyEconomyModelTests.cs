@@ -15,10 +15,12 @@ using NUnit.Framework;
 
 namespace Driftward.Tests
 {
-    // Each [Test] is a small check that runs in the Unity Test Runner
-    // (Window > General > Test Runner > EditMode). Green means it passed.
-    // These use their own small rosters, so retuning the real catalog
-    // doesn't break them.
+    /*
+    ┏━ ColonyEconomyModelTests ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  checks the economy model on small rosters, not the real catalog
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Unity Test Runner   EditMode, one per run
+    */
     public class ColonyEconomyModelTests
     {
         private const string Version1Json =
@@ -47,8 +49,8 @@ namespace Driftward.Tests
             MakeBuilding("hab", 150, 1.14, MakeAmounts(MakeAmount(ResourceType.Sunlight, 1), MakeAmount(ResourceType.Water, 1), MakeAmount(ResourceType.Harvest, 2)), MakeAmounts(MakeAmount(ResourceType.Colonists, 5)), 10),
         };
 
-        // A plain chain for checking slowdowns: Gen makes Power, Pump turns it
-        // into Water, Grow turns that into Food, Eat turns that into credits.
+        // A plain chain for checking slowdowns: Gen makes Sunlight, Pump turns it
+        // into Water, Grow turns that into Harvest, Eat turns that into credits.
         private static List<BuildingDefinition> MakeChainRoster() => new List<BuildingDefinition>
         {
             MakeBuilding("gen", 1, 1, MakeAmounts(), MakeAmounts(MakeAmount(ResourceType.Sunlight, 2))),
@@ -64,7 +66,7 @@ namespace Driftward.Tests
         ┌─ ColonyEconomyModelTests ───────────────────────
         │  sets building counts through a save record
         ├─ example ───────────────────────────────────────
-        │      50 credits, ("sun_catcher", 3)  →  model owns 3 Sun Catchers
+        │      0 credits, ("solar", 3)  →  3 solar owned, 0 credits
         */
         private static void SetCounts(ColonyEconomyModel model, double credits, params (string id, int count)[] counts)
         {
@@ -123,7 +125,7 @@ namespace Driftward.Tests
         public void Satisfaction_is_supply_over_demand_capped_at_100_percent()
         {
             ColonyEconomyModel model = MakeModel();
-            SetCounts(model, 0, ("solar", 1), ("ice", 4)); // 4 Power made, 8 needed.
+            SetCounts(model, 0, ("solar", 1), ("ice", 4)); // 4 Sunlight made, 8 needed.
             Assert.That(model.GetSupply(ResourceType.Sunlight), Is.EqualTo(4).Within(1e-9));
             Assert.That(model.GetDemand(ResourceType.Sunlight), Is.EqualTo(8).Within(1e-9));
             Assert.That(model.GetSatisfaction(ResourceType.Sunlight), Is.EqualTo(0.5).Within(1e-9));
@@ -144,11 +146,11 @@ namespace Driftward.Tests
         public void A_building_runs_at_its_scarcest_input()
         {
             ColonyEconomyModel model = MakeModel();
-            // Power: 8 made, 4 needed (fine). Water: none made, 2 needed (0%).
+            // Sunlight: 8 made, 4 needed (fine). Water: none made, 2 needed (0%).
             SetCounts(model, 0, ("solar", 2), ("farm", 1));
             Assert.That(model.GetEfficiency(3), Is.EqualTo(0).Within(1e-9));
 
-            // Add one Ice Extractor: Water 3 made, 2 needed. Power 8 made, 6 needed.
+            // Add one Ice Extractor: Water 3 made, 2 needed. Sunlight 8 made, 6 needed.
             SetCounts(model, 0, ("solar", 2), ("ice", 1), ("farm", 1));
             Assert.That(model.GetEfficiency(3), Is.EqualTo(1).Within(1e-9));
         }
@@ -159,13 +161,13 @@ namespace Driftward.Tests
             ColonyEconomyModel model = MakeModel(MakeChainRoster());
             SetCounts(model, 0, ("gen", 1), ("pump", 2), ("grow", 2), ("eat", 2));
 
-            // Power: 2 made, 4 needed, so pumps run at 50%.
+            // Sunlight: 2 made, 4 needed, so pumps run at 50%.
             Assert.That(model.GetSatisfaction(ResourceType.Sunlight), Is.EqualTo(0.5).Within(1e-9));
             Assert.That(model.GetEfficiency(1), Is.EqualTo(0.5).Within(1e-9));
             // Water: 2 x 2 x 50% = 2 made, 4 needed, so growers run at 50%.
             Assert.That(model.GetSupply(ResourceType.Water), Is.EqualTo(2).Within(1e-9));
             Assert.That(model.GetEfficiency(2), Is.EqualTo(0.5).Within(1e-9));
-            // Food: 2 made, 4 needed, so eaters run at 50%: 2 x 10 x 50% = 10 credits/sec.
+            // Harvest: 2 made, 4 needed, so eaters run at 50%: 2 x 10 x 50% = 10 credits/sec.
             Assert.That(model.GetSupply(ResourceType.Harvest), Is.EqualTo(2).Within(1e-9));
             Assert.That(model.CreditsPerSecond, Is.EqualTo(10).Within(1e-9));
 
@@ -191,7 +193,7 @@ namespace Driftward.Tests
         public void A_fed_hab_dome_earns_its_credits()
         {
             ColonyEconomyModel model = MakeModel();
-            // Enough of everything for one Hab Dome: Power 4+... made 12, needed 2+2+1 = 5.
+            // Enough of everything for one Hab Dome: Sunlight 4+... made 12, needed 2+2+1 = 5.
             SetCounts(model, 0, ("solar", 3), ("ice", 1), ("farm", 1), ("hab", 1));
             Assert.That(model.GetEfficiency(4), Is.EqualTo(1).Within(1e-9));
             Assert.That(model.CreditsPerSecond, Is.EqualTo(3 + 10).Within(1e-9));
@@ -299,7 +301,7 @@ namespace Driftward.Tests
         {
             ColonyEconomyModel model = MakeModel(MakeChainRoster());
             SetCounts(model, 0, ("gen", 50), ("pump", 50), ("grow", 50), ("eat", 25));
-            // Food is plentiful, so all 25 eaters run fully: 25 x 10 x2 bonus.
+            // Harvest is plentiful, so all 25 eaters run fully: 25 x 10 x2 bonus.
             Assert.That(model.CreditsPerSecond, Is.EqualTo(25 * 10 * 2).Within(1e-9));
         }
 

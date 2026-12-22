@@ -2,7 +2,8 @@
 ╔═ Mission.cs ══════════════════════════════════════════════════════════════════════════
 ║  game logic · daily rewards
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      ColonyEconomy  →  lasts across drifts
+║      DailyRewards  →  today's missions
+║      DailyPanel    →  mission cards
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using System;

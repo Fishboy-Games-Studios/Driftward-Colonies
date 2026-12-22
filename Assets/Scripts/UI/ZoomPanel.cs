@@ -2,7 +2,8 @@
 ╔═ ZoomPanel.cs ════════════════════════════════════════════════════════════════════════
 ║  ui · zoom
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      MoneyLoopTest scene  →  zoom button
+║      FullGame, MoneyLoopTest scenes  →  Look around card on the Drift tab
+║      CameraZoomOut  →  pinch out to the planet view
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using System.Collections.Generic;
@@ -27,8 +28,6 @@ namespace Driftward.UI
     ┃      canvas    RectTransform   the overlay is built on it
     ┃      Level     ZoomLevel       Colony = overlay closed
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      ShowOuterLevel()                       →  void
-    ┃      ShowInnerLevel()                       →  void
     ┃      Show(ZoomLevel)                        →  void
     ┃      FormatProjectList(ColonyEconomyModel)  →  string
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -247,7 +246,7 @@ namespace Driftward.UI
             shownState = GetState();
         }
 
-        // Rebuild when the colony moves on while the view is open.
+        // Update shows the view again when this key changes while it is open.
         private string GetState()
         {
             ColonyEconomyModel model = economy.Model;
@@ -310,6 +309,12 @@ namespace Driftward.UI
             BuildButtons(root, "Back to colony", ShowInnerLevel, "Galaxy map", ShowOuterLevel);
         }
 
+        /*
+        ┌─ ZoomPanel ─────────────────────────────────────
+        │  lists every terraform project, one line each, with its state
+        ├─ example ───────────────────────────────────────
+        │      Fresh Air done, none running  →  "Done: Fresh Air\nNext: First Rain\n…"
+        */
         public static string FormatProjectList(ColonyEconomyModel model)
         {
             StringBuilder sb = new StringBuilder();

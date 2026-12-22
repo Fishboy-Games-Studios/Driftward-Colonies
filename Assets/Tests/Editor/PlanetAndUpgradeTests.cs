@@ -17,8 +17,12 @@ using UnityEditor;
 
 namespace Driftward.Tests
 {
-    // Planet types (nights, plots, limits, signature buildings, gift and
-    // hardship) and the two-way building upgrades.
+    /*
+    ┏━ PlanetAndUpgradeTests ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  checks planet types and the two-way building upgrades
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Unity Test Runner   EditMode, one per run
+    */
     public class PlanetAndUpgradeTests
     {
         private static ResourceAmount MakeAmount(ResourceType resource, double amount) => new ResourceAmount(resource, amount);

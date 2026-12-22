@@ -2,7 +2,8 @@
 ╔═ MissionKind.cs ══════════════════════════════════════════════════════════════════════
 ║  data · daily rewards
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      ColonyEconomy  →  Daily Settings asset
+║      ColonyEconomy  →  counts mission progress
+║      DailyPanel     →  mission icons
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 namespace Driftward.Daily

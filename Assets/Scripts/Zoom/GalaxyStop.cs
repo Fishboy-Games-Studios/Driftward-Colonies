@@ -2,7 +2,8 @@
 ╔═ GalaxyStop.cs ═══════════════════════════════════════════════════════════════════════
 ║  game logic · zoom and galaxy map
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      ZoomPanel
+║      GalaxyMap  →  builds the stops
+║      ZoomPanel  →  galaxy map stops
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using UnityEngine;
@@ -17,9 +18,9 @@ namespace Driftward.Zoom
     ┃      Name                         string
     ┃      Kind                         StopKind
     ┃      LevelReached                 int    0 for planets ahead
-    ┃      GetLevelName                 string
+    ┃      LevelName                    string
     ┃      ProjectsDone, ProjectCount   int
-    ┃      IsKnown                      bool   false shows "?"
+    ┃      IsKnown                      bool   false shows "???"
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      GalaxyMap.Build   per redraw
     */

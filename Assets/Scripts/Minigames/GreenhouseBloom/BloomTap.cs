@@ -2,7 +2,7 @@
 ╔═ BloomTap.cs ═════════════════════════════════════════════════════════════════════════
 ║  minigames · Greenhouse Bloom
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      MinigameRunner  →  Greenhouse Bloom asset's prefab
+║      GreenhouseBloomRules.ApplyTap  →  GreenhouseBloomMinigame
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 namespace Driftward.Minigames

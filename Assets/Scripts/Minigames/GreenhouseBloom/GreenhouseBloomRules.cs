@@ -2,7 +2,7 @@
 ╔═ GreenhouseBloomRules.cs ═════════════════════════════════════════════════════════════
 ║  minigames · Greenhouse Bloom
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      MinigameRunner  →  Greenhouse Bloom asset's prefab
+║      GreenhouseBloomMinigame, tests
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using System.Collections.Generic;
@@ -20,8 +20,10 @@ namespace Driftward.Minigames
     ┃      Sequence          IReadOnlyList<int>   bud indexes 0 to Buds-1
     ┃      CorrectTaps       int                  over all sequences
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      OnBudTapped(int)  →  BloomTap
-    ┃      TotalTaps         →  int, 12 for a perfect game
+    ┃      ApplyTap(int)   →  BloomTap
+    ┃      IsOver          →  bool
+    ┃      Score           →  float, 0 to 1
+    ┃      TotalTaps       →  int, 12 for a perfect game
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      GreenhouseBloomMinigame, tests   one per round
     */

@@ -16,7 +16,12 @@ using UnityEngine;
 
 namespace Driftward.Tests
 {
-    // The daily login gift, daily missions, the clock guard and their save data.
+    /*
+    ┏━ DailyTests ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  checks the login gift, daily missions, clock guard and their saves
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Unity Test Runner   EditMode, one per run
+    */
     public class DailyTests
     {
         private static readonly TimeSpan Utc = TimeSpan.Zero;

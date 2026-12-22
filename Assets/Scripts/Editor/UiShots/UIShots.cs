@@ -345,8 +345,16 @@ namespace Driftward.EditorTools
 
         private static KeyValuePair<string, Action> MakeShot(string name, Action open) => new KeyValuePair<string, Action>(name, open);
 
-        // Opens a tab of the new UI shell, or the matching popup of the old UI.
-        // scroll: 0 = top, 1 = bottom, negative = leave as is.
+        /*
+        ┌─ UIShots ───────────────────────────────────────
+        │  opens a shell tab, or the old UI's matching popup
+        ├─ in ────────────────────────────────────────────
+        │      economy   ColonyEconomy
+        │      tab       string          "Colony", "Research", "Drift"…
+        │      scroll    float           0 top, 1 bottom, negative leaves it
+        ├─ example ───────────────────────────────────────
+        │      "Colony", 1  →  Colony tab scrolled to the bottom
+        */
         private static void ShowTab(ColonyEconomy economy, string tab, float scroll)
         {
             Type shell = typeof(ColonyHUD).Assembly.GetType("Driftward.UI.UIShell");
@@ -461,7 +469,7 @@ namespace Driftward.EditorTools
         ┃      SetSize(int, int)     →  void
         ┃      Save(string, string)  →  void
         ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-        ┃      UIShots.Shots   one per run
+        ┃      UIShots.RunShots   one per run
         */
         private sealed class Shooter : IDisposable
         {

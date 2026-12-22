@@ -2,7 +2,8 @@
 ╔═ Juice.cs ════════════════════════════════════════════════════════════════════════════
 ║  ui · animation
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      UIKit buttons and every panel
+║      PressBounce, UIShell, every panel  →  button and panel feedback
+║      MinigameRunner, PipeLeakMinigame   →  minigame feedback
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using TMPro;
@@ -20,7 +21,7 @@ namespace Driftward.UI
     ┃      PlayPopIn(Transform, float, float)           →  void
     ┃      PlayShake(RectTransform, float, float)       →  void
     ┃      PlayFade(CanvasGroup, float, float, Action)  →  void
-    ┃      ShowFloatingText(…)                          →  void
+    ┃      ShowFloatingText(RectTransform, Vector3, …)  →  void
     ┃      PlaySlideOut(RectTransform, float, Action)   →  void
     */
     public static class Juice
@@ -83,7 +84,7 @@ namespace Driftward.UI
             }
 
             Transform target = rect;
-            // Shake the visual child if there is one, so layout groups don't fight it.
+            // Rotate and squash only, so layout groups never fight the shake.
             Vector3 start = Vector3.zero;
             Tween.Run(target, "shake", seconds, k =>
             {

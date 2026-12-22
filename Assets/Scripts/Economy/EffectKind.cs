@@ -2,7 +2,7 @@
 ╔═ EffectKind.cs ═══════════════════════════════════════════════════════════════════════
 ║  game logic · lasting bonuses
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      ColonyEconomyModel  →  one per colony
+║      ColonyEffect.kind  →  ColonyModifiers, ColonyHUD, ResearchSettings
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 namespace Driftward.Economy

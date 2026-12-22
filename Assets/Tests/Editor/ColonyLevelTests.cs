@@ -13,9 +13,12 @@ using NUnit.Framework;
 
 namespace Driftward.Tests
 {
-    // Checks for colony levels: the colony moves up by itself once it has
-    // the colonists and Happiness, never moves down, and each level opens
-    // new buildings.
+    /*
+    ┏━ ColonyLevelTests ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  checks that colony levels rise by themselves, never drop, open buildings
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Unity Test Runner   EditMode, one per run
+    */
     public class ColonyLevelTests
     {
         private static ResourceAmount MakeAmount(ResourceType resource, double amount) => new ResourceAmount(resource, amount);

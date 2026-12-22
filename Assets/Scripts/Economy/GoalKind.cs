@@ -2,7 +2,7 @@
 ╔═ GoalKind.cs ═════════════════════════════════════════════════════════════════════════
 ║  game logic · goal line
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      ColonyHUD goal line, BalanceSimulator
+║      ColonyGoals.GetNextGoal  →  ColonyHUD goal line, TutorialPanel, BalanceSimulator
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 namespace Driftward.Economy

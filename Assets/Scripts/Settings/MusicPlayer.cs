@@ -2,7 +2,7 @@
 ╔═ MusicPlayer.cs ══════════════════════════════════════════════════════════════════════
 ║  settings · music
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      starts by itself when the game opens, no scene changes
+║      RuntimeInitializeOnLoadMethod  →  starts itself after the first scene loads
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using UnityEngine;

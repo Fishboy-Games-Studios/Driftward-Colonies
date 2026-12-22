@@ -2,7 +2,7 @@
 ╔═ IceVeinRules.cs ═════════════════════════════════════════════════════════════════════
 ║  minigames · Ice Vein
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      MinigameRunner  →  Ice Vein asset's prefab
+║      IceVeinMinigame, tests
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using UnityEngine;
@@ -32,7 +32,7 @@ namespace Driftward.Minigames
 
         /*
         ┌─ IceVeinRules ──────────────────────────────────
-        │  taps to crack a block, varying the rhythm
+        │  counts taps to crack a block, varying the rhythm
         ├─ example ───────────────────────────────────────
         │      block 0  →  2; block 2  →  3
         */
@@ -51,7 +51,7 @@ namespace Driftward.Minigames
 
         /*
         ┌─ IceVeinRules ──────────────────────────────────
-        │  share of the vein freed; every tap counts
+        │  scores the share of the vein freed; every tap counts
         ├─ example ───────────────────────────────────────
         │      9 of 18 taps  →  0.5
         */

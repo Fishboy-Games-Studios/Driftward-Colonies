@@ -2,7 +2,8 @@
 ╔═ ResearchBranch.cs ═══════════════════════════════════════════════════════════════════
 ║  data · research
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      ColonyEconomy  →  Research Settings asset
+║      ResearchSettings, ResearchLab  →  branch of each item
+║      ResearchPanel                  →  one card list per branch
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 namespace Driftward.Research

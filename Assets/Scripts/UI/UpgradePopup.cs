@@ -3,6 +3,7 @@
 ║  ui · upgrades
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
 ║      BuildingRow  →  upgrade pill
+║      UIShots      →  upgrade popup screenshot
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using System.Collections.Generic;

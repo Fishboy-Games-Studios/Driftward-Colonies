@@ -2,7 +2,7 @@
 ╔═ ResourceType.cs ═════════════════════════════════════════════════════════════════════
 ║  data · buildings
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      BuildingCatalog  →  one entry per building
+║      ColonyEconomyModel, ColonyGoals, ColonyModifiers, BuildingRow, Icons
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 namespace Driftward.Economy

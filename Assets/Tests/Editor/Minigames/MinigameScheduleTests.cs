@@ -10,7 +10,12 @@ using NUnit.Framework;
 
 namespace Driftward.Tests.Minigames
 {
-    // When the optional pop-up bubbles appear and go away.
+    /*
+    ┏━ MinigameScheduleTests ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  checks when the optional pop-up bubbles appear and go away
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Unity Test Runner   EditMode, one per run
+    */
     public class MinigameScheduleTests
     {
         [Test]

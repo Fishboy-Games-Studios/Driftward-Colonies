@@ -18,7 +18,12 @@ using UnityEngine;
 
 namespace Driftward.Tests
 {
-    // Zooming from the colony to the planet to the galaxy map.
+    /*
+    ┏━ ZoomTests ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  checks zooming from colony to planet to galaxy map
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Unity Test Runner   EditMode, one per run
+    */
     public class ZoomTests
     {
         private const string CatalogPath = "Assets/Data/BuildingCatalog.asset";

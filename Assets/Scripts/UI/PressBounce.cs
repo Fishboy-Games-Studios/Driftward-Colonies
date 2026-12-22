@@ -2,7 +2,7 @@
 ╔═ PressBounce.cs ══════════════════════════════════════════════════════════════════════
 ║  ui · animation
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      UIKit buttons and every panel
+║      UIKit.Button, UIShell tab buttons  →  every tappable button
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using UnityEngine;

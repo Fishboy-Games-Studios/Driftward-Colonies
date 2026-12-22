@@ -2,7 +2,7 @@
 ╔═ MinigameRunner.cs ═══════════════════════════════════════════════════════════════════
 ║  minigames · framework
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      MoneyLoopTest scene  →  minigame popup
+║      MoneyLoopTest, FullGame scenes  →  minigame popup
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using System.Collections.Generic;
@@ -29,8 +29,7 @@ namespace Driftward.Minigames
     ┃      Ads              IRewardedAds    fake in Editor and dev builds
     ┃      Schedule         MinigameSchedule
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      SkipToOffer()         →  void, also a context menu item
-    ┃      GetResultLine(float)  →  string
+    ┃      SkipToOffer()   →  void, also a context menu item
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      one scene object   lives for the scene
     */

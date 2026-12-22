@@ -2,7 +2,7 @@
 ╔═ ProgressBar.cs ══════════════════════════════════════════════════════════════════════
 ║  ui · helpers
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      MinigameRunner, CrystalBoostBar
+║      UIKit.Bar  →  bars in ColonyHUD, BuildingRow, the tab panels, MinigameRunner
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using UnityEngine;

@@ -2,7 +2,7 @@
 ╔═ TerraformScenery.cs ═════════════════════════════════════════════════════════════════
 ║  visuals · terraforming
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      MoneyLoopTest scene  →  planet patch before the camera
+║      FullGame, MoneyLoopTest scenes  →  planet patch before the camera
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using System.Collections.Generic;
@@ -30,9 +30,8 @@ namespace Driftward.UI
     ┃      RainTop                  const float   9
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      Show(float, bool, float, float, float)   →  void
-    ┃      Build()                                  →  void
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      empty object at the camera's focus   built from primitives at start
+    ┃      scene object at the camera's focus   builds its primitives on Awake
     */
     public class TerraformScenery : MonoBehaviour
     {
@@ -241,13 +240,13 @@ namespace Driftward.UI
 
         /*
         ┌─ TerraformScenery ──────────────────────────────
-        │  poses the scenery for given project stages; editor tools use it too
+        │  poses the scenery for given project stages; tests call it directly
         ├─ in ────────────────────────────────────────────
         │      water, soil, life   float   0 to 1 each
         │      raining             bool    while First Rain runs
         │      time                float   seconds, moves rain and birds
         ├─ example ───────────────────────────────────────
-        │      1, false, 0.5, 0, 0  →  full pond, half-dark soil, bare ground
+        │      1, false, 0.5, 0, 0  →  full pond, three furrows, no plants
         */
         public void Show(float water, bool raining, float soil, float life, float time)
         {

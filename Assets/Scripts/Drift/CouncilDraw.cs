@@ -2,7 +2,7 @@
 ╔═ CouncilDraw.cs ══════════════════════════════════════════════════════════════════════
 ║  game logic · council
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      DriftProgress, DriftPanel
+║      DriftProgress.DrawFor  →  the Drift panel's council draw
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using System;
@@ -21,6 +21,19 @@ namespace Driftward.Drift
     */
     public static class CouncilDraw
     {
+        /*
+        ┌─ CouncilDraw ───────────────────────────────────
+        │  rolls each leader's rarity, then picks an unused kind
+        ├─ in ────────────────────────────────────────────
+        │      archetypes       IReadOnlyList<LeaderArchetype>
+        │      council          CouncilSettings                  drawSize and rarity odds
+        │      progressPoints   double                           raises rarer tiers' odds
+        │      seed             int                              same seed, same draw
+        ├─ out ───────────────────────────────────────────
+        │      List<Leader>   empty without archetypes or council
+        ├─ example ───────────────────────────────────────
+        │      9 kinds, drawSize 5  →  5 leaders, no kind twice
+        */
         public static List<Leader> Draw(IReadOnlyList<LeaderArchetype> archetypes, CouncilSettings council, double progressPoints, int seed)
         {
             List<Leader> result = new List<Leader>();

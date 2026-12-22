@@ -3,9 +3,9 @@
 ║  ui · icons
 ╠═ declares ════════════════════════════════════════════════════════════════════════════
 ║      Icons     static class
-║      Painter   class
+║      Painter   nested class
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      every panel, through UIKit.IconImage
+║      UIKit.IconImage, the panels, MinigameRunner, StargazingMinigame
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 // check:allow-file named-numbers icon outline coordinates, in 0..1 icon units
@@ -484,12 +484,16 @@ namespace Driftward.UI
         ┏━ Painter ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
         ┃  paints shapes into a texture; mono cuts details out
         ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-        ┃      size     int   128
+        ┃      size     int       128
         ┃      isMono   bool
+        ┃      px       Color[]   size × size
         ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-        ┃      DrawShape(Sdf, Color)   →  void
-        ┃      DrawDetail(Sdf, Color)  →  void
-        ┃      BuildSprite(string)     →  Sprite
+        ┃      DrawDetail(Sdf, Color)                                 →  void
+        ┃      DrawShape(Sdf, Color)                                  →  void
+        ┃      DrawCircle(float, float, float, Color)                 →  void
+        ┃      DrawBox(float, float, float, float, float, Color)      →  void
+        ┃      DrawCapsule(float, float, float, float, float, Color)  →  void
+        ┃      BuildSprite(string)                                    →  Sprite
         ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
         ┃      Icons.Get   one per icon drawn
         */

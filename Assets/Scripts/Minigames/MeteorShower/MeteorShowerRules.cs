@@ -2,7 +2,7 @@
 ╔═ MeteorShowerRules.cs ════════════════════════════════════════════════════════════════
 ║  minigames · Meteor Shower
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      MinigameRunner  →  Meteor Shower asset's prefab
+║      MeteorShowerMinigame, tests
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using UnityEngine;

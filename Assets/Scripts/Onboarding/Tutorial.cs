@@ -142,7 +142,7 @@ namespace Driftward.Onboarding
 
         /*
         ┌─ Tutorial ──────────────────────────────────────
-        │  drops the "Goal: " prefix from the goal line
+        │  drops GoalPrefix, "Goal: ", from the goal line
         ├─ example ───────────────────────────────────────
         │      "Goal: build your first Sun Catcher."  →  "build your first Sun Catcher."
         */
@@ -190,8 +190,7 @@ namespace Driftward.Onboarding
         ┌─ Tutorial ──────────────────────────────────────
         │  loads the step; pre-8 saves count as done
         ├─ example ───────────────────────────────────────
-        │      null  →  Welcome, not done
-        │      version 7 save  →  done
+        │      null  →  Welcome, not done; version 7 save  →  done
         */
         public void ReadFrom(ColonySaveData data)
         {

@@ -11,7 +11,12 @@ using NUnit.Framework;
 
 namespace Driftward.Tests.Minigames
 {
-    // The shared payout rules every minigame uses.
+    /*
+    ┏━ MinigameRewardTests ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  checks the shared payout rules every minigame uses
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Unity Test Runner   EditMode, one per run
+    */
     public class MinigameRewardTests
     {
         private sealed class Wallet : ICrystalWallet

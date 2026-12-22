@@ -3,6 +3,7 @@
 ║  game logic · daily rewards
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
 ║      ColonyEconomy  →  lasts across drifts
+║      DailyPanel     →  gift and mission cards
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using System;
@@ -20,7 +21,7 @@ namespace Driftward.Daily
     ┃      missions            List<Mission>   today's
     ┃      LatestSeenUtc       DateTime        never trusted to go back past this
     ┃      HasClockMovedBack   bool            beyond the slack, day held
-    ┃      Today               int             days since 0001-01-01 local, -1 before Observe
+    ┃      Today               int             days since 0001-01-01 local, -1 before UpdateClock
     ┃      GiftClaimedDay      int             -1 if never
     ┃      Streak              int             days in a row, counting the last claim
     ┃      MissionDay          int             day the missions were drawn
@@ -86,7 +87,7 @@ namespace Driftward.Daily
         │      nowUtc        DateTime
         │      localOffset   TimeSpan   time zone's offset from UTC now
         ├─ example ───────────────────────────────────────
-        │      clock set back 2 h  →  ClockMovedBack, day held
+        │      clock set back 2 h  →  HasClockMovedBack, day held
         */
         public void UpdateClock(DateTime nowUtc, TimeSpan localOffset)
         {

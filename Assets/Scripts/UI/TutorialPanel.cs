@@ -2,7 +2,7 @@
 ╔═ TutorialPanel.cs ════════════════════════════════════════════════════════════════════
 ║  ui · tutorial
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      MoneyLoopTest scene  →  coach card
+║      FullGame, MoneyLoopTest scenes  →  coach card on the Colony tab
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using Driftward.Economy;
@@ -22,9 +22,6 @@ namespace Driftward.UI
     ┃      economy   ColonyEconomy
     ┃      canvas    RectTransform   the shell is built on it
     ┃      shell     UIShell
-    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      OnAcknowledgeClicked()  →  void
-    ┃      Skip()                  →  void
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      one scene object   lives for the scene
     */

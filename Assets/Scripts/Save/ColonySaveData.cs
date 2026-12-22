@@ -8,6 +8,7 @@
 ║      MissionSave         class
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
 ║      SaveSystem  →  JsonUtility, on load and save
+║      ColonyEconomy  →  every ReadFrom and WriteTo
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using System;
@@ -20,8 +21,8 @@ namespace Driftward.Save
     ┏━ ColonySaveData ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃  holds what the save file stores, as JsonUtility text
     ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      CurrentVersion            const int                 10, bump when the format changes
-    ┃      version                   int                       1 upgrade level, 2 per building, 3 cozy roster, 4 Crystals, 5 drifting, 6 research, 7 daily, 8 tutorial, 9 upgrades, 10 story
+    ┃      CurrentVersion            const int                 11, bump when the format changes
+    ┃      version                   int                       1 upgrade level, 2 per building, 3 cozy roster, 4 Crystals, 5 drifting, 6 research, 7 daily, 8 tutorial, 9 upgrades, 10 story, 11 renamed keys
     ┃      credits                   double
     ┃      upgradeLevel              int                       version 1 saves only
     ┃      buildings                 List<BuildingSaveEntry>   by building id, version 2+
@@ -52,7 +53,7 @@ namespace Driftward.Save
     ┃      isTutorialDone            bool                      version 8+, finished or skipped
     ┃      savedAtUtcTicks           long                      UTC DateTime ticks
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      ColonyEconomyModel.ToSaveData   one per save
+    ┃      ColonyEconomyModel.CreateSaveData   one per save
     */
     [Serializable]
     public class ColonySaveData
@@ -161,7 +162,7 @@ namespace Driftward.Save
     ┃      buildingID   string
     ┃      upgradeID    string
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      ColonyEconomyModel.ToSaveData   one per chosen upgrade
+    ┃      ColonyEconomyModel.CreateSaveData   one per chosen upgrade
     */
     [Serializable]
     public class UpgradeSaveEntry

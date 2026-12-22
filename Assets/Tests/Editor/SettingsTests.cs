@@ -19,7 +19,12 @@ using Object = UnityEngine.Object;
 
 namespace Driftward.Tests
 {
-    // The Settings screen: device volumes, version info and resetting progress.
+    /*
+    ┏━ SettingsTests ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  checks device volumes, version info and resetting progress in Settings
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Unity Test Runner   EditMode, one per run
+    */
     public class SettingsTests
     {
         private const BindingFlags All = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;

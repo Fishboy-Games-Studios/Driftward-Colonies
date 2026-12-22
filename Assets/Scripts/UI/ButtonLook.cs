@@ -2,7 +2,7 @@
 ╔═ ButtonLook.cs ═══════════════════════════════════════════════════════════════════════
 ║  ui · helpers
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      MinigameRunner, CrystalBoostBar
+║      every UIKit.Button: the panels, MinigameRunner, MinigameLook
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using TMPro;

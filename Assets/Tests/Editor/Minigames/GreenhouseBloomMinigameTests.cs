@@ -11,6 +11,12 @@ using NUnit.Framework;
 
 namespace Driftward.Tests.Minigames
 {
+    /*
+    ┏━ GreenhouseBloomMinigameTests ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  checks Greenhouse Bloom scoring and that no bud lights twice running
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Unity Test Runner   EditMode, one per run
+    */
     public class GreenhouseBloomMinigameTests
     {
         private static void PlayPerfectSequence(GreenhouseBloomRules rules)

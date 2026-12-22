@@ -2,7 +2,7 @@
 ╔═ ColonyModifiers.cs ══════════════════════════════════════════════════════════════════
 ║  game logic · lasting bonuses
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      ColonyEconomyModel  →  one per colony
+║      ColonyEconomyModel.Modifiers  →  ColonyEconomy, DriftProgress, ResearchLab
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using System;
@@ -24,12 +24,14 @@ namespace Driftward.Economy
     ┃      CouncilBonus                       double            fraction
     ┃      output                             double[]          per resource, fractions
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      Add(ColonyEffect)                  →  void
-    ┃      Add(ColonyModifiers)               →  void
-    ┃      GetOutputMultiplier(ResourceType)  →  double
-    ┃      GetEffects()                       →  List<ColonyEffect>
+    ┃      Add(ColonyEffect, double)                 →  ColonyModifiers
+    ┃      Add(IEnumerable<ColonyEffect>, double)    →  ColonyModifiers
+    ┃      Add(ColonyModifiers)                      →  ColonyModifiers
+    ┃      GetOutputMultiplier(ResourceType)         →  double
+    ┃      GetEffects()                              →  List<ColonyEffect>
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      DriftProgress.Modifiers   fixed for a colony's life
+    ┃      DriftProgress.GetModifiers                    fixed for a colony's life
+    ┃      ResearchLab.GetModifiers, SetExtraModifiers   rebuilt when research changes
     */
     public class ColonyModifiers
     {
@@ -64,7 +66,7 @@ namespace Driftward.Economy
 
         /*
         ┌─ ColonyModifiers ───────────────────────────────
-        │  what minigame waits are multiplied by
+        │  shortens minigame waits as MinigameFrequency rises
         ├─ example ───────────────────────────────────────
         │      MinigameFrequency 0.1  →  1 / 1.1 ≈ 0.909
         */

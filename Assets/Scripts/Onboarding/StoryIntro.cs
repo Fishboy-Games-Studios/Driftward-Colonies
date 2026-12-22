@@ -55,7 +55,7 @@ namespace Driftward.Onboarding
         ┌─ StoryIntro ────────────────────────────────────
         │  goes to the next line; true when the story just ended
         ├─ example ───────────────────────────────────────
-        │      last line  →  true, Seen
+        │      last line  →  true, IsSeen
         */
         public bool TryFinishStory()
         {
@@ -89,10 +89,9 @@ namespace Driftward.Onboarding
 
         /*
         ┌─ StoryIntro ────────────────────────────────────
-        │  loads Seen; pre-10 saves have already seen it
+        │  loads IsSeen; pre-10 saves have already seen it
         ├─ example ───────────────────────────────────────
-        │      null  →  not seen
-        │      version 9 save  →  seen
+        │      null  →  not seen; version 9 save  →  seen
         */
         public void ReadFrom(ColonySaveData data)
         {

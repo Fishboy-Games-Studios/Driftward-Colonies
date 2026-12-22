@@ -52,7 +52,7 @@ namespace Driftward.Daily
 
         /*
         ┌─ DailySettings ─────────────────────────────────
-        │  Crystals for a streak day; the week repeats after day 7
+        │  gives Crystals for a streak day; repeats after day 7
         ├─ example ───────────────────────────────────────
         │      day 1  →  3; day 7  →  15; day 8  →  3
         */

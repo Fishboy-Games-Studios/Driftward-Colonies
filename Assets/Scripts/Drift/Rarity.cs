@@ -2,7 +2,8 @@
 ╔═ Rarity.cs ═══════════════════════════════════════════════════════════════════════════
 ║  game logic · council
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      DriftProgress, DriftPanel
+║      Leader, CouncilSettings  →  rarity of a drawn leader
+║      DriftPanel               →  rarity colors and icons
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 namespace Driftward.Drift

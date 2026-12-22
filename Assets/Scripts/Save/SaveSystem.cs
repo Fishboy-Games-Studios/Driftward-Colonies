@@ -2,7 +2,8 @@
 ╔═ SaveSystem.cs ═══════════════════════════════════════════════════════════════════════
 ║  save · save file
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      ColonyEconomy  →  load on start, save on pause and quit
+║      ColonyEconomy  →  Load in Awake, Save in SaveNow, RemoveSave in StartOver
+║      UIShots  →  FileName
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using System;
@@ -62,7 +63,7 @@ namespace Driftward.Save
         │      ColonySaveData   null if missing or unreadable
         ├─ example ───────────────────────────────────────
         │      "{oops"  →  null, copy in colony_save.json.unreadable
-        │      version 12 of 10  →  loaded, copy in .v12
+        │      version 12 of 11  →  loaded, copy in .v12
         */
         public static ColonySaveData Load(string path)
         {

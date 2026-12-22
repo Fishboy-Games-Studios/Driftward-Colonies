@@ -2,7 +2,8 @@
 ╔═ LeaderArchetype.cs ══════════════════════════════════════════════════════════════════
 ║  game logic · council
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      DriftProgress, DriftPanel
+║      DriftSettings  →  leaders in the Drift Settings asset
+║      Leader         →  scaled by rarity
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using System;

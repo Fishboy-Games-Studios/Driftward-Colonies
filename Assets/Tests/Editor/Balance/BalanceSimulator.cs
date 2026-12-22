@@ -18,8 +18,9 @@ namespace Driftward.Tests.Balance
     ┏━ BalanceSimulator ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃  plays the real economy model with a bot, deterministically
     ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      AllStrategies          Strategy[]                        Greedy, Guided, Cheapest (report order)
+    ┃      AllStrategies          Strategy[]                        all five, in report order
     ┃      ReportMinutes          int[]                             1, 3, 5, 15, 30, 60, 120, 180
+    ┃      Resources              ResourceType[]                    every ResourceType
     ┃      buildings              IReadOnlyList<BuildingDefinition>
     ┃      rules                  BuildingRules
     ┃      settings               EconomySettings
@@ -248,8 +249,7 @@ namespace Driftward.Tests.Balance
             return result;
         }
 
-        // A purchase or project start at time t: tracks the longest wait between them.
-        // The guided time-skip player buys a skip; the others a sunny spell.
+        // The guided time-skip player buys a Time Skip; the others a Sunny Spell.
         private static void BuyBoost(ColonyEconomyModel model, Result result, Strategy strategy)
         {
             if (strategy == Strategy.GuidedTimeSkip)
@@ -298,6 +298,14 @@ namespace Driftward.Tests.Balance
             result.LongestShortSpell[resource] = Math.Max(result.LongestShortSpell[resource], shortRun[resource]);
         }
 
+        /*
+        ┌─ BalanceSimulator ──────────────────────────────
+        │  records the wait since the last purchase or project start
+        ├─ out ───────────────────────────────────────────
+        │      int   second, the new last action
+        ├─ example ───────────────────────────────────────
+        │      second 900, lastAction 300  →  900, wait 600
+        */
         private static int UpdateLongestWait(Result result, int second, int lastAction)
         {
             int wait = second - lastAction;
@@ -421,7 +429,7 @@ namespace Driftward.Tests.Balance
 
         /*
         ┌─ BalanceSimulator ──────────────────────────────
-        │  buys the first item of the best building-plus-support bundle
+        │  picks the first item of the best building-plus-support bundle
         ├─ example ───────────────────────────────────────
         │      no bundle earns yet  →  next unlock step
         */
@@ -528,7 +536,7 @@ namespace Driftward.Tests.Balance
 
         /*
         ┌─ BalanceSimulator ──────────────────────────────
-        │  cheapest-per-unit maker of the shortest resource
+        │  finds the cheapest-per-unit maker of the scarcest resource
         ├─ example ───────────────────────────────────────
         │      nothing short  →  -1
         */
@@ -550,7 +558,7 @@ namespace Driftward.Tests.Balance
 
         /*
         ┌─ BalanceSimulator ──────────────────────────────
-        │  the buyable building that brings the next unlock closer
+        │  finds the buyable building that brings the next unlock closer
         ├─ example ───────────────────────────────────────
         │      everything unlocked  →  -1
         */
@@ -669,7 +677,7 @@ namespace Driftward.Tests.Balance
         ┃      What        string   unlock, level or project
         ┃      IsCounted   bool     false for project starts
         ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-        ┃      BalanceSimulator.Timeline   one per event
+        ┃      BalanceSimulator.BuildTimeline   one per event
         */
         public readonly struct NewThing
         {
@@ -723,9 +731,9 @@ namespace Driftward.Tests.Balance
 
         /*
         ┌─ BalanceSimulator ──────────────────────────────
-        │  the longest early stretch with nothing new
+        │  finds the longest early stretch with nothing new
         ├─ example ───────────────────────────────────────
-        │      new things at 300 s and 900 s only  →  (300, 900)
+        │      counted at 300 s and 900 s, 1200 s run  →  (300, 900)
         */
         public (int from, int to) FindBiggestGap(Result result)
         {

@@ -10,7 +10,12 @@ using NUnit.Framework;
 
 namespace Driftward.Tests.Minigames
 {
-    // Scoring for Ice Vein, Pipe Leak and Stargazing: a perfect, an average and a bad round.
+    /*
+    ┏━ MoreMinigameScoringTests ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  checks Ice Vein, Pipe Leak and Stargazing round scoring
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Unity Test Runner   EditMode, one per run
+    */
     public class MoreMinigameScoringTests
     {
         [Test]

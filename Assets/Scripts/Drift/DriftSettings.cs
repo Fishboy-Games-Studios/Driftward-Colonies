@@ -119,7 +119,7 @@ namespace Driftward.Drift
         ┌─ DriftSettings ─────────────────────────────────
         │  names the planet at a place in the endless set order
         ├─ example ───────────────────────────────────────
-        │      8 names, index 9  →  "Mossmere II"
+        │      8 names, index 12  →  "Mossmere II"
         */
         public string GetPlanetName(int index)
         {

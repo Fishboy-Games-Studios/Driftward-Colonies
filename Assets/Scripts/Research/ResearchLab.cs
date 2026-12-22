@@ -3,6 +3,7 @@
 ║  game logic · research
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
 ║      ColonyEconomy  →  one lab per colony
+║      ResearchPanel  →  Research tab
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using System;
@@ -143,7 +144,7 @@ namespace Driftward.Research
 
         /*
         ┌─ ResearchLab ───────────────────────────────────
-        │  community buildings to pick from, once, after Community
+        │  lists community buildings to pick once Community is done
         ├─ example ───────────────────────────────────────
         │      Community not finished  →  empty
         */

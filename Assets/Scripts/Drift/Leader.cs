@@ -2,7 +2,9 @@
 ╔═ Leader.cs ═══════════════════════════════════════════════════════════════════════════
 ║  game logic · council
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      DriftProgress, DriftPanel
+║      DriftProgress  →  the council and its draw
+║      DriftPanel     →  leader cards
+║      ColonyEconomy  →  TryDrift, council effects
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using System;

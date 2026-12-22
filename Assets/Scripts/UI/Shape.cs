@@ -2,7 +2,7 @@
 ╔═ Shape.cs ════════════════════════════════════════════════════════════════════════════
 ║  ui · icons
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      every panel, through UIKit.IconImage
+║      Icons  →  every icon drawn by UIKit.IconImage
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using UnityEngine;
@@ -109,11 +109,11 @@ namespace Driftward.UI
 
         /*
         ┌─ Shape ─────────────────────────────────────────
-        │  makes a star with n points
+        │  makes a star with pointCount points
         ├─ in ────────────────────────────────────────────
-        │      cx, cy, r   float   centre and outer radius
-        │      inner       float   inner radius as a share of r
-        │      n           int     points
+        │      cx, cy, radius   float   centre and outer radius
+        │      inner            float   inner radius as a share of radius
+        │      pointCount       int     points
         */
         public static Sdf MakeStar(float cx, float cy, float radius, float inner, int pointCount) => (x, y) =>
         {

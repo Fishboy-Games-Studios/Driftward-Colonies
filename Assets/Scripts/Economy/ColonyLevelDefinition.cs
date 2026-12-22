@@ -2,7 +2,7 @@
 ╔═ ColonyLevelDefinition.cs ════════════════════════════════════════════════════════════
 ║  data · colony levels
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      BuildingCatalog.levels
+║      BuildingRules.Levels  →  ColonyEconomyModel, ColonyGoals, ColonyHUD
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using System;

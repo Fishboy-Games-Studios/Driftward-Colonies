@@ -14,8 +14,12 @@ using UnityEditor;
 
 namespace Driftward.Tests
 {
-    // Checks for colonists as workers, chains that loop back on themselves,
-    // the goal line, the "Needed by" line, and the real building catalog.
+    /*
+    ┏━ ColonyChainAndGoalsTests ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  checks colonist workers, looping chains, the goal line and Needed by
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Unity Test Runner   EditMode, one per run
+    */
     public class ColonyChainAndGoalsTests
     {
         private const string CatalogPath = "Assets/Data/BuildingCatalog.asset";
@@ -75,7 +79,7 @@ namespace Driftward.Tests
 
         // ---------- Chains that loop ----------
 
-        // Reactor turns Ore into Power; the drill needs Power to make Ore.
+        // Reactor turns Ore into Sunlight; the drill needs Sunlight to make Ore.
         private static List<BuildingDefinition> MakeLoopRoster(double reactorPower) => new List<BuildingDefinition>
         {
             MakeBuilding("solar", "Solar Panel", 10, MakeAmounts(), MakeAmounts(MakeAmount(ResourceType.Sunlight, 4))),
@@ -104,7 +108,7 @@ namespace Driftward.Tests
         [Test]
         public void A_loop_that_cannot_feed_itself_winds_down_to_nothing()
         {
-            // The reactor makes 1 Power but the drill needs 3, so each pass loses two thirds.
+            // The reactor makes 1 Sunlight but the drill needs 3, so each pass loses two thirds.
             ColonyEconomyModel model = MakeModel(MakeLoopRoster(1), 0, ("drill", 1), ("reactor", 1));
             Assert.That(model.GetEfficiency(1), Is.LessThan(1e-6));
             Assert.That(model.GetEfficiency(2), Is.LessThan(1e-6));
@@ -148,7 +152,7 @@ namespace Driftward.Tests
         [Test]
         public void A_shortage_comes_first_and_names_the_fix()
         {
-            // 1 Solar Panel makes 4 Power; 3 Ice Extractors want 6.
+            // 1 Solar Panel makes 4 Sunlight; 3 Ice Extractors want 6.
             ColonyGoal goal = ColonyGoals.GetNextGoal(MakeModel(MakeRoster(), 50, ("solar", 3), ("ice", 3), ("hab", 0)));
             Assert.That(goal.Kind, Is.Not.EqualTo(GoalKind.FixShortage), "3 panels make 12 Sunlight, enough for 3 extractors");
 

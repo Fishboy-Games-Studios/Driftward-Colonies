@@ -2,7 +2,7 @@
 ╔═ BuildingUpgrade.cs ══════════════════════════════════════════════════════════════════
 ║  data · buildings
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      BuildingCatalog  →  one entry per building
+║      BuildingDefinition.upgrades  →  ColonyEconomyModel, BuildingRow, UpgradePopup
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using System;

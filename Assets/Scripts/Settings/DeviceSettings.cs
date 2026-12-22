@@ -2,7 +2,8 @@
 ╔═ DeviceSettings.cs ═══════════════════════════════════════════════════════════════════
 ║  settings · device
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      SettingsPanel, AudioVolumeHook
+║      SettingsPanel                 →  volume rows
+║      MusicPlayer, AudioVolumeHook  →  follow the volumes
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using System;
@@ -91,7 +92,7 @@ namespace Driftward.Settings
         ┌─ DeviceSettings ────────────────────────────────
         │  moves a volume by steps, snapped to tenths
         ├─ example ───────────────────────────────────────
-        │      Music 0.75, +1  →  0.9
+        │      Music 0.8, -1  →  0.7
         */
         public void AddVolumeSteps(AudioChannel channel, int steps) =>
             SetVolume(channel, Mathf.Round((GetVolume(channel) + steps * Step) * StepsPerWhole) / StepsPerWhole);

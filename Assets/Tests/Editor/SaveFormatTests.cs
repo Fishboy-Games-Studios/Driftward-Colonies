@@ -21,12 +21,12 @@ using UnityEngine;
 
 namespace Driftward.Tests
 {
-    // Real save files from every version of the game, read the way the game
-    // reads them on start. A player who skipped updates must keep their colony.
-    //
-    // When the save format changes: bump ColonySaveData.CurrentVersion, teach
-    // the ReadFrom/LoadFrom methods to read the old one, and add a sample for
-    // the new version to Samples below, copied from a real save file.
+    /*
+    ┏━ SaveFormatTests ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  loads real saves from every version the way the game does
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Unity Test Runner   EditMode, one per run
+    */
     public class SaveFormatTests
     {
         private const long SavedAt = 639328464000000000; // 2026-12-14 12:00 UTC
@@ -36,6 +36,9 @@ namespace Driftward.Tests
 
         // What each version wrote, field for field. Never edit an old one:
         // players' phones still hold files exactly like these.
+        // When the save format changes: bump ColonySaveData.CurrentVersion, teach
+        // the ReadFrom/LoadFrom methods to read the old one, and add a sample for
+        // the new version here, copied from a real save file.
         private static readonly Dictionary<int, string> Samples = new Dictionary<int, string>
         {
             [1] = "{\"version\":1,\"credits\":120.5,\"upgradeLevel\":3,\"savedAtUtcTicks\":639328464000000000}",

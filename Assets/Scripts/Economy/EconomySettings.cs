@@ -2,7 +2,7 @@
 ╔═ EconomySettings.cs ══════════════════════════════════════════════════════════════════
 ║  game logic · economy
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      ColonyEconomy  →  one model per colony
+║      ColonyEconomy.settings  →  ColonyEconomyModel
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using System;

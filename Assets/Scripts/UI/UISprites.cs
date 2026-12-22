@@ -2,7 +2,7 @@
 ╔═ UISprites.cs ════════════════════════════════════════════════════════════════════════
 ║  ui · sprites
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      UIKit
+║      UIKit, UIShell, ColonyHUD, DriftPanel, MinigameLook, Shape
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using UnityEngine;
@@ -17,10 +17,10 @@ namespace Driftward.UI
     ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      SpriteRadius   const float   64 px
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      Rounded, Outline, Shadow    →  Sprite, sliced
-    ┃      Circle, Ring                →  Sprite
-    ┃      GetRadiusMultiplier(float)  →  float
-    ┃      GetRoundedBoxDistance(…)    →  float
+    ┃      Rounded, Outline, Shadow                                  →  Sprite, sliced
+    ┃      Circle, Ring                                              →  Sprite
+    ┃      GetRadiusMultiplier(float)                                →  float
+    ┃      GetRoundedBoxDistance(float, float, float, float, float)  →  float
     */
     public static class UISprites
     {

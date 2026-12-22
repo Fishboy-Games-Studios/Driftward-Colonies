@@ -2,7 +2,8 @@
 ╔═ MemoryStore.cs ══════════════════════════════════════════════════════════════════════
 ║  settings · device
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      SettingsPanel, AudioVolumeHook
+║      DeviceSettings  →  fallback when given no store
+║      SettingsTests   →  test store
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using System.Collections.Generic;

@@ -2,7 +2,7 @@
 ╔═ ISettingsStore.cs ═══════════════════════════════════════════════════════════════════
 ║  settings · device
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      SettingsPanel, AudioVolumeHook
+║      DeviceSettings  →  reads and writes the volumes
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 namespace Driftward.Settings

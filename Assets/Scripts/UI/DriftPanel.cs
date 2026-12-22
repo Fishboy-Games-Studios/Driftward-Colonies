@@ -2,7 +2,7 @@
 ╔═ DriftPanel.cs ═══════════════════════════════════════════════════════════════════════
 ║  ui · drifting
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      MoneyLoopTest scene  →  Drift and Road So Far buttons
+║      FullGame and MoneyLoopTest scenes  →  Drift tab
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using System.Collections.Generic;
@@ -28,10 +28,6 @@ namespace Driftward.UI
     ┃      shell     UIShell
     ┃      picked    List<Leader>    chosen in the council draw
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      GetRarityColor(Rarity)                                  →  Color
-    ┃      GetRarityIcon(Rarity)                                   →  Icon, never color alone
-    ┃      FormatLeaderCardText(Leader)                            →  string
-    ┃      FormatDriftIntroText(…)                                 →  string
     ┃      FormatRoadSoFarText(DriftProgress, ColonyEconomyModel)  →  string
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      one scene object   lives for the scene
@@ -293,6 +289,16 @@ namespace Driftward.UI
             }
         }
 
+        /*
+        ┌─ DriftPanel ────────────────────────────────────
+        │  builds a leader card, tappable only when onTap is given
+        ├─ in ────────────────────────────────────────────
+        │      parent   RectTransform
+        │      leader   Leader
+        │      onTap    Action          null for a council card
+        ├─ out ───────────────────────────────────────────
+        │      Button                   null when onTap is null
+        */
         private static Button BuildLeaderCard(RectTransform parent, Leader leader, System.Action onTap)
         {
             Color rarityColor = GetRarityColor(leader.Rarity);
