@@ -23,7 +23,7 @@ namespace Driftward.UI
     ┃      canvas          RectTransform       the shell is built on it
     ┃      Suffixes        string[]            "", K, M, B … Dc
     ┃      ChipResources   ResourceType[]      Sunlight, Water, Harvest, Ore
-    ┃      shell           UiShell             Shell
+    ┃      shell           UIShell             Shell
     ┃      rows            List<BuildingRow>   one per building
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      FormatGoal(string)                      →  string
@@ -48,7 +48,7 @@ namespace Driftward.UI
         private static readonly ResourceType[] ChipResources =
             { ResourceType.Sunlight, ResourceType.Water, ResourceType.Harvest, ResourceType.Ore };
 
-        private UiShell shell;
+        private UIShell shell;
         private TextMeshProUGUI creditsText;
         private TextMeshProUGUI rateText;
         private TextMeshProUGUI crystalsText;
@@ -81,7 +81,7 @@ namespace Driftward.UI
         private double shownCredits = -1;
         private int builtFor = -1;
 
-        public UiShell Shell => shell;
+        public UIShell Shell => shell;
 
         private void Start()
         {
@@ -97,7 +97,7 @@ namespace Driftward.UI
                 return;
             }
 
-            shell = UiShell.GetOrCreate(canvas);
+            shell = UIShell.GetOrCreate(canvas);
             BuildTopBar();
             BuildGoal();
             BuildLevel();
@@ -171,22 +171,22 @@ namespace Driftward.UI
         private void BuildPlanet()
         {
             RectTransform window = shell.Window;
-            planetCard = UiKit.Pinned(window, "Planet", new Vector2(1, 0), new Vector2(370, 120), new Vector2(0, 0));
-            Button tap = UiKit.Button(planetCard, null, 0, Theme.WithAlpha(Theme.NightDeep, 0.86f), ShowPlanetInfo);
-            UiKit.Border(planetCard, Theme.WithAlpha(Theme.Sky, 0.45f), 34f);
-            planetCard.GetComponent<Image>().pixelsPerUnitMultiplier = UiSprites.GetRadiusMultiplier(34f);
-            planetIcon = UiKit.IconImage(UiKit.Pinned(planetCard, "Icon", new Vector2(0, 0.5f), new Vector2(76, 76), new Vector2(18, 0)), Icon.Planet);
-            planetName = UiKit.Label(UiKit.Anchored(planetCard, "Name", new Vector2(0, 0.5f), new Vector2(1, 1), 104, 0, 16, 10), "", Theme.Body,
+            planetCard = UIKit.Pinned(window, "Planet", new Vector2(1, 0), new Vector2(370, 120), new Vector2(0, 0));
+            Button tap = UIKit.Button(planetCard, null, 0, Theme.WithAlpha(Theme.NightDeep, 0.86f), ShowPlanetInfo);
+            UIKit.Border(planetCard, Theme.WithAlpha(Theme.Sky, 0.45f), 34f);
+            planetCard.GetComponent<Image>().pixelsPerUnitMultiplier = UISprites.GetRadiusMultiplier(34f);
+            planetIcon = UIKit.IconImage(UIKit.Pinned(planetCard, "Icon", new Vector2(0, 0.5f), new Vector2(76, 76), new Vector2(18, 0)), Icon.Planet);
+            planetName = UIKit.Label(UIKit.Anchored(planetCard, "Name", new Vector2(0, 0.5f), new Vector2(1, 1), 104, 0, 16, 10), "", Theme.Body,
                 Theme.Cream, TextAlignmentOptions.BottomLeft, heading: true, wrap: false);
-            planetStatus = UiKit.Label(UiKit.Anchored(planetCard, "Status", Vector2.zero, new Vector2(1, 0.5f), 104, 12, 16, 2), "", Theme.Small,
+            planetStatus = UIKit.Label(UIKit.Anchored(planetCard, "Status", Vector2.zero, new Vector2(1, 0.5f), 104, 12, 16, 2), "", Theme.Small,
                 Theme.SoftText, TextAlignmentOptions.TopLeft, wrap: false);
         }
 
         private void UpdatePlanet(ColonyEconomyModel model)
         {
             PlanetRules planet = model.Planet;
-            UiKit.TrySetText(planetName, planet.displayName);
-            UiKit.TrySetText(planetStatus, FormatPlanetStatus(model));
+            UIKit.TrySetText(planetName, planet.displayName);
+            UIKit.TrySetText(planetStatus, FormatPlanetStatus(model));
             planetIcon.color = Color.Lerp(Color.white, planet.planetColor, 0.6f);
         }
 
@@ -227,24 +227,24 @@ namespace Driftward.UI
             ColonyEconomyModel model = economy.Model;
             PlanetRules planet = model.Planet;
             (RectTransform root, RectTransform card) = shell.OpenPopup("PlanetPopup", 940f);
-            RectTransform head = UiKit.Child(card, "Head", 130);
-            UiKit.IconImage(UiKit.Pinned(head, "Icon", new Vector2(0, 0.5f), new Vector2(120, 120), Vector2.zero), Icon.Planet).color =
+            RectTransform head = UIKit.Child(card, "Head", 130);
+            UIKit.IconImage(UIKit.Pinned(head, "Icon", new Vector2(0, 0.5f), new Vector2(120, 120), Vector2.zero), Icon.Planet).color =
                 Color.Lerp(Color.white, planet.planetColor, 0.6f);
             string where = economy.Drift != null ? economy.Drift.PlanetName : planet.displayName;
-            UiKit.Label(UiKit.Anchored(head, "Title", new Vector2(0, 0.5f), Vector2.one, 140, 0, 0, 0), where, Theme.Title, Theme.Cream,
+            UIKit.Label(UIKit.Anchored(head, "Title", new Vector2(0, 0.5f), Vector2.one, 140, 0, 0, 0), where, Theme.Title, Theme.Cream,
                 TextAlignmentOptions.BottomLeft, heading: true, wrap: false);
-            UiKit.Label(UiKit.Anchored(head, "Kind", Vector2.zero, new Vector2(1, 0.5f), 140, 0, 0, 4), $"{planet.displayName} world", Theme.Body,
+            UIKit.Label(UIKit.Anchored(head, "Kind", Vector2.zero, new Vector2(1, 0.5f), 140, 0, 0, 4), $"{planet.displayName} world", Theme.Body,
                 Theme.Sky, TextAlignmentOptions.TopLeft, heading: true, wrap: false);
 
             foreach (string line in FormatPlanetLines(model))
             {
                 // About 50 characters fit on a line of the popup.
                 float height = 46f * Mathf.Ceil(line.Length / 50f) + 8f;
-                UiKit.Label(UiKit.Child(card, "Line", height), line, Theme.Body, Theme.Cream, TextAlignmentOptions.TopLeft);
+                UIKit.Label(UIKit.Child(card, "Line", height), line, Theme.Body, Theme.Cream, TextAlignmentOptions.TopLeft);
             }
 
-            RectTransform ok = UiKit.Child(card, "Ok", Theme.ButtonHeight);
-            UiKit.Primary(ok, "Got it", () => shell.ClosePopup(root), Theme.Body);
+            RectTransform ok = UIKit.Child(card, "Ok", Theme.ButtonHeight);
+            UIKit.Primary(ok, "Got it", () => shell.ClosePopup(root), Theme.Body);
         }
 
         /*
@@ -294,25 +294,25 @@ namespace Driftward.UI
         {
             RectTransform bar = shell.TopBar;
 
-            creditsIcon = UiKit.Pinned(bar, "CreditsIcon", new Vector2(0, 1), new Vector2(92, 92), new Vector2(28, -22));
-            UiKit.IconImage(creditsIcon, Icon.Credits);
-            creditsText = UiKit.Label(UiKit.Pinned(bar, "Credits", new Vector2(0, 1), new Vector2(560, 72), new Vector2(134, -14)), "0",
+            creditsIcon = UIKit.Pinned(bar, "CreditsIcon", new Vector2(0, 1), new Vector2(92, 92), new Vector2(28, -22));
+            UIKit.IconImage(creditsIcon, Icon.Credits);
+            creditsText = UIKit.Label(UIKit.Pinned(bar, "Credits", new Vector2(0, 1), new Vector2(560, 72), new Vector2(134, -14)), "0",
                 Theme.Display, Theme.Cream, TextAlignmentOptions.MidlineLeft, heading: true, wrap: false);
-            rateText = UiKit.Label(UiKit.Pinned(bar, "Rate", new Vector2(0, 1), new Vector2(600, 38), new Vector2(136, -84)), "",
+            rateText = UIKit.Label(UIKit.Pinned(bar, "Rate", new Vector2(0, 1), new Vector2(600, 38), new Vector2(136, -84)), "",
                 Theme.Small, Theme.SoftText, TextAlignmentOptions.MidlineLeft, heading: true, wrap: false);
 
-            crystalsPill = UiKit.Pinned(bar, "Crystals", new Vector2(1, 1), new Vector2(230, 84), new Vector2(-26, -26));
-            Button crystalButton = UiKit.Button(crystalsPill, null, 0, Theme.CardRaised, () =>
+            crystalsPill = UIKit.Pinned(bar, "Crystals", new Vector2(1, 1), new Vector2(230, 84), new Vector2(-26, -26));
+            Button crystalButton = UIKit.Button(crystalsPill, null, 0, Theme.CardRaised, () =>
                 shell.ShowToast($"Crystals: {economy.Model.Crystals}. Win them in minigames and daily missions.", Icon.Crystal));
-            UiKit.Border(crystalsPill, Theme.WithAlpha(Theme.Sky, 0.6f), 42f);
-            crystalsPill.GetComponent<Image>().pixelsPerUnitMultiplier = UiSprites.GetRadiusMultiplier(42f);
-            UiKit.IconImage(UiKit.Pinned(crystalsPill, "Icon", new Vector2(0, 0.5f), new Vector2(60, 60), new Vector2(16, 0)), Icon.Crystal);
-            crystalsText = UiKit.Label(UiKit.Anchored(crystalsPill, "Count", Vector2.zero, Vector2.one, 84, 6, 20, 6), "0", Theme.Heading,
+            UIKit.Border(crystalsPill, Theme.WithAlpha(Theme.Sky, 0.6f), 42f);
+            crystalsPill.GetComponent<Image>().pixelsPerUnitMultiplier = UISprites.GetRadiusMultiplier(42f);
+            UIKit.IconImage(UIKit.Pinned(crystalsPill, "Icon", new Vector2(0, 0.5f), new Vector2(60, 60), new Vector2(16, 0)), Icon.Crystal);
+            crystalsText = UIKit.Label(UIKit.Anchored(crystalsPill, "Count", Vector2.zero, Vector2.one, 84, 6, 20, 6), "0", Theme.Heading,
                 Theme.Cream, TextAlignmentOptions.MidlineRight, heading: true, wrap: false);
             crystalButton.GetComponent<ButtonLook>().Refresh();
 
-            RectTransform row = UiKit.Anchored(bar, "Chips", new Vector2(0, 0), new Vector2(1, 0), Theme.Margin, 18, Theme.Margin, -92);
-            HorizontalLayoutGroup chipLayout = UiKit.Row(row, 10, null, TextAnchor.MiddleCenter);
+            RectTransform row = UIKit.Anchored(bar, "Chips", new Vector2(0, 0), new Vector2(1, 0), Theme.Margin, 18, Theme.Margin, -92);
+            HorizontalLayoutGroup chipLayout = UIKit.Row(row, 10, null, TextAnchor.MiddleCenter);
             chipLayout.childForceExpandWidth = true;
             chipLayout.childForceExpandHeight = true;
             foreach (ResourceType resource in ChipResources)
@@ -347,7 +347,7 @@ namespace Driftward.UI
         private void UpdateTopBar(ColonyEconomyModel model)
         {
             double credits = model.Credits;
-            UiKit.TrySetText(creditsText, FormatNumber(credits));
+            UIKit.TrySetText(creditsText, FormatNumber(credits));
             if (shownCredits >= 0 && (credits < shownCredits - 0.5 || credits > shownCredits * 1.05 + 10))
             {
                 Juice.PlayPop(creditsText.transform, credits < shownCredits ? 0.06f : 0.12f);
@@ -361,7 +361,7 @@ namespace Driftward.UI
                 rate += $"   <color={Theme.Tag(Theme.Sun)}>Sunny x{model.EarningsMultiplier:0.#} · {FormatDuration(System.TimeSpan.FromSeconds(model.SunnySecondsLeft))}</color>";
             }
 
-            UiKit.TrySetText(rateText, rate);
+            UIKit.TrySetText(rateText, rate);
 
             if (model.Crystals != shownCrystals)
             {
@@ -375,7 +375,7 @@ namespace Driftward.UI
                 }
 
                 shownCrystals = model.Crystals;
-                UiKit.TrySetText(crystalsText, model.Crystals.ToString());
+                UIKit.TrySetText(crystalsText, model.Crystals.ToString());
             }
 
             for (int i = 0; i < ChipResources.Length; i++)
@@ -410,21 +410,21 @@ namespace Driftward.UI
 
             public Chip(RectTransform parent, string name, Icon icon, Color tint, System.Action onTap)
             {
-                chipRect = UiKit.Child(parent, name);
-                UiKit.Button(chipRect, null, 0, Theme.Card, onTap);
-                chipRect.GetComponent<Image>().pixelsPerUnitMultiplier = UiSprites.GetRadiusMultiplier(30f);
-                UiKit.Border(chipRect, Theme.WithAlpha(tint, 0.35f), 30f);
-                UiKit.IconImage(UiKit.Pinned(chipRect, "Icon", new Vector2(0, 0.5f), new Vector2(46, 46), new Vector2(10, 0)), icon);
-                value = UiKit.Label(UiKit.Anchored(chipRect, "Value", Vector2.zero, Vector2.one, 60, 6, 12, 6), "0", Theme.Body, Theme.Cream,
+                chipRect = UIKit.Child(parent, name);
+                UIKit.Button(chipRect, null, 0, Theme.Card, onTap);
+                chipRect.GetComponent<Image>().pixelsPerUnitMultiplier = UISprites.GetRadiusMultiplier(30f);
+                UIKit.Border(chipRect, Theme.WithAlpha(tint, 0.35f), 30f);
+                UIKit.IconImage(UIKit.Pinned(chipRect, "Icon", new Vector2(0, 0.5f), new Vector2(46, 46), new Vector2(10, 0)), icon);
+                value = UIKit.Label(UIKit.Anchored(chipRect, "Value", Vector2.zero, Vector2.one, 60, 6, 12, 6), "0", Theme.Body, Theme.Cream,
                     TextAlignmentOptions.MidlineLeft, heading: true, wrap: false);
-                dotRect = UiKit.Pinned(chipRect, "Dot", new Vector2(1, 1), new Vector2(14, 14), new Vector2(-14, -12));
-                dot = UiKit.Dot(dotRect, Theme.Mint);
+                dotRect = UIKit.Pinned(chipRect, "Dot", new Vector2(1, 1), new Vector2(14, 14), new Vector2(-14, -12));
+                dot = UIKit.Dot(dotRect, Theme.Mint);
                 chipRect.GetComponent<ButtonLook>().Refresh();
             }
 
             public void Show(string text, bool? ok)
             {
-                if (UiKit.TrySetText(value, text) && last != null && text.Length != last.Length)
+                if (UIKit.TrySetText(value, text) && last != null && text.Length != last.Length)
                 {
                     Juice.PlayPop(value.transform, 0.1f);
                 }
@@ -448,11 +448,11 @@ namespace Driftward.UI
         private void BuildGoal()
         {
             RectTransform slot = shell.GetSlot("Goal");
-            RectTransform card = UiKit.Fill(slot, "GoalBanner");
-            UiKit.Card(card, Theme.Hex("#1b4a3f"), 48f, Theme.WithAlpha(Theme.Mint, 0.55f));
-            RectTransform icon = UiKit.Pinned(card, "Icon", new Vector2(0, 0.5f), new Vector2(64, 64), new Vector2(20, 0));
-            goalIcon = UiKit.IconImage(icon, Icon.Star);
-            goalText = UiKit.Label(UiKit.Anchored(card, "Text", Vector2.zero, Vector2.one, 100, 10, 30, 10), "", Theme.Body, Theme.Cream,
+            RectTransform card = UIKit.Fill(slot, "GoalBanner");
+            UIKit.Card(card, Theme.Hex("#1b4a3f"), 48f, Theme.WithAlpha(Theme.Mint, 0.55f));
+            RectTransform icon = UIKit.Pinned(card, "Icon", new Vector2(0, 0.5f), new Vector2(64, 64), new Vector2(20, 0));
+            goalIcon = UIKit.IconImage(icon, Icon.Star);
+            goalText = UIKit.Label(UIKit.Anchored(card, "Text", Vector2.zero, Vector2.one, 100, 10, 30, 10), "", Theme.Body, Theme.Cream,
                 TextAlignmentOptions.MidlineLeft);
             goalText.fontStyle = FontStyles.Bold;
         }
@@ -467,7 +467,7 @@ namespace Driftward.UI
             nextGoalUpdate = Time.unscaledTime + 0.25f;
             bool celebrating = Time.unscaledTime < celebrationUntil;
             string goal = celebrating ? celebration : FormatGoal(ColonyGoals.GetNextGoal(model).Text);
-            if (UiKit.TrySetText(goalText, goal))
+            if (UIKit.TrySetText(goalText, goal))
             {
                 Juice.PlayPop(goalIcon.transform, 0.3f);
                 goalIcon.sprite = Icons.Get(celebrating ? Icon.Sparkle : Icon.Star);
@@ -533,23 +533,23 @@ namespace Driftward.UI
         private void BuildLevel()
         {
             RectTransform window = shell.Window;
-            RectTransform card = UiKit.Pinned(window, "Level", new Vector2(0, 0), new Vector2(640, 120), new Vector2(0, 0));
-            UiKit.Card(card, Theme.WithAlpha(Theme.NightDeep, 0.86f), 34f, Theme.WithAlpha(Theme.Sun, 0.45f));
-            levelName = UiKit.Label(UiKit.Anchored(card, "Name", new Vector2(0, 1), new Vector2(1, 1), 24, -54, 24, 8), "", Theme.Heading,
+            RectTransform card = UIKit.Pinned(window, "Level", new Vector2(0, 0), new Vector2(640, 120), new Vector2(0, 0));
+            UIKit.Card(card, Theme.WithAlpha(Theme.NightDeep, 0.86f), 34f, Theme.WithAlpha(Theme.Sun, 0.45f));
+            levelName = UIKit.Label(UIKit.Anchored(card, "Name", new Vector2(0, 1), new Vector2(1, 1), 24, -54, 24, 8), "", Theme.Heading,
                 Theme.Sun, TextAlignmentOptions.MidlineLeft, heading: true, wrap: false);
-            levelNext = UiKit.Label(UiKit.Anchored(card, "Next", new Vector2(0, 0), new Vector2(1, 0), 24, 32, 24, -66), "", Theme.Small,
+            levelNext = UIKit.Label(UIKit.Anchored(card, "Next", new Vector2(0, 0), new Vector2(1, 0), 24, 32, 24, -66), "", Theme.Small,
                 Theme.SoftText, TextAlignmentOptions.MidlineLeft, wrap: false);
-            RectTransform bar = UiKit.Anchored(card, "Bar", new Vector2(0, 0), new Vector2(1, 0), 24, 14, 24, -26);
-            levelBar = UiKit.Bar(bar, Theme.Sun, null, 8f);
+            RectTransform bar = UIKit.Anchored(card, "Bar", new Vector2(0, 0), new Vector2(1, 0), 24, 14, 24, -26);
+            levelBar = UIKit.Bar(bar, Theme.Sun, null, 8f);
         }
 
         private void UpdateLevel(ColonyEconomyModel model)
         {
-            UiKit.TrySetText(levelName, model.LevelName);
+            UIKit.TrySetText(levelName, model.LevelName);
             ColonyLevelDefinition next = model.NextLevel;
             if (next == null)
             {
-                UiKit.TrySetText(levelNext, "All grown up! The biggest colony there is.");
+                UIKit.TrySetText(levelNext, "All grown up! The biggest colony there is.");
                 levelBar.Value = 1;
                 return;
             }
@@ -573,7 +573,7 @@ namespace Driftward.UI
                 needs.Add(FormatNeed(false, project.displayName));
             }
 
-            UiKit.TrySetText(levelNext, $"Next: {next.displayName}  {string.Join("  ", needs)}");
+            UIKit.TrySetText(levelNext, $"Next: {next.displayName}  {string.Join("  ", needs)}");
             levelBar.Value = fraction;
         }
 
@@ -585,19 +585,19 @@ namespace Driftward.UI
         private void BuildProject()
         {
             RectTransform slot = shell.GetSlot("Project");
-            projectCard = UiKit.Child(slot.parent, "ProjectCard", 150);
+            projectCard = UIKit.Child(slot.parent, "ProjectCard", 150);
             projectCard.SetSiblingIndex(slot.GetSiblingIndex());
             Object.Destroy(slot.gameObject);
-            UiKit.Card(projectCard, Theme.Card, 34f, Theme.WithAlpha(Theme.Mint, 0.4f));
-            RectTransform tile = UiKit.Pinned(projectCard, "Tile", new Vector2(0, 0.5f), new Vector2(96, 96), new Vector2(18, 0));
-            projectIcon = UiKit.IconTile(tile, Icon.Planet, Theme.Mint, 24f, 14f);
-            projectTitle = UiKit.Label(UiKit.Anchored(projectCard, "Title", new Vector2(0, 1), new Vector2(1, 1), 132, -66, 280, 18), "",
+            UIKit.Card(projectCard, Theme.Card, 34f, Theme.WithAlpha(Theme.Mint, 0.4f));
+            RectTransform tile = UIKit.Pinned(projectCard, "Tile", new Vector2(0, 0.5f), new Vector2(96, 96), new Vector2(18, 0));
+            projectIcon = UIKit.IconTile(tile, Icon.Planet, Theme.Mint, 24f, 14f);
+            projectTitle = UIKit.Label(UIKit.Anchored(projectCard, "Title", new Vector2(0, 1), new Vector2(1, 1), 132, -66, 280, 18), "",
                 Theme.Body, Theme.Cream, TextAlignmentOptions.MidlineLeft, heading: true, wrap: false);
-            projectStatus = UiKit.Label(UiKit.Anchored(projectCard, "Status", new Vector2(0, 0), new Vector2(1, 0), 132, 46, 280, -84), "",
+            projectStatus = UIKit.Label(UIKit.Anchored(projectCard, "Status", new Vector2(0, 0), new Vector2(1, 0), 132, 46, 280, -84), "",
                 Theme.Small, Theme.SoftText, TextAlignmentOptions.MidlineLeft);
-            projectBar = UiKit.Bar(UiKit.Anchored(projectCard, "Bar", new Vector2(0, 0), new Vector2(1, 0), 132, 22, 28, -38), Theme.Mint, null, 8f);
-            RectTransform button = UiKit.Pinned(projectCard, "Start", new Vector2(1, 0.5f), new Vector2(240, 96), new Vector2(-18, 0));
-            projectButton = UiKit.Primary(button, "Start", StartProject, Theme.Body);
+            projectBar = UIKit.Bar(UIKit.Anchored(projectCard, "Bar", new Vector2(0, 0), new Vector2(1, 0), 132, 22, 28, -38), Theme.Mint, null, 8f);
+            RectTransform button = UIKit.Pinned(projectCard, "Start", new Vector2(1, 0.5f), new Vector2(240, 96), new Vector2(-18, 0));
+            projectButton = UIKit.Primary(button, "Start", StartProject, Theme.Body);
             projectButton.GetComponent<PressBounce>().OnRefused = () =>
                 shell.ShowToast(economy.Model.IsProjectAvailable ? "Not enough credits to start yet." : "Grow your colony to start this one.", Icon.Planet);
         }
@@ -627,8 +627,8 @@ namespace Driftward.UI
             TerraformProjectDefinition project = model.CurrentProject;
             if (project == null)
             {
-                UiKit.TrySetText(projectTitle, "Terraforming complete!");
-                UiKit.TrySetText(projectStatus, "The planet is alive. Every project is done.");
+                UIKit.TrySetText(projectTitle, "Terraforming complete!");
+                UIKit.TrySetText(projectStatus, "The planet is alive. Every project is done.");
                 projectBar.Value = 1;
                 projectButton.gameObject.SetActive(false);
                 return;
@@ -644,28 +644,28 @@ namespace Driftward.UI
             if (running)
             {
                 int percent = (int)System.Math.Floor(model.ProjectFraction * 100);
-                UiKit.TrySetText(projectTitle, $"{project.displayName}  <color={Theme.Tag(Theme.Mint)}>{percent}%</color>");
+                UIKit.TrySetText(projectTitle, $"{project.displayName}  <color={Theme.Tag(Theme.Mint)}>{percent}%</color>");
                 double rate = model.ProjectRate;
-                UiKit.TrySetText(projectStatus, rate <= 0
+                UIKit.TrySetText(projectStatus, rate <= 0
                     ? $"Waiting for spare {FormatFeedNames(project)}. Build more than you use."
                     : $"Spare {FormatFeedNames(project)} +{FormatNumber(rate)}/sec · about {FormatDuration(System.TimeSpan.FromSeconds(model.ProjectSecondsLeft))} left");
                 projectBar.Value = (float)model.ProjectFraction;
                 return;
             }
 
-            UiKit.TrySetText(projectTitle, $"Terraform: {project.displayName}");
+            UIKit.TrySetText(projectTitle, $"Terraform: {project.displayName}");
             if (model.Level < project.requiredLevel)
             {
-                UiKit.TrySetText(projectStatus, $"Opens at {model.GetLevel(project.requiredLevel).displayName}");
+                UIKit.TrySetText(projectStatus, $"Opens at {model.GetLevel(project.requiredLevel).displayName}");
                 projectButton.interactable = false;
-                UiKit.SetLabel(projectButton, "Locked");
+                UIKit.SetLabel(projectButton, "Locked");
             }
             else
             {
                 string bonus = FormatBonusLine(project);
-                UiKit.TrySetText(projectStatus, string.IsNullOrEmpty(bonus) ? $"Fed by spare {FormatFeedNames(project)}" : bonus);
+                UIKit.TrySetText(projectStatus, string.IsNullOrEmpty(bonus) ? $"Fed by spare {FormatFeedNames(project)}" : bonus);
                 projectButton.interactable = model.CanStartProject;
-                UiKit.SetLabel(projectButton, $"Start  {FormatNumber(project.startCost)}");
+                UIKit.SetLabel(projectButton, $"Start  {FormatNumber(project.startCost)}");
             }
         }
 
@@ -698,8 +698,8 @@ namespace Driftward.UI
                 rows.Add(BuildingRow.Create(list, economy, shell, i));
             }
 
-            RectTransform more = UiKit.Child(list, "MoreToDiscover", 70);
-            moreToDiscover = UiKit.Label(UiKit.Fill(more, "Text"), "", Theme.Small, Theme.FaintText, TextAlignmentOptions.Center);
+            RectTransform more = UIKit.Child(list, "MoreToDiscover", 70);
+            moreToDiscover = UIKit.Label(UIKit.Fill(more, "Text"), "", Theme.Small, Theme.FaintText, TextAlignmentOptions.Center);
             builtFor = economy.Model.BuildingCount;
         }
 
@@ -748,7 +748,7 @@ namespace Driftward.UI
                 }
             }
 
-            UiKit.TrySetText(moreToDiscover, hidden > 0 ? $"+{hidden} more buildings to discover" : "You've found every building!");
+            UIKit.TrySetText(moreToDiscover, hidden > 0 ? $"+{hidden} more buildings to discover" : "You've found every building!");
         }
 
         // ─── welcome back ────────────────────────────────────────────────
@@ -773,16 +773,16 @@ namespace Driftward.UI
             shell.ClosePopup(welcomeBack);
             (RectTransform root, RectTransform card) = shell.OpenPopup("WelcomeBack", 900f);
             welcomeBack = root;
-            RectTransform icon = UiKit.Child(card, "Icon", 150);
-            UiKit.IconImage(UiKit.Box(icon, "Coin", new Vector2(150, 150), Vector2.zero), Icon.Credits);
-            UiKit.Label(UiKit.Child(card, "Title", 70), "Welcome back!", Theme.Title, Theme.Cream, TextAlignmentOptions.Center, heading: true);
-            UiKit.Label(UiKit.Child(card, "Away", 44), $"You were away {FormatDuration(economy.LastOfflineDuration)}. Your colony kept busy:",
+            RectTransform icon = UIKit.Child(card, "Icon", 150);
+            UIKit.IconImage(UIKit.Box(icon, "Coin", new Vector2(150, 150), Vector2.zero), Icon.Credits);
+            UIKit.Label(UIKit.Child(card, "Title", 70), "Welcome back!", Theme.Title, Theme.Cream, TextAlignmentOptions.Center, heading: true);
+            UIKit.Label(UIKit.Child(card, "Away", 44), $"You were away {FormatDuration(economy.LastOfflineDuration)}. Your colony kept busy:",
                 Theme.Body, Theme.SoftText, TextAlignmentOptions.Center);
-            UiKit.Label(UiKit.Child(card, "Earned", 90), $"+{FormatNumber(economy.LastOfflineEarnings)} credits", Theme.Display, Theme.Sun,
+            UIKit.Label(UIKit.Child(card, "Earned", 90), $"+{FormatNumber(economy.LastOfflineEarnings)} credits", Theme.Display, Theme.Sun,
                 TextAlignmentOptions.Center, heading: true);
-            RectTransform buttonRow = UiKit.Child(card, "Buttons", Theme.ButtonHeight);
-            RectTransform collect = UiKit.Box(buttonRow, "Collect", new Vector2(520, Theme.ButtonHeight), Vector2.zero);
-            UiKit.Primary(collect, "Collect", () =>
+            RectTransform buttonRow = UIKit.Child(card, "Buttons", Theme.ButtonHeight);
+            RectTransform collect = UIKit.Box(buttonRow, "Collect", new Vector2(520, Theme.ButtonHeight), Vector2.zero);
+            UIKit.Primary(collect, "Collect", () =>
             {
                 shell.ShowFloatingText(collect.position, $"+{FormatNumber(economy.LastOfflineEarnings)}", Theme.Sun, Theme.Title);
                 Juice.PlayPop(creditsText.transform, 0.2f);

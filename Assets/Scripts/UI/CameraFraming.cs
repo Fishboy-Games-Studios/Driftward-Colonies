@@ -17,10 +17,10 @@ namespace Driftward.UI
     ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      ColonyHeight   float   0.05, -1 bottom to 1 top
     ┃      Lift           float   0.07 above the window's middle
-    ┃      Shell          UiShell
+    ┃      Shell          UIShell
     ┃      LastCentre     float   -1 to 1, for checks
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      UiShell   lives with the shell
+    ┃      UIShell   lives with the shell
     */
     public sealed class CameraFraming : MonoBehaviour
     {
@@ -28,7 +28,7 @@ namespace Driftward.UI
 
         public float Lift = 0.07f;
 
-        public UiShell Shell;
+        public UIShell Shell;
 
         public float LastCentre { get; private set; }
 

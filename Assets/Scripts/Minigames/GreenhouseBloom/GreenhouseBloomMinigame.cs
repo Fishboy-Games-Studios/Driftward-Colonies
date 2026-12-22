@@ -53,7 +53,7 @@ namespace Driftward.Minigames
                 int bud = i;
                 float x = (i % 3 - 1) * 270f;
                 float y = i < 3 ? 150f : -150f;
-                RectTransform budRect = UiKit.Box(Area, "Bud", new Vector2(175, 175), new Vector2(x, y));
+                RectTransform budRect = UIKit.Box(Area, "Bud", new Vector2(175, 175), new Vector2(x, y));
                 Button button = MinigameLook.AddIconButton(budRect, Icon.Flower, Bud, () => OnBudTapped(bud), colorByGame: true);
                 buds[i] = (Image)button.targetGraphic;
             }

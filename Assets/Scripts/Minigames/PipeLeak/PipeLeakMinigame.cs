@@ -42,13 +42,13 @@ namespace Driftward.Minigames
             open.Clear();
             MinigameLook.AddBackdrop(Area, "Wall", Theme.CardRaised);
             // A long pipe across the middle and a tank gauge at the bottom.
-            RectTransform pipe = UiKit.Box(Area, "Pipe", new Vector2(Area.rect.width - 40, 70), new Vector2(0, 80));
-            UiKit.Rounded(pipe, Theme.Hex("#8fb3b8"), 35f);
-            UiKit.Rounded(UiKit.Anchored(pipe, "Shine", new Vector2(0, 0.6f), new Vector2(1, 0.8f), 30, 0, 30, 0), Theme.WithAlpha(Color.white, 0.35f), 6f);
-            RectTransform gauge = UiKit.Box(Area, "Tank", new Vector2(Area.rect.width - 80, 56), new Vector2(0, -Area.rect.height / 2 + 56));
-            UiKit.Rounded(gauge, Theme.NightDeep, 28f);
-            tankFill = UiKit.Fill(gauge, "Water", 6);
-            UiKit.Rounded(tankFill, Theme.Sky, 22f);
+            RectTransform pipe = UIKit.Box(Area, "Pipe", new Vector2(Area.rect.width - 40, 70), new Vector2(0, 80));
+            UIKit.Rounded(pipe, Theme.Hex("#8fb3b8"), 35f);
+            UIKit.Rounded(UIKit.Anchored(pipe, "Shine", new Vector2(0, 0.6f), new Vector2(1, 0.8f), 30, 0, 30, 0), Theme.WithAlpha(Color.white, 0.35f), 6f);
+            RectTransform gauge = UIKit.Box(Area, "Tank", new Vector2(Area.rect.width - 80, 56), new Vector2(0, -Area.rect.height / 2 + 56));
+            UIKit.Rounded(gauge, Theme.NightDeep, 28f);
+            tankFill = UIKit.Fill(gauge, "Water", 6);
+            UIKit.Rounded(tankFill, Theme.Sky, 22f);
             tankFill.pivot = new Vector2(0, 0.5f);
         }
 
@@ -75,7 +75,7 @@ namespace Driftward.Minigames
             float x = Mathf.Lerp(-half, half, (float)Random.NextDouble());
             // Leaks spray above or below the pipe, alternately.
             float y = sprung % 2 == 0 ? 80 + 110 : 80 - 110;
-            RectTransform leak = UiKit.Box(Area, "Leak", Vector2.one * LeakSize, new Vector2(x, y));
+            RectTransform leak = UIKit.Box(Area, "Leak", Vector2.one * LeakSize, new Vector2(x, y));
             MinigameLook.AddIconButton(leak, Icon.Drop, Theme.Hex("#cfeefb"), () => OnLeakTapped(leak));
             Juice.PlayPopIn(leak, 0.25f);
             open.Add(leak);

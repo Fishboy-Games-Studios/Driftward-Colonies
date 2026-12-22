@@ -81,9 +81,9 @@ namespace Driftward.UI
         private void Build(StoryIntro intro)
         {
             isClosing = false;
-            root = UiKit.Fill(canvas, "StoryIntro");
-            UiKit.GetOrAdd<CanvasGroup>(root.gameObject);
-            Image back = UiKit.Panel(root, Theme.NightDeep);
+            root = UIKit.Fill(canvas, "StoryIntro");
+            UIKit.GetOrAdd<CanvasGroup>(root.gameObject);
+            Image back = UIKit.Panel(root, Theme.NightDeep);
             // A tap anywhere on the screen goes on, like the Next button.
             Button tapAnywhere = root.gameObject.AddComponent<Button>();
             tapAnywhere.targetGraphic = back;
@@ -91,27 +91,27 @@ namespace Driftward.UI
             tapAnywhere.onClick.AddListener(ShowNextLine);
 
             // Text and buttons stay clear of notches and rounded corners.
-            RectTransform safe = UiKit.Fill(root, "SafeArea");
+            RectTransform safe = UIKit.Fill(root, "SafeArea");
             safe.gameObject.AddComponent<SafeAreaFit>();
 
-            RectTransform textRect = UiKit.Anchored(safe, "Line", new Vector2(0, 0.3f), new Vector2(1, 0.78f), 96, 0, 96, 0);
+            RectTransform textRect = UIKit.Anchored(safe, "Line", new Vector2(0, 0.3f), new Vector2(1, 0.78f), 96, 0, 96, 0);
             textGroup = textRect.gameObject.AddComponent<CanvasGroup>();
             textGroup.blocksRaycasts = false;
-            text = UiKit.Label(textRect, intro.Line, Theme.Title, Theme.Cream, TextAlignmentOptions.Center, heading: true);
+            text = UIKit.Label(textRect, intro.Line, Theme.Title, Theme.Cream, TextAlignmentOptions.Center, heading: true);
 
             // One dot per line, the current one lit.
-            RectTransform dotRow = UiKit.Pinned(safe, "Dots", new Vector2(0.5f, 0), new Vector2(StoryIntro.Lines.Length * 40f, 20), new Vector2(0, 340));
+            RectTransform dotRow = UIKit.Pinned(safe, "Dots", new Vector2(0.5f, 0), new Vector2(StoryIntro.Lines.Length * 40f, 20), new Vector2(0, 340));
             dots = new Image[StoryIntro.Lines.Length];
             for (int i = 0; i < dots.Length; i++)
             {
-                dots[i] = UiKit.Dot(UiKit.Pinned(dotRow, "Dot" + i, new Vector2(0, 0.5f), new Vector2(20, 20), new Vector2(10 + i * 40, 0)), Theme.Line);
+                dots[i] = UIKit.Dot(UIKit.Pinned(dotRow, "Dot" + i, new Vector2(0, 0.5f), new Vector2(20, 20), new Vector2(10 + i * 40, 0)), Theme.Line);
             }
 
-            RectTransform nextRect = UiKit.Pinned(safe, "Next", new Vector2(0.5f, 0), new Vector2(420, Theme.ButtonHeight), new Vector2(0, 180));
-            next = UiKit.Primary(nextRect, intro.ButtonText, ShowNextLine);
+            RectTransform nextRect = UIKit.Pinned(safe, "Next", new Vector2(0.5f, 0), new Vector2(420, Theme.ButtonHeight), new Vector2(0, 180));
+            next = UIKit.Primary(nextRect, intro.ButtonText, ShowNextLine);
 
-            RectTransform skip = UiKit.Pinned(safe, "Skip", new Vector2(1, 1), new Vector2(200, 96), new Vector2(-32, -32));
-            UiKit.Button(skip, "Skip", Theme.Body, new Color(0, 0, 0, 0), Skip).GetComponentInChildren<TextMeshProUGUI>().color = Theme.SoftText;
+            RectTransform skip = UIKit.Pinned(safe, "Skip", new Vector2(1, 1), new Vector2(200, 96), new Vector2(-32, -32));
+            UIKit.Button(skip, "Skip", Theme.Body, new Color(0, 0, 0, 0), Skip).GetComponentInChildren<TextMeshProUGUI>().color = Theme.SoftText;
 
             ShowDots(intro.Index);
             textGroup.alpha = 0;
@@ -134,7 +134,7 @@ namespace Driftward.UI
             }
 
             ShowDots(intro.Index);
-            UiKit.SetLabel(next, intro.ButtonText);
+            UIKit.SetLabel(next, intro.ButtonText);
             Juice.PlayFade(textGroup, 0f, 0.15f, () =>
             {
                 if (text != null)

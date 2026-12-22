@@ -47,16 +47,16 @@ namespace Driftward.Minigames
             MinigameLook.AddBlob(Area, "Corona", new Vector2(480, 480), new Vector2(0, 170), Theme.WithAlpha(Theme.Sun, 0.18f));
             MinigameLook.AddBlob(Area, "Sun", new Vector2(340, 340), new Vector2(0, 170), Theme.Sun);
             MinigameLook.AddBlob(Area, "Spot", new Vector2(70, 70), new Vector2(-70, 230), Theme.WithAlpha(Theme.Coral, 0.5f));
-            RectTransform track = UiKit.Box(Area, "Track", new Vector2(TrackWidth, 64), new Vector2(0, -200));
-            UiKit.Rounded(track, Theme.NightDeep, 32f);
-            zone = UiKit.Box(Area, "BrightZone", new Vector2(TrackWidth * SolarFlareRules.ZoneHalfWidth, 64), new Vector2(0, -200));
-            UiKit.Rounded(zone, Theme.Sun, 32f);
-            marker = UiKit.Box(Area, "Marker", new Vector2(28, 130), new Vector2(0, -200));
-            UiKit.Rounded(marker, Theme.Cream, 14f);
-            flash = UiKit.Rounded(UiKit.Fill(Area, "Flash"), new Color(1f, 1f, 0.8f, 0f), 32f);
+            RectTransform track = UIKit.Box(Area, "Track", new Vector2(TrackWidth, 64), new Vector2(0, -200));
+            UIKit.Rounded(track, Theme.NightDeep, 32f);
+            zone = UIKit.Box(Area, "BrightZone", new Vector2(TrackWidth * SolarFlareRules.ZoneHalfWidth, 64), new Vector2(0, -200));
+            UIKit.Rounded(zone, Theme.Sun, 32f);
+            marker = UIKit.Box(Area, "Marker", new Vector2(28, 130), new Vector2(0, -200));
+            UIKit.Rounded(marker, Theme.Cream, 14f);
+            flash = UIKit.Rounded(UIKit.Fill(Area, "Flash"), new Color(1f, 1f, 0.8f, 0f), 32f);
 
             // Tap anywhere in the play area.
-            UiKit.Button(UiKit.Fill(Area, "TapArea"), null, 0, new Color(0, 0, 0, 0), OnPlayAreaTapped);
+            UIKit.Button(UIKit.Fill(Area, "TapArea"), null, 0, new Color(0, 0, 0, 0), OnPlayAreaTapped);
             StartTry();
         }
 

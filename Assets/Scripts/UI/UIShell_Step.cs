@@ -1,5 +1,5 @@
 /*
-╔═ UiShell.cs ══════════════════════════════════════════════════════════════════════════
+╔═ UIShell.cs ══════════════════════════════════════════════════════════════════════════
 ║  ui · shell
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
 ║      FullGame scene  →  the first panel to ask
@@ -14,29 +14,29 @@ using UnityEngine.UI;
 namespace Driftward.UI
 {
     /*
-    ┏━ UiShell ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┏━ UIShell ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃  frames every screen inside the safe area: bars, pages, popups
     ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      MonoBehaviour
     ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      TopBarHeight   const float      236
     ┃      TabBarHeight   const float      168
-    ┃      Instance       static UiShell   null until a panel asks
-    ┃      Current        UiTab            Colony
+    ┃      Instance       static UIShell   null until a panel asks
+    ┃      Current        UITab            Colony
     ┃      TopBar         RectTransform    ColonyHUD fills it
     ┃      BubbleLayer    RectTransform    over every tab
-    ┃      TabChanged     event Action<UiTab>
+    ┃      TabChanged     event Action<UITab>
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      GetOrCreate(RectTransform)             →  UiShell
+    ┃      GetOrCreate(RectTransform)             →  UIShell
     ┃      GetSlot(string)                        →  RectTransform
-    ┃      AddSection(UiTab, int, string)         →  RectTransform
+    ┃      AddSection(UITab, int, string)         →  RectTransform
     ┃      OpenPopup(string, float, bool)         →  (RectTransform, RectTransform)
     ┃      ShowToast(string, Icon)                →  void
     ┃      ShowCelebration(string, string, Icon)  →  void
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      UiShell.For   first panel to ask, lives for the scene
+    ┃      UIShell.For   first panel to ask, lives for the scene
     */
-    public sealed class UiShell : MonoBehaviour
+    public sealed class UIShell : MonoBehaviour
     {
         public const float TopBarHeight = 236f;
         public const float TabBarHeight = 168f;
@@ -44,7 +44,7 @@ namespace Driftward.UI
         private static readonly string[] TabNames = { "Colony", "Research", "Drift", "Daily", "Settings" };
         private static readonly Icon[] TabIcons = { Icon.Home, Icon.Flask, Icon.Planet, Icon.Gift, Icon.Gear };
 
-        private static UiShell instance;
+        private static UIShell instance;
 
         private RectTransform root;
         private RectTransform safe;
@@ -60,7 +60,7 @@ namespace Driftward.UI
         private RectTransform toast;
         private RectTransform celebration;
 
-        public static UiShell Instance => instance;
+        public static UIShell Instance => instance;
 
         public UITab Current { get; private set; } = UITab.Colony;
 
@@ -74,7 +74,7 @@ namespace Driftward.UI
 
         public event Action<UITab> TabChanged;
 
-        public static UiShell GetOrCreate(RectTransform canvas)
+        public static UIShell GetOrCreate(RectTransform canvas)
         {
             if (instance != null)
             {
@@ -95,8 +95,8 @@ namespace Driftward.UI
                 scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
             }
 
-            RectTransform shellRect = UiKit.Fill(canvas, "Shell");
-            instance = shellRect.gameObject.AddComponent<UiShell>();
+            RectTransform shellRect = UIKit.Fill(canvas, "Shell");
+            instance = shellRect.gameObject.AddComponent<UIShell>();
             instance.Build(shellRect);
             return instance;
         }
@@ -117,29 +117,29 @@ namespace Driftward.UI
             root.SetAsFirstSibling();
 
             // The areas outside the safe area, behind the bars, in the bar color.
-            RectTransform topBleed = UiKit.Anchored(root, "TopBleed", new Vector2(0, 1), new Vector2(1, 1), 0, -1, 0, 0);
-            UiKit.Panel(topBleed, Theme.NightDeep, false);
-            RectTransform bottomBleed = UiKit.Anchored(root, "BottomBleed", new Vector2(0, 0), new Vector2(1, 0), 0, 0, 0, -1);
-            UiKit.Panel(bottomBleed, Theme.NightDeep, false);
+            RectTransform topBleed = UIKit.Anchored(root, "TopBleed", new Vector2(0, 1), new Vector2(1, 1), 0, -1, 0, 0);
+            UIKit.Panel(topBleed, Theme.NightDeep, false);
+            RectTransform bottomBleed = UIKit.Anchored(root, "BottomBleed", new Vector2(0, 0), new Vector2(1, 0), 0, 0, 0, -1);
+            UIKit.Panel(bottomBleed, Theme.NightDeep, false);
 
-            safe = UiKit.Fill(root, "SafeArea");
+            safe = UIKit.Fill(root, "SafeArea");
             SafeAreaFit area = safe.gameObject.AddComponent<SafeAreaFit>();
             area.TopBleed = topBleed;
             area.BottomBleed = bottomBleed;
 
-            pagesRoot = UiKit.Anchored(safe, "Pages", Vector2.zero, Vector2.one, 0, TabBarHeight - 30, 0, TopBarHeight - 30);
+            pagesRoot = UIKit.Anchored(safe, "Pages", Vector2.zero, Vector2.one, 0, TabBarHeight - 30, 0, TopBarHeight - 30);
             for (int i = 0; i < pages.Length; i++)
             {
-                pages[i] = UiKit.Fill(pagesRoot, TabNames[i] + "Page");
+                pages[i] = UIKit.Fill(pagesRoot, TabNames[i] + "Page");
                 if ((UITab)i == UITab.Colony)
                 {
                     BuildColonyPage(pages[i]);
                 }
                 else
                 {
-                    UiKit.Panel(pages[i], Theme.Night, true);
-                    RectTransform scroll = UiKit.Anchored(pages[i], "Scroll", Vector2.zero, Vector2.one, 0, 30, 0, 30);
-                    pageContent[i] = UiKit.Scroll(scroll, new RectOffset((int)Theme.Margin, (int)Theme.Margin, 28, 48), 20f);
+                    UIKit.Panel(pages[i], Theme.Night, true);
+                    RectTransform scroll = UIKit.Anchored(pages[i], "Scroll", Vector2.zero, Vector2.one, 0, 30, 0, 30);
+                    pageContent[i] = UIKit.Scroll(scroll, new RectOffset((int)Theme.Margin, (int)Theme.Margin, 28, 48), 20f);
                 }
 
                 pages[i].gameObject.AddComponent<CanvasGroup>();
@@ -150,10 +150,10 @@ namespace Driftward.UI
             BuildTabBar();
 
             // Things that float over every tab and can be tapped, like the minigame bubble.
-            BubbleLayer = UiKit.Anchored(safe, "Bubbles", Vector2.zero, Vector2.one, 0, TabBarHeight, 0, TopBarHeight);
-            modalLayer = UiKit.Fill(root, "Popups");
-            toastLayer = UiKit.Fill(safe, "Toasts");
-            floatLayer = UiKit.Fill(root, "FloatingText");
+            BubbleLayer = UIKit.Anchored(safe, "Bubbles", Vector2.zero, Vector2.one, 0, TabBarHeight, 0, TopBarHeight);
+            modalLayer = UIKit.Fill(root, "Popups");
+            toastLayer = UIKit.Fill(safe, "Toasts");
+            floatLayer = UIKit.Fill(root, "FloatingText");
             foreach (RectTransform layer in new[] { modalLayer, toastLayer, floatLayer })
             {
                 layer.gameObject.AddComponent<CanvasGroup>().blocksRaycasts = layer == modalLayer;
@@ -165,9 +165,9 @@ namespace Driftward.UI
 
         private void BuildTopBar()
         {
-            TopBar = UiKit.Anchored(safe, "TopBar", new Vector2(0, 1), new Vector2(1, 1), 0, -TopBarHeight, 0, 0);
-            RectTransform bg = UiKit.Anchored(TopBar, "Background", Vector2.zero, Vector2.one, 0, 0, 0, -60);
-            UiKit.Rounded(bg, Theme.NightDeep, 40f, catchTaps: true);
+            TopBar = UIKit.Anchored(safe, "TopBar", new Vector2(0, 1), new Vector2(1, 1), 0, -TopBarHeight, 0, 0);
+            RectTransform bg = UIKit.Anchored(TopBar, "Background", Vector2.zero, Vector2.one, 0, 0, 0, -60);
+            UIKit.Rounded(bg, Theme.NightDeep, 40f, catchTaps: true);
             Shadow lip = bg.gameObject.AddComponent<Shadow>();
             lip.effectColor = new Color(0, 0, 0, 0.35f);
             lip.effectDistance = new Vector2(0, -8);
@@ -175,23 +175,23 @@ namespace Driftward.UI
 
         private void BuildTabBar()
         {
-            RectTransform bar = UiKit.Anchored(safe, "TabBar", new Vector2(0, 0), new Vector2(1, 0), 0, 0, 0, -TabBarHeight);
-            RectTransform bg = UiKit.Anchored(bar, "Background", Vector2.zero, Vector2.one, 0, -60, 0, 0);
-            UiKit.Rounded(bg, Theme.NightDeep, 40f, catchTaps: true);
+            RectTransform bar = UIKit.Anchored(safe, "TabBar", new Vector2(0, 0), new Vector2(1, 0), 0, 0, 0, -TabBarHeight);
+            RectTransform bg = UIKit.Anchored(bar, "Background", Vector2.zero, Vector2.one, 0, -60, 0, 0);
+            UIKit.Rounded(bg, Theme.NightDeep, 40f, catchTaps: true);
             Shadow lip = bg.gameObject.AddComponent<Shadow>();
             lip.effectColor = new Color(0, 0, 0, 0.35f);
             lip.effectDistance = new Vector2(0, 8);
 
-            RectTransform row = UiKit.Fill(bar, "Tabs", 0);
+            RectTransform row = UIKit.Fill(bar, "Tabs", 0);
             row.offsetMin = new Vector2(Theme.Gap, 14);
             row.offsetMax = new Vector2(-Theme.Gap, -14);
-            HorizontalLayoutGroup tabLayout = UiKit.Row(row, 8, null, TextAnchor.MiddleCenter);
+            HorizontalLayoutGroup tabLayout = UIKit.Row(row, 8, null, TextAnchor.MiddleCenter);
             tabLayout.childForceExpandWidth = true;
             tabLayout.childForceExpandHeight = true;
             for (int i = 0; i < tabs.Length; i++)
             {
                 UITab tab = (UITab)i;
-                RectTransform cell = UiKit.Child(row, TabNames[i] + "Tab");
+                RectTransform cell = UIKit.Child(row, TabNames[i] + "Tab");
                 tabs[i] = new TabButton(cell, TabNames[i], TabIcons[i], () => ShowTab(tab));
             }
         }
@@ -201,8 +201,8 @@ namespace Driftward.UI
         // takes the rest.
         private void BuildColonyPage(RectTransform page)
         {
-            RectTransform column = UiKit.Anchored(page, "Column", Vector2.zero, Vector2.one, 0, 30, 0, 30);
-            VerticalLayoutGroup columnLayout = UiKit.Column(column, Theme.Gap, new RectOffset((int)Theme.Margin, (int)Theme.Margin, 18, 0), fitHeight: false);
+            RectTransform column = UIKit.Anchored(page, "Column", Vector2.zero, Vector2.one, 0, 30, 0, 30);
+            VerticalLayoutGroup columnLayout = UIKit.Column(column, Theme.Gap, new RectOffset((int)Theme.Margin, (int)Theme.Margin, 18, 0), fitHeight: false);
             columnLayout.childForceExpandHeight = false;
 
             AddSlot(column, "Goal", 96, 0);
@@ -214,15 +214,15 @@ namespace Driftward.UI
             // The building list sits on a dark sheet that runs to the tab bar.
             RectTransform sheet = AddSlot(column, "ListSheet", -1, 2.6f);
             sheet.GetComponent<LayoutElement>().minHeight = 420;
-            RectTransform sheetBg = UiKit.Anchored(sheet, "Background", Vector2.zero, Vector2.one, -Theme.Margin, -60, -Theme.Margin, 0);
-            UiKit.Rounded(sheetBg, Theme.Night, 44f, catchTaps: true);
-            RectTransform list = UiKit.Anchored(sheet, "List", Vector2.zero, Vector2.one, -Theme.Margin, 0, -Theme.Margin, 0);
-            slots["List"] = UiKit.Scroll(list, new RectOffset((int)Theme.Margin, (int)Theme.Margin, 24, 40), 18f);
+            RectTransform sheetBg = UIKit.Anchored(sheet, "Background", Vector2.zero, Vector2.one, -Theme.Margin, -60, -Theme.Margin, 0);
+            UIKit.Rounded(sheetBg, Theme.Night, 44f, catchTaps: true);
+            RectTransform list = UIKit.Anchored(sheet, "List", Vector2.zero, Vector2.one, -Theme.Margin, 0, -Theme.Margin, 0);
+            slots["List"] = UIKit.Scroll(list, new RectOffset((int)Theme.Margin, (int)Theme.Margin, 24, 40), 18f);
         }
 
         private RectTransform AddSlot(RectTransform parent, string name, float height, float flexible)
         {
-            RectTransform slot = UiKit.Child(parent, name);
+            RectTransform slot = UIKit.Child(parent, name);
             LayoutElement le = slot.gameObject.AddComponent<LayoutElement>();
             if (height >= 0)
             {
@@ -238,7 +238,7 @@ namespace Driftward.UI
         // ─── pages ───────────────────────────────────────────────────────
 
         /*
-        ┌─ UiShell ───────────────────────────────────────
+        ┌─ UIShell ───────────────────────────────────────
         │  finds a named place on the Colony tab
         ├─ example ───────────────────────────────────────
         │      "List"  →  the scrolling building list
@@ -246,14 +246,14 @@ namespace Driftward.UI
         public RectTransform GetSlot(string name) => slots.TryGetValue(name, out RectTransform slot) ? slot : null;
 
         /*
-        ┌─ UiShell ───────────────────────────────────────
+        ┌─ UIShell ───────────────────────────────────────
         │  adds a section to a scrolling tab, lower order first
         */
         public RectTransform AddSection(UITab tab, int order, string name)
         {
             RectTransform content = pageContent[(int)tab] ?? GetSlot("List");
-            RectTransform newSection = UiKit.Child(content, name);
-            UiKit.Column(newSection, Theme.Gap, null, fitHeight: false);
+            RectTransform newSection = UIKit.Child(content, name);
+            UIKit.Column(newSection, Theme.Gap, null, fitHeight: false);
             sections.Add((newSection, order));
             sections.RemoveAll(s => s.rt == null);
             sections.Sort((a, b) => a.order.CompareTo(b.order));
@@ -305,10 +305,10 @@ namespace Driftward.UI
         }
 
         /*
-        ┌─ UiShell ───────────────────────────────────────
+        ┌─ UIShell ───────────────────────────────────────
         │  shows a small number or "!" on a tab
         ├─ in ────────────────────────────────────────────
-        │      tab    UiTab
+        │      tab    UITab
         │      text   string   null hides it
         */
         public void SetBadge(UITab tab, string text) => tabs[(int)tab]?.SetBadge(text);
@@ -316,7 +316,7 @@ namespace Driftward.UI
         // ─── popups, toasts, floating text, celebrations ─────────────────
 
         /*
-        ┌─ UiShell ───────────────────────────────────────
+        ┌─ UIShell ───────────────────────────────────────
         │  opens a dimmed popup with a card that grows to fit
         ├─ out ───────────────────────────────────────────
         │      root   RectTransform   destroy it to close
@@ -324,8 +324,8 @@ namespace Driftward.UI
         */
         public (RectTransform root, RectTransform card) OpenPopup(string name, float width = 960f, bool tapOutsideCloses = true)
         {
-            RectTransform popup = UiKit.Fill(modalLayer, name);
-            Image scrim = UiKit.Panel(popup, Theme.Scrim);
+            RectTransform popup = UIKit.Fill(modalLayer, name);
+            Image scrim = UIKit.Panel(popup, Theme.Scrim);
             if (tapOutsideCloses)
             {
                 Button close = popup.gameObject.AddComponent<Button>();
@@ -333,11 +333,11 @@ namespace Driftward.UI
                 close.onClick.AddListener(() => ClosePopup(popup));
             }
 
-            RectTransform card = UiKit.Box(popup, "Card", new Vector2(width, 400), Vector2.zero);
-            UiKit.Card(card, Theme.Card, 40f);
+            RectTransform card = UIKit.Box(popup, "Card", new Vector2(width, 400), Vector2.zero);
+            UIKit.Card(card, Theme.Card, 40f);
             GameObject cardObject = card.gameObject;
             cardObject.GetComponent<Image>().raycastTarget = true; // taps on the card don't close it
-            UiKit.Column(card, Theme.Gap, new RectOffset(40, 40, 44, 44));
+            UIKit.Column(card, Theme.Gap, new RectOffset(40, 40, 44, 44));
 
             CanvasGroup group = popup.gameObject.AddComponent<CanvasGroup>();
             group.alpha = 0;
@@ -378,10 +378,10 @@ namespace Driftward.UI
                 Destroy(toast.gameObject);
             }
 
-            toast = UiKit.Pinned(toastLayer, "Toast", new Vector2(0.5f, 0), new Vector2(980, 112), new Vector2(0, TabBarHeight + 24));
-            UiKit.Card(toast, Theme.CardRaised, 56f, Theme.WithAlpha(Theme.Sun, 0.5f));
-            UiKit.IconImage(UiKit.Pinned(toast, "Icon", new Vector2(0, 0.5f), new Vector2(64, 64), new Vector2(32, 0)), icon);
-            TextMeshProUGUI text = UiKit.Label(UiKit.Anchored(toast, "Text", Vector2.zero, Vector2.one, 112, 12, 36, 12), message, Theme.Body,
+            toast = UIKit.Pinned(toastLayer, "Toast", new Vector2(0.5f, 0), new Vector2(980, 112), new Vector2(0, TabBarHeight + 24));
+            UIKit.Card(toast, Theme.CardRaised, 56f, Theme.WithAlpha(Theme.Sun, 0.5f));
+            UIKit.IconImage(UIKit.Pinned(toast, "Icon", new Vector2(0, 0.5f), new Vector2(64, 64), new Vector2(32, 0)), icon);
+            TextMeshProUGUI text = UIKit.Label(UIKit.Anchored(toast, "Text", Vector2.zero, Vector2.one, 112, 12, 36, 12), message, Theme.Body,
                 Theme.Cream, TextAlignmentOptions.MidlineLeft);
             text.fontStyle = FontStyles.Bold;
             RectTransform currentToast = toast;
@@ -401,7 +401,7 @@ namespace Driftward.UI
             Juice.ShowFloatingText(floatLayer, worldPosition, text, color, size);
 
         /*
-        ┌─ UiShell ───────────────────────────────────────
+        ┌─ UIShell ───────────────────────────────────────
         │  drops a card with confetti; leaves after a few seconds or a tap
         */
         public void ShowCelebration(string title, string subtitle, Icon icon = Icon.Star)
@@ -411,18 +411,18 @@ namespace Driftward.UI
                 Destroy(celebration.gameObject);
             }
 
-            celebration = UiKit.Fill(floatLayer, "Celebration");
+            celebration = UIKit.Fill(floatLayer, "Celebration");
             RectTransform currentCelebration = celebration;
             PlayConfetti(currentCelebration, new Vector2(0, 520));
 
-            RectTransform card = UiKit.Pinned(currentCelebration, "Card", new Vector2(0.5f, 1), new Vector2(980, 230), new Vector2(0, -(TopBarHeight + 40)));
-            UiKit.Card(card, Theme.CardRaised, 44f, Theme.Sun);
-            RectTransform iconRect = UiKit.Pinned(card, "Icon", new Vector2(0, 0.5f), new Vector2(150, 150), new Vector2(36, 0));
-            UiKit.Dot(iconRect, Theme.WithAlpha(Theme.Sun, 0.22f));
-            UiKit.IconImage(UiKit.Fill(iconRect, "Picture", 22), icon);
-            UiKit.Label(UiKit.Anchored(card, "Title", new Vector2(0, 0.5f), Vector2.one, 210, 0, 36, 26), title, Theme.Title, Theme.Sun,
+            RectTransform card = UIKit.Pinned(currentCelebration, "Card", new Vector2(0.5f, 1), new Vector2(980, 230), new Vector2(0, -(TopBarHeight + 40)));
+            UIKit.Card(card, Theme.CardRaised, 44f, Theme.Sun);
+            RectTransform iconRect = UIKit.Pinned(card, "Icon", new Vector2(0, 0.5f), new Vector2(150, 150), new Vector2(36, 0));
+            UIKit.Dot(iconRect, Theme.WithAlpha(Theme.Sun, 0.22f));
+            UIKit.IconImage(UIKit.Fill(iconRect, "Picture", 22), icon);
+            UIKit.Label(UIKit.Anchored(card, "Title", new Vector2(0, 0.5f), Vector2.one, 210, 0, 36, 26), title, Theme.Title, Theme.Sun,
                 TextAlignmentOptions.BottomLeft, heading: true);
-            UiKit.Label(UiKit.Anchored(card, "Subtitle", Vector2.zero, new Vector2(1, 0.5f), 210, 22, 36, 6), subtitle, Theme.Body,
+            UIKit.Label(UIKit.Anchored(card, "Subtitle", Vector2.zero, new Vector2(1, 0.5f), 210, 22, 36, 6), subtitle, Theme.Body,
                 Theme.Cream, TextAlignmentOptions.TopLeft);
 
             Vector2 rest = card.anchoredPosition;
@@ -447,8 +447,8 @@ namespace Driftward.UI
             System.Random rng = new System.Random(Environment.TickCount);
             for (int i = 0; i < 36; i++)
             {
-                RectTransform bit = UiKit.Box(parent, "Confetti", new Vector2(rng.Next(14, 26), rng.Next(22, 38)), from);
-                UiKit.Rounded(bit, colors[i % colors.Length], 6f);
+                RectTransform bit = UIKit.Box(parent, "Confetti", new Vector2(rng.Next(14, 26), rng.Next(22, 38)), from);
+                UIKit.Rounded(bit, colors[i % colors.Length], 6f);
                 float angle = (float)(rng.NextDouble() * Mathf.PI * 2);
                 float speed = 500f + (float)rng.NextDouble() * 700f;
                 Vector2 velocity = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle) * 0.8f + 0.6f) * speed;
@@ -472,7 +472,7 @@ namespace Driftward.UI
         // ─── for the screenshot tool and tests ───────────────────────────
 
         /*
-        ┌─ UiShell ───────────────────────────────────────
+        ┌─ UIShell ───────────────────────────────────────
         │  shows a tab by name and scrolls it, for screenshots
         ├─ in ────────────────────────────────────────────
         │      tab      string
@@ -534,7 +534,7 @@ namespace Driftward.UI
         ┃      SetActive(bool)    →  void
         ┃      SetBadge(string)   →  void
         ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-        ┃      UiShell   one per tab
+        ┃      UIShell   one per tab
         */
         private sealed class TabButton
         {
@@ -547,17 +547,17 @@ namespace Driftward.UI
 
             public TabButton(RectTransform cell, string name, Icon iconKind, Action onTap)
             {
-                Button button = UiKit.Button(cell, null, 0, new Color(0, 0, 0, 0), onTap);
+                Button button = UIKit.Button(cell, null, 0, new Color(0, 0, 0, 0), onTap);
                 cell.gameObject.AddComponent<PressBounce>();
-                pill = UiKit.Pinned(cell, "Pill", new Vector2(0.5f, 1), new Vector2(128, 76), new Vector2(0, -4));
-                UiKit.Rounded(pill, Theme.WithAlpha(Theme.Coral, 0.22f), 38f);
-                icon = UiKit.IconImage(UiKit.Pinned(cell, "Icon", new Vector2(0.5f, 1), new Vector2(60, 60), new Vector2(0, -12)), iconKind, true);
-                label = UiKit.Label(UiKit.Anchored(cell, "Label", Vector2.zero, new Vector2(1, 0), 0, 6, 0, -40), name, Theme.Small,
+                pill = UIKit.Pinned(cell, "Pill", new Vector2(0.5f, 1), new Vector2(128, 76), new Vector2(0, -4));
+                UIKit.Rounded(pill, Theme.WithAlpha(Theme.Coral, 0.22f), 38f);
+                icon = UIKit.IconImage(UIKit.Pinned(cell, "Icon", new Vector2(0.5f, 1), new Vector2(60, 60), new Vector2(0, -12)), iconKind, true);
+                label = UIKit.Label(UIKit.Anchored(cell, "Label", Vector2.zero, new Vector2(1, 0), 0, 6, 0, -40), name, Theme.Small,
                     Theme.FaintText, TextAlignmentOptions.Center, heading: true);
-                badge = UiKit.Pinned(cell, "Badge", new Vector2(0.5f, 1), new Vector2(44, 44), new Vector2(38, 2));
-                UiKit.Dot(badge, Theme.Coral);
-                UiKit.Border(badge, Theme.NightDeep, 22f).sprite = UiSprites.Ring;
-                badgeText = UiKit.Label(UiKit.Fill(badge, "Text", 4), "", Theme.Small, Theme.NightDeep, TextAlignmentOptions.Center, heading: true);
+                badge = UIKit.Pinned(cell, "Badge", new Vector2(0.5f, 1), new Vector2(44, 44), new Vector2(38, 2));
+                UIKit.Dot(badge, Theme.Coral);
+                UIKit.Border(badge, Theme.NightDeep, 22f).sprite = UISprites.Ring;
+                badgeText = UIKit.Label(UIKit.Fill(badge, "Text", 4), "", Theme.Small, Theme.NightDeep, TextAlignmentOptions.Center, heading: true);
                 badge.gameObject.SetActive(false);
                 button.targetGraphic = icon;
             }
@@ -587,7 +587,7 @@ namespace Driftward.UI
                     }
                 }
 
-                if (show && UiKit.TrySetText(badgeText, text))
+                if (show && UIKit.TrySetText(badgeText, text))
                 {
                     Juice.PlayPop(badge, 0.25f);
                 }

@@ -47,8 +47,8 @@ namespace Driftward.Minigames
                 MinigameLook.AddBlob(Area, "Star", Vector2.one * (6 + i % 3 * 3), at, Theme.WithAlpha(Theme.Cream, 0.5f));
             }
 
-            RectTransform ground = UiKit.Box(Area, "Ground", new Vector2(Area.rect.width, 60), new Vector2(0, -Area.rect.height / 2 + 30));
-            UiKit.Rounded(ground, Theme.Clay, 30f);
+            RectTransform ground = UIKit.Box(Area, "Ground", new Vector2(Area.rect.width, 60), new Vector2(0, -Area.rect.height / 2 + 30));
+            UIKit.Rounded(ground, Theme.Clay, 30f);
         }
 
         protected override void OnTick(float secondsLeft)
@@ -87,7 +87,7 @@ namespace Driftward.Minigames
         {
             float half = Area.rect.width / 2 - MeteorSize;
             float x = Mathf.Lerp(-half, half, (float)Random.NextDouble());
-            RectTransform meteor = UiKit.Box(Area, "Meteor", Vector2.one * MeteorSize, new Vector2(x, Area.rect.height / 2));
+            RectTransform meteor = UIKit.Box(Area, "Meteor", Vector2.one * MeteorSize, new Vector2(x, Area.rect.height / 2));
             MinigameLook.AddIconButton(meteor, Icon.Meteor, Theme.WithAlpha(Theme.Coral, 0.35f), () => OnMeteorTapped(meteor), inset: 0.08f);
             falling.Add(meteor);
             landsAt.Add(MeteorShowerRules.GetSpawnTime(spawned) + MeteorShowerRules.FallSeconds);

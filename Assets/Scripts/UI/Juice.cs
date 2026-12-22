@@ -2,7 +2,7 @@
 ╔═ Juice.cs ════════════════════════════════════════════════════════════════════════════
 ║  ui · animation
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      UiKit buttons and every panel
+║      UIKit buttons and every panel
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using TMPro;
@@ -93,10 +93,10 @@ namespace Driftward.UI
                 return;
             }
 
-            RectTransform floatRect = UiKit.Box(layer, "Float", new Vector2(420, 80), Vector2.zero);
+            RectTransform floatRect = UIKit.Box(layer, "Float", new Vector2(420, 80), Vector2.zero);
             floatRect.position = worldPosition;
             Vector2 start = floatRect.anchoredPosition;
-            TextMeshProUGUI label = UiKit.Label(floatRect, text, size, color, TextAlignmentOptions.Center, heading: true);
+            TextMeshProUGUI label = UIKit.Label(floatRect, text, size, color, TextAlignmentOptions.Center, heading: true);
             label.outlineWidth = 0.18f;
             label.outlineColor = new Color32(11, 37, 45, 255);
             Tween.Run(floatRect, "float", 0.95f, k =>
@@ -119,7 +119,7 @@ namespace Driftward.UI
                 return;
             }
 
-            CanvasGroup group = UiKit.GetOrAdd<CanvasGroup>(rect.gameObject);
+            CanvasGroup group = UIKit.GetOrAdd<CanvasGroup>(rect.gameObject);
             group.blocksRaycasts = false;
             Transform body = rect.Find("Body");
             Transform visual = body != null ? body : rect;

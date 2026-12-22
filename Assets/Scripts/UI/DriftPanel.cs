@@ -25,7 +25,7 @@ namespace Driftward.UI
     ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      economy   ColonyEconomy
     ┃      canvas    RectTransform   the shell is built on it
-    ┃      shell     UiShell
+    ┃      shell     UIShell
     ┃      picked    List<Leader>    chosen in the council draw
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      GetRarityColor(Rarity)                                  →  Color
@@ -43,7 +43,7 @@ namespace Driftward.UI
         [Tooltip("The canvas the game's UI is built on.")]
         [SerializeField] private RectTransform canvas;
 
-        private UiShell shell;
+        private UIShell shell;
         private TextMeshProUGUI heroTitle;
         private TextMeshProUGUI heroBody;
         private Button driftButton;
@@ -63,7 +63,7 @@ namespace Driftward.UI
                 return;
             }
 
-            shell = UiShell.GetOrCreate(canvas);
+            shell = UIShell.GetOrCreate(canvas);
             RectTransform top = shell.AddSection(UITab.Drift, 0, "Drift");
             ResearchPanel.BuildHeader(top, "Drift", Icon.Planet);
             BuildHero(top);
@@ -74,18 +74,18 @@ namespace Driftward.UI
 
         private void BuildHero(RectTransform parent)
         {
-            RectTransform card = UiKit.Child(parent, "NextPlanet", 360);
-            UiKit.Card(card, Theme.CardRaised, 36f, Theme.WithAlpha(Theme.Coral, 0.7f));
-            RectTransform tile = UiKit.Pinned(card, "Planet", new Vector2(0, 1), new Vector2(140, 140), new Vector2(28, -28));
-            UiKit.Dot(tile, Theme.WithAlpha(Theme.Mint, 0.18f));
-            UiKit.IconImage(UiKit.Fill(tile, "Icon", 14), Icon.Planet);
+            RectTransform card = UIKit.Child(parent, "NextPlanet", 360);
+            UIKit.Card(card, Theme.CardRaised, 36f, Theme.WithAlpha(Theme.Coral, 0.7f));
+            RectTransform tile = UIKit.Pinned(card, "Planet", new Vector2(0, 1), new Vector2(140, 140), new Vector2(28, -28));
+            UIKit.Dot(tile, Theme.WithAlpha(Theme.Mint, 0.18f));
+            UIKit.IconImage(UIKit.Fill(tile, "Icon", 14), Icon.Planet);
             Tween.Run(tile, "bob", 2f, k => tile.anchoredPosition = new Vector2(28, -28 + Mathf.Sin(k * Mathf.PI * 2) * 4f), Ease.ApplyLinear);
-            heroTitle = UiKit.Label(UiKit.Anchored(card, "Title", new Vector2(0, 1), new Vector2(1, 1), 194, -96, 30, 34), "", Theme.Heading,
+            heroTitle = UIKit.Label(UIKit.Anchored(card, "Title", new Vector2(0, 1), new Vector2(1, 1), 194, -96, 30, 34), "", Theme.Heading,
                 Theme.Cream, TextAlignmentOptions.MidlineLeft, heading: true, wrap: false);
-            heroBody = UiKit.Label(UiKit.Anchored(card, "Body", new Vector2(0, 0), new Vector2(1, 1), 194, 150, 30, 98), "", Theme.Small,
+            heroBody = UIKit.Label(UIKit.Anchored(card, "Body", new Vector2(0, 0), new Vector2(1, 1), 194, 150, 30, 98), "", Theme.Small,
                 Theme.SoftText, TextAlignmentOptions.TopLeft);
-            driftRect = UiKit.Anchored(card, "DriftButton", new Vector2(0, 0), new Vector2(1, 0), 28, 28, 28, -136);
-            driftButton = UiKit.Primary(driftRect, "Drift", OpenDraw);
+            driftRect = UIKit.Anchored(card, "DriftButton", new Vector2(0, 0), new Vector2(1, 0), 28, 28, 28, -136);
+            driftButton = UIKit.Primary(driftRect, "Drift", OpenDraw);
             driftButton.GetComponent<PressBounce>().OnRefused = () => shell.ShowToast(economy.Drift.DescribeDriftRequirement(economy.Model), Icon.Lock);
         }
 
@@ -100,12 +100,12 @@ namespace Driftward.UI
 
             bool can = drift.CanDrift(model);
             string next = drift.Settings.GetPlanetName(drift.PlanetIndex + 1);
-            UiKit.TrySetText(heroTitle, $"Next stop: {next}");
-            UiKit.TrySetText(heroBody, can
+            UIKit.TrySetText(heroTitle, $"Next stop: {next}");
+            UIKit.TrySetText(heroBody, can
                 ? $"Found a new colony on {next}, {ColonyGoals.GetArticle(drift.NextPlanet.displayName)} {drift.NextPlanet.displayName} world. {model.LevelName} stays behind and gives a lasting bonus. Crystals come with you."
                 : $"Reach {model.GetLevel(drift.Settings.MinLevelToDrift).displayName} to drift. Your colony is {ColonyGoals.GetArticle(model.LevelName)} {model.LevelName} now.");
             driftButton.interactable = can;
-            UiKit.SetLabel(driftButton, can ? $"Drift to {next}" : drift.DescribeDriftRequirement(model).TrimEnd('.'));
+            UIKit.SetLabel(driftButton, can ? $"Drift to {next}" : drift.DescribeDriftRequirement(model).TrimEnd('.'));
             shell.SetBadge(UITab.Drift, can ? "!" : null);
 
             string key = $"{drift.PastColonies.Count}|{drift.Council.Count}|{model.LevelName}|{model.ProjectsDone}|{(int)(model.SecondsPlayed / 60)}";
@@ -136,31 +136,31 @@ namespace Driftward.UI
                 $"{model.LevelName} · {model.ProjectsDone} terraformed · {ColonyHUD.FormatDuration(System.TimeSpan.FromSeconds(model.SecondsPlayed))}", true);
 
             List<ColonyEffect> legacy = drift.GetLegacyBonus().GetEffects();
-            RectTransform bonus = UiKit.Child(road, "LastingBonus", 150);
-            UiKit.Card(bonus, Theme.Card, 32f, Theme.WithAlpha(Theme.Sun, 0.5f));
-            UiKit.IconImage(UiKit.Pinned(bonus, "Icon", new Vector2(0, 0.5f), new Vector2(76, 76), new Vector2(28, 0)), Icon.Sparkle);
-            UiKit.Label(UiKit.Anchored(bonus, "Title", new Vector2(0, 0.5f), Vector2.one, 128, 0, 28, 20), "Lasting bonus from past colonies",
+            RectTransform bonus = UIKit.Child(road, "LastingBonus", 150);
+            UIKit.Card(bonus, Theme.Card, 32f, Theme.WithAlpha(Theme.Sun, 0.5f));
+            UIKit.IconImage(UIKit.Pinned(bonus, "Icon", new Vector2(0, 0.5f), new Vector2(76, 76), new Vector2(28, 0)), Icon.Sparkle);
+            UIKit.Label(UIKit.Anchored(bonus, "Title", new Vector2(0, 0.5f), Vector2.one, 128, 0, 28, 20), "Lasting bonus from past colonies",
                 Theme.Body, Theme.Sun, TextAlignmentOptions.BottomLeft, heading: true, wrap: false);
-            UiKit.Label(UiKit.Anchored(bonus, "Effects", Vector2.zero, new Vector2(1, 0.5f), 128, 16, 28, 4),
+            UIKit.Label(UIKit.Anchored(bonus, "Effects", Vector2.zero, new Vector2(1, 0.5f), 128, 16, 28, 4),
                 legacy.Count > 0 ? string.Join(", ", legacy.Select(e => e.Describe())) : "None yet. Drift to start one.", Theme.Small,
                 Theme.SoftText, TextAlignmentOptions.TopLeft);
         }
 
         private static void BuildColonyCard(RectTransform parent, string title, string line, bool here)
         {
-            RectTransform card = UiKit.Child(parent, "Colony", 130);
-            UiKit.Card(card, here ? Theme.CardRaised : Theme.Card, 32f, here ? Theme.Coral : Theme.Line);
-            UiKit.IconTile(UiKit.Pinned(card, "Tile", new Vector2(0, 0.5f), new Vector2(90, 90), new Vector2(22, 0)), here ? Icon.Home : Icon.Planet,
+            RectTransform card = UIKit.Child(parent, "Colony", 130);
+            UIKit.Card(card, here ? Theme.CardRaised : Theme.Card, 32f, here ? Theme.Coral : Theme.Line);
+            UIKit.IconTile(UIKit.Pinned(card, "Tile", new Vector2(0, 0.5f), new Vector2(90, 90), new Vector2(22, 0)), here ? Icon.Home : Icon.Planet,
                 here ? Theme.Coral : Theme.Mint, 24f, 14f);
-            UiKit.Label(UiKit.Anchored(card, "Title", new Vector2(0, 0.5f), Vector2.one, 132, 0, here ? 190 : 28, 14), title, Theme.Body,
+            UIKit.Label(UIKit.Anchored(card, "Title", new Vector2(0, 0.5f), Vector2.one, 132, 0, here ? 190 : 28, 14), title, Theme.Body,
                 Theme.Cream, TextAlignmentOptions.BottomLeft, heading: true, wrap: false);
-            UiKit.Label(UiKit.Anchored(card, "Line", Vector2.zero, new Vector2(1, 0.5f), 132, 14, 28, 4), line, Theme.Small, Theme.SoftText,
+            UIKit.Label(UIKit.Anchored(card, "Line", Vector2.zero, new Vector2(1, 0.5f), 132, 14, 28, 4), line, Theme.Small, Theme.SoftText,
                 TextAlignmentOptions.TopLeft, wrap: false);
             if (here)
             {
-                RectTransform tag = UiKit.Pinned(card, "Here", new Vector2(1, 1), new Vector2(150, 46), new Vector2(-22, -18));
-                UiKit.Rounded(tag, Theme.Coral, 23f);
-                UiKit.Label(UiKit.Fill(tag, "Text", 4), "You're here", Theme.Small, Theme.NightDeep, TextAlignmentOptions.Center, heading: true,
+                RectTransform tag = UIKit.Pinned(card, "Here", new Vector2(1, 1), new Vector2(150, 46), new Vector2(-22, -18));
+                UIKit.Rounded(tag, Theme.Coral, 23f);
+                UIKit.Label(UIKit.Fill(tag, "Text", 4), "You're here", Theme.Small, Theme.NightDeep, TextAlignmentOptions.Center, heading: true,
                     wrap: false);
             }
         }
@@ -174,9 +174,9 @@ namespace Driftward.UI
                 Icon.Crown);
             if (drift.Council.Count == 0)
             {
-                RectTransform empty = UiKit.Child(council, "Empty", 120);
-                UiKit.Card(empty, Theme.Card, 32f);
-                UiKit.Label(UiKit.Fill(empty, "Text", 28), "No leaders yet. When you drift, you pick leaders for the new council.", Theme.Body,
+                RectTransform empty = UIKit.Child(council, "Empty", 120);
+                UIKit.Card(empty, Theme.Card, 32f);
+                UIKit.Label(UIKit.Fill(empty, "Text", 28), "No leaders yet. When you drift, you pick leaders for the new council.", Theme.Body,
                     Theme.SoftText, TextAlignmentOptions.Center);
                 return;
             }
@@ -190,41 +190,41 @@ namespace Driftward.UI
         private static Button BuildLeaderCard(RectTransform parent, Leader leader, System.Action onTap)
         {
             Color rarityColor = GetRarityColor(leader.Rarity);
-            RectTransform card = UiKit.Child(parent, leader.ID, 168);
+            RectTransform card = UIKit.Child(parent, leader.ID, 168);
             Button button = null;
             if (onTap != null)
             {
-                button = UiKit.Button(card, null, 0, Theme.Card, onTap);
-                card.GetComponent<Image>().pixelsPerUnitMultiplier = UiSprites.GetRadiusMultiplier(32f);
-                UiKit.Border(card, rarityColor, 32f);
+                button = UIKit.Button(card, null, 0, Theme.Card, onTap);
+                card.GetComponent<Image>().pixelsPerUnitMultiplier = UISprites.GetRadiusMultiplier(32f);
+                UIKit.Border(card, rarityColor, 32f);
             }
             else
             {
-                UiKit.Card(card, Theme.Card, 32f, Theme.WithAlpha(rarityColor, 0.8f));
+                UIKit.Card(card, Theme.Card, 32f, Theme.WithAlpha(rarityColor, 0.8f));
             }
 
             if (leader.Rarity == Rarity.Legendary)
             {
-                RectTransform glow = UiKit.Fill(card, "Glow", -6);
+                RectTransform glow = UIKit.Fill(card, "Glow", -6);
                 glow.SetAsFirstSibling();
-                Image glowImage = UiKit.Rounded(glow, Theme.WithAlpha(Theme.Sun, 0.35f), 38f);
+                Image glowImage = UIKit.Rounded(glow, Theme.WithAlpha(Theme.Sun, 0.35f), 38f);
                 glow.gameObject.AddComponent<Pulse>().Target = glowImage;
             }
 
-            RectTransform stripe = UiKit.Anchored(card, "Stripe", Vector2.zero, new Vector2(0, 1), 0, 0, -16, 0);
-            UiKit.Rounded(stripe, rarityColor, 8f);
-            UiKit.IconTile(UiKit.Pinned(card, "Tile", new Vector2(0, 0.5f), new Vector2(96, 96), new Vector2(34, 0)), GetRarityIcon(leader.Rarity), rarityColor, 26f, 16f);
-            UiKit.Label(UiKit.Anchored(card, "Name", new Vector2(0, 1), new Vector2(1, 1), 150, -62, 230, 16), leader.Archetype.displayName,
+            RectTransform stripe = UIKit.Anchored(card, "Stripe", Vector2.zero, new Vector2(0, 1), 0, 0, -16, 0);
+            UIKit.Rounded(stripe, rarityColor, 8f);
+            UIKit.IconTile(UIKit.Pinned(card, "Tile", new Vector2(0, 0.5f), new Vector2(96, 96), new Vector2(34, 0)), GetRarityIcon(leader.Rarity), rarityColor, 26f, 16f);
+            UIKit.Label(UIKit.Anchored(card, "Name", new Vector2(0, 1), new Vector2(1, 1), 150, -62, 230, 16), leader.Archetype.displayName,
                 Theme.Body, Theme.Cream, TextAlignmentOptions.MidlineLeft, heading: true, wrap: false);
-            UiKit.Label(UiKit.Anchored(card, "Bonus", new Vector2(0, 0), new Vector2(1, 1), 150, 50, 28, 66),
+            UIKit.Label(UIKit.Anchored(card, "Bonus", new Vector2(0, 0), new Vector2(1, 1), 150, 50, 28, 66),
                 string.Join(", ", leader.Bonus.Select(e => e.Describe())), Theme.Small, Theme.Mint, TextAlignmentOptions.MidlineLeft);
-            UiKit.Label(UiKit.Anchored(card, "Drawback", new Vector2(0, 0), new Vector2(1, 0), 150, 14, 28, -46),
+            UIKit.Label(UIKit.Anchored(card, "Drawback", new Vector2(0, 0), new Vector2(1, 0), 150, 14, 28, -46),
                 leader.HasDrawback ? "Drawback: " + string.Join(", ", leader.Drawback.Select(e => e.Describe())) : "No drawback",
                 Theme.Small, leader.HasDrawback ? Theme.Rose : Theme.FaintText, TextAlignmentOptions.MidlineLeft, wrap: false);
 
-            RectTransform tag = UiKit.Pinned(card, "Rarity", new Vector2(1, 1), new Vector2(196, 46), new Vector2(-22, -18));
-            UiKit.Rounded(tag, rarityColor, 23f);
-            UiKit.Label(UiKit.Fill(tag, "Text", 4), leader.Rarity.ToString(), Theme.Small, Theme.NightDeep, TextAlignmentOptions.Center,
+            RectTransform tag = UIKit.Pinned(card, "Rarity", new Vector2(1, 1), new Vector2(196, 46), new Vector2(-22, -18));
+            UIKit.Rounded(tag, rarityColor, 23f);
+            UIKit.Label(UIKit.Fill(tag, "Text", 4), leader.Rarity.ToString(), Theme.Small, Theme.NightDeep, TextAlignmentOptions.Center,
                 heading: true, wrap: false);
             if (button != null)
             {
@@ -249,11 +249,11 @@ namespace Driftward.UI
             int seats = drift.Settings.Council.GetSeats(drift.ColonyNumber + 1);
             (RectTransform root, RectTransform card) = shell.OpenPopup("DriftPopup", 1000f);
             popup = root;
-            UiKit.Label(UiKit.Child(card, "Title", 76), $"Drift to {drift.Settings.GetPlanetName(drift.PlanetIndex + 1)}", Theme.Title, Theme.Cream,
+            UIKit.Label(UIKit.Child(card, "Title", 76), $"Drift to {drift.Settings.GetPlanetName(drift.PlanetIndex + 1)}", Theme.Title, Theme.Cream,
                 TextAlignmentOptions.Center, heading: true);
             double[] odds = drift.Settings.Council.GetRarityOdds(drift.GetProgressPoints(economy.Model));
             string legendary = (100 * odds[(int)Rarity.Legendary]).ToString("0.#", CultureInfo.InvariantCulture);
-            UiKit.Label(UiKit.Child(card, "Intro", 116),
+            UIKit.Label(UIKit.Child(card, "Intro", 116),
                 $"Pick up to {seats} leaders for the new council. Credits and buildings start over; Crystals come with you. " +
                 $"<color={Theme.Tag(Theme.Sun)}>{legendary}% Legendary chance each.</color>", Theme.Small, Theme.SoftText, TextAlignmentOptions.Center);
 
@@ -262,19 +262,19 @@ namespace Driftward.UI
                 Leader cardLeader = leader;
                 Button cardButton = null;
                 cardButton = BuildLeaderCard(card, leader, () => OnLeaderTapped(cardLeader, cardButton, seats));
-                RectTransform check = UiKit.Pinned(cardButton.transform, "Picked", new Vector2(1, 0), new Vector2(64, 64), new Vector2(-22, 18));
-                UiKit.IconImage(check, Icon.Check);
+                RectTransform check = UIKit.Pinned(cardButton.transform, "Picked", new Vector2(1, 0), new Vector2(64, 64), new Vector2(-22, 18));
+                UIKit.IconImage(check, Icon.Check);
                 check.gameObject.SetActive(false);
             }
 
-            pickedText = UiKit.Label(UiKit.Child(card, "Picked", 50), "", Theme.Body, Theme.Cream, TextAlignmentOptions.Center, heading: true);
+            pickedText = UIKit.Label(UIKit.Child(card, "Picked", 50), "", Theme.Body, Theme.Cream, TextAlignmentOptions.Center, heading: true);
             UpdatePicked(seats);
-            RectTransform buttons = UiKit.Child(card, "Buttons", Theme.ButtonHeight);
-            HorizontalLayoutGroup row = UiKit.Row(buttons, Theme.Gap);
+            RectTransform buttons = UIKit.Child(card, "Buttons", Theme.ButtonHeight);
+            HorizontalLayoutGroup row = UIKit.Row(buttons, Theme.Gap);
             row.childForceExpandWidth = true;
             row.childForceExpandHeight = true;
-            UiKit.Secondary(UiKit.Child(buttons, "Cancel"), "Not yet", () => shell.ClosePopup(root), Theme.Heading);
-            UiKit.Primary(UiKit.Child(buttons, "Confirm"), "Drift!", OnDriftConfirmed);
+            UIKit.Secondary(UIKit.Child(buttons, "Cancel"), "Not yet", () => shell.ClosePopup(root), Theme.Heading);
+            UIKit.Primary(UIKit.Child(buttons, "Confirm"), "Drift!", OnDriftConfirmed);
         }
 
         private void OnLeaderTapped(Leader leader, Button card, int seats)
@@ -303,7 +303,7 @@ namespace Driftward.UI
         }
 
         private void UpdatePicked(int seats) =>
-            UiKit.TrySetText(pickedText, $"Chosen {picked.Count} of {seats}");
+            UIKit.TrySetText(pickedText, $"Chosen {picked.Count} of {seats}");
 
         private void OnDriftConfirmed()
         {
@@ -327,9 +327,9 @@ namespace Driftward.UI
 
         private static void BuildSectionTitle(RectTransform parent, string text, Icon icon)
         {
-            RectTransform row = UiKit.Child(parent, "Title", 80);
-            UiKit.IconImage(UiKit.Pinned(row, "Icon", new Vector2(0, 0), new Vector2(56, 56), new Vector2(4, 6)), icon);
-            UiKit.Label(UiKit.Anchored(row, "Text", Vector2.zero, Vector2.one, 76, 0, 0, 0), text, Theme.Heading, Theme.Cream,
+            RectTransform row = UIKit.Child(parent, "Title", 80);
+            UIKit.IconImage(UIKit.Pinned(row, "Icon", new Vector2(0, 0), new Vector2(56, 56), new Vector2(4, 6)), icon);
+            UIKit.Label(UIKit.Anchored(row, "Text", Vector2.zero, Vector2.one, 76, 0, 0, 0), text, Theme.Heading, Theme.Cream,
                 TextAlignmentOptions.BottomLeft, heading: true, wrap: false);
         }
 

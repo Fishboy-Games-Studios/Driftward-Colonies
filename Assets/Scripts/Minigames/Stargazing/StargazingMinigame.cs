@@ -94,8 +94,8 @@ namespace Driftward.Minigames
                 Vector2 at = cells[pick];
                 cells.RemoveAt(pick);
                 bool real = i < StargazingRules.StarsEach;
-                RectTransform star = UiKit.Box(Area, real ? "Star" : "Decoy", Vector2.one * (real ? StarSize : StarSize * 0.8f), at);
-                Button button = UiKit.Button(star, null, 0, real ? Gold : Pale, null);
+                RectTransform star = UIKit.Box(Area, real ? "Star" : "Decoy", Vector2.one * (real ? StarSize : StarSize * 0.8f), at);
+                Button button = UIKit.Button(star, null, 0, real ? Gold : Pale, null);
                 Image look = (Image)button.targetGraphic;
                 look.sprite = Icons.Get(Icon.Star, true);
                 look.type = Image.Type.Simple;

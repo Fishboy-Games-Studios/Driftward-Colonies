@@ -1,8 +1,8 @@
 /*
-╔═ UiShots.cs ══════════════════════════════════════════════════════════════════════════
+╔═ UIShots.cs ══════════════════════════════════════════════════════════════════════════
 ║  editor tools · screenshots
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      -executeMethod …UiShots.Run -uiShotsOut folder [-uiShotsSizes 1080x1920,…]
+║      -executeMethod …UIShots.Run -uiShotsOut folder [-uiShotsSizes 1080x1920,…]
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using System;
@@ -23,7 +23,7 @@ using UnityEngine.Rendering.Universal;
 namespace Driftward.EditorTools
 {
     /*
-    ┏━ UiShots ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┏━ UIShots ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃  screenshots the running FullGame UI from a fresh colony
     ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      static class, [InitializeOnLoad]
@@ -34,7 +34,7 @@ namespace Driftward.EditorTools
     ┃      Run()   →  void
     */
     [InitializeOnLoad]
-    public static class UiShots
+    public static class UIShots
     {
         private const string ScenePath = "Assets/Scenes/Sandbox/FullGame.unity";
         private const float SettleSeconds = 0.9f;
@@ -43,7 +43,7 @@ namespace Driftward.EditorTools
         private static double waitUntil;
         private static int failures;
 
-        static UiShots()
+        static UIShots()
         {
             if (!Application.isBatchMode || GetArgument("-uiShotsOut") == null)
             {
@@ -54,7 +54,7 @@ namespace Driftward.EditorTools
         }
 
         /*
-        ┌─ UiShots ───────────────────────────────────────
+        ┌─ UIShots ───────────────────────────────────────
         │  plays without -quit or -nographics; quits by itself when done
         ├─ example ───────────────────────────────────────
         │      real save  →  moved aside, shots taken, put back
@@ -70,7 +70,7 @@ namespace Driftward.EditorTools
             }
             catch (Exception exception)
             {
-                Debug.LogError($"[UiShots] failed to start: {exception}");
+                Debug.LogError($"[UIShots] failed to start: {exception}");
                 RestoreRealSave();
                 EditorApplication.Exit(1);
             }
@@ -87,7 +87,7 @@ namespace Driftward.EditorTools
             else if (change == PlayModeStateChange.EnteredEditMode)
             {
                 RestoreRealSave();
-                Debug.Log($"[UiShots] done, {failures} failure(s)");
+                Debug.Log($"[UIShots] done, {failures} failure(s)");
                 EditorApplication.Exit(failures == 0 ? 0 : 1);
             }
         }
@@ -108,7 +108,7 @@ namespace Driftward.EditorTools
             }
             catch (Exception exception)
             {
-                Debug.LogError($"[UiShots] {exception}");
+                Debug.LogError($"[UIShots] {exception}");
                 failures++;
                 more = false;
             }
@@ -214,7 +214,7 @@ namespace Driftward.EditorTools
                 {
                     if (model.IsUpgradeReady(i))
                     {
-                        UpgradePopup.Open(UiShell.Instance, economy, i);
+                        UpgradePopup.Open(UIShell.Instance, economy, i);
                         break;
                     }
                 }
@@ -284,7 +284,7 @@ namespace Driftward.EditorTools
         // scroll: 0 = top, 1 = bottom, negative = leave as is.
         private static void ShowTab(ColonyEconomy economy, string tab, float scroll)
         {
-            Type shell = typeof(ColonyHUD).Assembly.GetType("Driftward.UI.UiShell");
+            Type shell = typeof(ColonyHUD).Assembly.GetType("Driftward.UI.UIShell");
             if (shell != null)
             {
                 shell.GetMethod("ShowTabForShots", BindingFlags.Public | BindingFlags.Static)?.Invoke(null, new object[] { tab, scroll });
@@ -325,7 +325,7 @@ namespace Driftward.EditorTools
                 RunMethod(runner, "Close");
             }
 
-            Type shell = typeof(ColonyHUD).Assembly.GetType("Driftward.UI.UiShell");
+            Type shell = typeof(ColonyHUD).Assembly.GetType("Driftward.UI.UIShell");
             shell?.GetMethod("CloseAllForShots", BindingFlags.Public | BindingFlags.Static)?.Invoke(null, null);
         }
 
@@ -396,7 +396,7 @@ namespace Driftward.EditorTools
         ┃      SetSize(int, int)     →  void
         ┃      Save(string, string)  →  void
         ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-        ┃      UiShots.Shots   one per run
+        ┃      UIShots.Shots   one per run
         */
         private sealed class Shooter : IDisposable
         {
@@ -471,7 +471,7 @@ namespace Driftward.EditorTools
                 string path = Path.Combine(outDir, name + ".png");
                 File.WriteAllBytes(path, tex.EncodeToPNG());
                 UnityEngine.Object.DestroyImmediate(tex);
-                Debug.Log($"[UiShots] wrote {Path.GetFullPath(path)} (framing m12={cam.projectionMatrix.m12:0.000})");
+                Debug.Log($"[UIShots] wrote {Path.GetFullPath(path)} (framing m12={cam.projectionMatrix.m12:0.000})");
             }
 
             private static byte GetGammaByte(float linear) => (byte)Mathf.RoundToInt(Mathf.Clamp01(Mathf.LinearToGammaSpace(Mathf.Clamp01(linear))) * 255f);
@@ -540,7 +540,7 @@ namespace Driftward.EditorTools
             {
                 File.Copy(BackupPath, SavePath, true);
                 File.Delete(BackupPath);
-                Debug.Log("[UiShots] put the real save back");
+                Debug.Log("[UIShots] put the real save back");
             }
             else if (File.Exists(NoSaveMarker))
             {

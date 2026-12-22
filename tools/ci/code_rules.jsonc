@@ -49,8 +49,8 @@
     // Handles an event or a Unity message: OnTabChanged, OnEnable.
     "On"
   ],
-  // Static helpers that build UI or look things up keep short noun names: UiKit.Box, Icons.For.
-  "verbExemptClasses": ["UiKit", "Icons", "Theme"],
+  // Static helpers that build UI or look things up keep short noun names: UIKit.Box, Icons.For.
+  "verbExemptClasses": ["UIKit", "Icons", "Theme"],
   // Names Unity or .NET chooses.
   "verbExemptMethods": ["Awake", "LateUpdate", "FixedUpdate", "Reset", "Dispose", "Main"],
 

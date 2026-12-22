@@ -1,8 +1,8 @@
 /*
-╔═ FullGameUiSetup.cs ══════════════════════════════════════════════════════════════════
+╔═ FullGameUISetup.cs ══════════════════════════════════════════════════════════════════
 ║  editor tools · scene setup
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      -executeMethod Driftward.EditorTools.FullGameUiSetup.Run
+║      -executeMethod Driftward.EditorTools.FullGameUISetup.Run
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using Driftward.UI;
@@ -14,7 +14,7 @@ using UnityEngine.UI;
 namespace Driftward.EditorTools
 {
     /*
-    ┏━ FullGameUiSetup ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┏━ FullGameUISetup ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃  swaps FullGame's hand-placed HUD for the code-built shell; rerunnable
     ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      static class
@@ -23,7 +23,7 @@ namespace Driftward.EditorTools
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      Run()   →  void
     */
-    public static class FullGameUiSetup
+    public static class FullGameUISetup
     {
         private const string ScenePath = "Assets/Scenes/Sandbox/FullGame.unity";
 

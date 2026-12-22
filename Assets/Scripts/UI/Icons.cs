@@ -5,7 +5,7 @@
 ║      Icons     static class
 ║      Painter   class
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      every panel, through UiKit.IconImage
+║      every panel, through UIKit.IconImage
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using System.Collections.Generic;

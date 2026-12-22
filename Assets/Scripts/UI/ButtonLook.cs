@@ -24,7 +24,7 @@ namespace Driftward.UI
     ┃      SetFill(Color)   →  void
     ┃      Refresh()        →  void
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      UiKit.Button   lives with the button
+    ┃      UIKit.Button   lives with the button
     */
     public sealed class ButtonLook : MonoBehaviour
     {

@@ -1,8 +1,8 @@
 /*
-╔═ UiSprites.cs ════════════════════════════════════════════════════════════════════════
+╔═ UISprites.cs ════════════════════════════════════════════════════════════════════════
 ║  ui · sprites
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      UiKit
+║      UIKit
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using UnityEngine;
@@ -10,7 +10,7 @@ using UnityEngine;
 namespace Driftward.UI
 {
     /*
-    ┏━ UiSprites ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┏━ UISprites ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃  draws the UI's base shapes once in code, no art files
     ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      static class
@@ -22,7 +22,7 @@ namespace Driftward.UI
     ┃      GetRadiusMultiplier(float)  →  float
     ┃      GetRoundedBoxDistance(…)    →  float
     */
-    public static class UiSprites
+    public static class UISprites
     {
         public const float SpriteRadius = 64f;
 
@@ -43,7 +43,7 @@ namespace Driftward.UI
         public static Sprite Ring => ring != null ? ring : ring = MakeCircle(14f, "UiRing");
 
         /*
-        ┌─ UiSprites ─────────────────────────────────────
+        ┌─ UISprites ─────────────────────────────────────
         │  gives the pixelsPerUnitMultiplier for a corner radius
         ├─ example ───────────────────────────────────────
         │      32  →  2

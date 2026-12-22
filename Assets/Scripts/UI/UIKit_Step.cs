@@ -1,5 +1,5 @@
 /*
-╔═ UiKit.cs ════════════════════════════════════════════════════════════════════════════
+╔═ UIKit.cs ════════════════════════════════════════════════════════════════════════════
 ║  ui · helpers
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
 ║      MinigameRunner, CrystalBoostBar
@@ -13,7 +13,7 @@ using UnityEngine.UI;
 namespace Driftward.UI
 {
     /*
-    ┏━ UiKit ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┏━ UIKit ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃  builds simple panels, text and buttons from code, no prefabs
     ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      static class
@@ -28,7 +28,7 @@ namespace Driftward.UI
     ┃      Button(RectTransform, string, float, Color, Action)   →  Button
     ┃      SetLabel(Button, string)                              →  void
     */
-    public static class UiKit
+    public static class UIKit
     {
         // The older names, kept so the minigames read the same. They follow the theme now.
         public static readonly Color Ink = Theme.Cream;
@@ -59,7 +59,7 @@ namespace Driftward.UI
         }
 
         /*
-        ┌─ UiKit ─────────────────────────────────────────
+        ┌─ UIKit ─────────────────────────────────────────
         │  adds a child by anchors and offsets; right and top count inward
         */
         public static RectTransform Anchored(Transform parent, string name, Vector2 anchorMin, Vector2 anchorMax,
@@ -115,14 +115,14 @@ namespace Driftward.UI
         public static Image Rounded(RectTransform rect, Color color, float radius = Theme.Radius, bool catchTaps = false)
         {
             Image image = Panel(rect, color, catchTaps);
-            image.sprite = UiSprites.Rounded;
+            image.sprite = UISprites.Rounded;
             image.type = Image.Type.Sliced;
-            image.pixelsPerUnitMultiplier = UiSprites.GetRadiusMultiplier(radius);
+            image.pixelsPerUnitMultiplier = UISprites.GetRadiusMultiplier(radius);
             return image;
         }
 
         /*
-        ┌─ UiKit ─────────────────────────────────────────
+        ┌─ UIKit ─────────────────────────────────────────
         │  adds a rounded card with a border and lip, lifted off the background
         */
         public static Image Card(RectTransform rect, Color? color = null, float radius = Theme.Radius, Color? border = null, bool lip = true)
@@ -149,9 +149,9 @@ namespace Driftward.UI
             RectTransform borderRect = Fill(rect, "Border");
             borderRect.SetAsFirstSibling();
             Image image = borderRect.gameObject.AddComponent<Image>();
-            image.sprite = UiSprites.Outline;
+            image.sprite = UISprites.Outline;
             image.type = Image.Type.Sliced;
-            image.pixelsPerUnitMultiplier = UiSprites.GetRadiusMultiplier(radius);
+            image.pixelsPerUnitMultiplier = UISprites.GetRadiusMultiplier(radius);
             image.color = color;
             image.raycastTarget = false;
             borderRect.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
@@ -161,7 +161,7 @@ namespace Driftward.UI
         public static Image Dot(RectTransform rect, Color color)
         {
             Image image = Panel(rect, color, false);
-            image.sprite = UiSprites.Circle;
+            image.sprite = UISprites.Circle;
             image.preserveAspect = true;
             return image;
         }
@@ -185,7 +185,7 @@ namespace Driftward.UI
         // ─── text ────────────────────────────────────────────────────────
 
         /*
-        ┌─ UiKit ─────────────────────────────────────────
+        ┌─ UIKit ─────────────────────────────────────────
         │  adds theme-font text that shrinks to fit, never below MinSize
         */
         public static TextMeshProUGUI Text(RectTransform rect, string text, float size, Color color,
@@ -193,7 +193,7 @@ namespace Driftward.UI
             Label(rect, text, size, color, align, heading: size >= Theme.Heading);
 
         /*
-        ┌─ UiKit ─────────────────────────────────────────
+        ┌─ UIKit ─────────────────────────────────────────
         │  adds a label; fit shrinks it, else the layout sets its height
         */
         public static TextMeshProUGUI Label(RectTransform rect, string text, float size, Color color,
@@ -226,7 +226,7 @@ namespace Driftward.UI
         }
 
         /*
-        ┌─ UiKit ─────────────────────────────────────────
+        ┌─ UIKit ─────────────────────────────────────────
         │  sets text only when it changed, so TMP doesn't rebuild
         ├─ example ───────────────────────────────────────
         │      same text as shown  →  false
@@ -245,7 +245,7 @@ namespace Driftward.UI
         // ─── buttons ─────────────────────────────────────────────────────
 
         /*
-        ┌─ UiKit ─────────────────────────────────────────
+        ┌─ UIKit ─────────────────────────────────────────
         │  adds a rounded button that bounces and mutes when switched off
         */
         public static Button Button(RectTransform rect, string label, float fontSize, Color color, Action onClick)
@@ -305,7 +305,7 @@ namespace Driftward.UI
         private static Color WithAlphaOf(Color color, float alpha) => new Color(color.r, color.g, color.b, alpha);
 
         /*
-        ┌─ UiKit ─────────────────────────────────────────
+        ┌─ UIKit ─────────────────────────────────────────
         │  picks dark or cream text to read on this fill
         */
         public static Color OnColor(Color fill)
@@ -375,7 +375,7 @@ namespace Driftward.UI
         }
 
         /*
-        ┌─ UiKit ─────────────────────────────────────────
+        ┌─ UIKit ─────────────────────────────────────────
         │  fills a rect with a vertical scroll list; returns its content
         */
         public static RectTransform Scroll(RectTransform rect, RectOffset padding = null, float spacing = Theme.Gap)
@@ -401,7 +401,7 @@ namespace Driftward.UI
         }
 
         /*
-        ┌─ UiKit ─────────────────────────────────────────
+        ┌─ UIKit ─────────────────────────────────────────
         │  gets a component or adds it; ?? misses Unity's fake null
         */
         public static T GetOrAdd<T>(GameObject gameObject) where T : Component

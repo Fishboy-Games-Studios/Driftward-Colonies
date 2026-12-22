@@ -25,7 +25,7 @@ namespace Driftward.UI
     ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      economy                   ColonyEconomy
     ┃      canvas                    RectTransform   the shell is built on it
-    ┃      shell                     UiShell
+    ┃      shell                     UIShell
     ┃      shouldShowPlaytestTools   bool            true, editor and dev builds only
     ┃      IsConfirmingReset         bool            "are you sure?" showing
     ┃      ResetWarning              const string
@@ -51,7 +51,7 @@ namespace Driftward.UI
         [FormerlySerializedAs("showPlaytestTools")]
         [SerializeField] private bool shouldShowPlaytestTools = true;
 
-        private UiShell shell;
+        private UIShell shell;
         private RectTransform popup;
 
         public bool IsConfirmingReset { get; private set; }
@@ -64,21 +64,21 @@ namespace Driftward.UI
                 return;
             }
 
-            shell = UiShell.GetOrCreate(canvas);
+            shell = UIShell.GetOrCreate(canvas);
             RectTransform section = shell.AddSection(UITab.Settings, 0, "Settings");
             ResearchPanel.BuildHeader(section, "Settings", Icon.Gear);
 
-            RectTransform audio = UiKit.Child(section, "Audio", 330);
-            UiKit.Card(audio, Theme.Card, 36f);
-            RectTransform rows = UiKit.Fill(audio, "Rows", 24);
-            UiKit.Column(rows, 18f, null, fitHeight: false);
+            RectTransform audio = UIKit.Child(section, "Audio", 330);
+            UIKit.Card(audio, Theme.Card, 36f);
+            RectTransform rows = UIKit.Fill(audio, "Rows", 24);
+            UIKit.Column(rows, 18f, null, fitHeight: false);
             new VolumeRow(rows, AudioChannel.Music);
             new VolumeRow(rows, AudioChannel.Sound);
 
-            RectTransform about = UiKit.Child(section, "About", 150);
-            UiKit.Card(about, Theme.Card, 36f);
-            UiKit.IconImage(UiKit.Pinned(about, "Icon", new Vector2(0, 0.5f), new Vector2(84, 84), new Vector2(28, 0)), Icon.Planet);
-            UiKit.Label(UiKit.Anchored(about, "Version", Vector2.zero, Vector2.one, 136, 16, 28, 16),
+            RectTransform about = UIKit.Child(section, "About", 150);
+            UIKit.Card(about, Theme.Card, 36f);
+            UIKit.IconImage(UIKit.Pinned(about, "Icon", new Vector2(0, 0.5f), new Vector2(84, 84), new Vector2(28, 0)), Icon.Planet);
+            UIKit.Label(UIKit.Anchored(about, "Version", Vector2.zero, Vector2.one, 136, 16, 28, 16),
                 FormatVersionText(Application.version, ColonySaveData.CurrentVersion), Theme.Body, Theme.SoftText, TextAlignmentOptions.MidlineLeft);
 
             if (ShouldShowPlaytestTools(shouldShowPlaytestTools, Debug.isDebugBuild) && economy.Drift != null)
@@ -86,14 +86,14 @@ namespace Driftward.UI
                 BuildPlaytestTools(section);
             }
 
-            RectTransform danger = UiKit.Child(section, "Danger", 250);
-            UiKit.Card(danger, Theme.Card, 36f, Theme.WithAlpha(Theme.Rose, 0.5f));
-            UiKit.Label(UiKit.Anchored(danger, "Title", new Vector2(0, 1), new Vector2(1, 1), 30, -76, 30, 24), "Start over", Theme.Heading,
+            RectTransform danger = UIKit.Child(section, "Danger", 250);
+            UIKit.Card(danger, Theme.Card, 36f, Theme.WithAlpha(Theme.Rose, 0.5f));
+            UIKit.Label(UIKit.Anchored(danger, "Title", new Vector2(0, 1), new Vector2(1, 1), 30, -76, 30, 24), "Start over", Theme.Heading,
                 Theme.Cream, TextAlignmentOptions.MidlineLeft, heading: true, wrap: false);
-            UiKit.Label(UiKit.Anchored(danger, "Body", new Vector2(0, 1), new Vector2(1, 1), 30, -118, 30, 76), "Erase this save and begin again.",
+            UIKit.Label(UIKit.Anchored(danger, "Body", new Vector2(0, 1), new Vector2(1, 1), 30, -118, 30, 76), "Erase this save and begin again.",
                 Theme.Small, Theme.SoftText, TextAlignmentOptions.MidlineLeft, wrap: false);
-            RectTransform reset = UiKit.Anchored(danger, "Reset", Vector2.zero, new Vector2(1, 0), 30, 28, 30, -132);
-            UiKit.Secondary(reset, "Reset progress", ShowResetConfirm, Theme.Body, Theme.Rose);
+            RectTransform reset = UIKit.Anchored(danger, "Reset", Vector2.zero, new Vector2(1, 0), 30, 28, 30, -132);
+            UIKit.Secondary(reset, "Reset progress", ShowResetConfirm, Theme.Body, Theme.Rose);
         }
 
         // ─── playtest tools ──────────────────────────────────────────────
@@ -114,13 +114,13 @@ namespace Driftward.UI
             int planetRows = Mathf.CeilToInt(count / 2f);
             const int toolRows = 4;
             float height = 56 + 64 + 2 * 28 + (planetRows + toolRows) * (PlaytestRowHeight + PlaytestGap) + PlaytestGap + 2 * 28;
-            RectTransform card = UiKit.Child(section, "Playtest", height);
-            UiKit.Card(card, Theme.Card, 36f, Theme.WithAlpha(Theme.Violet, 0.5f));
-            RectTransform column = UiKit.Fill(card, "Column", 28);
-            UiKit.Column(column, PlaytestGap, null, fitHeight: false);
-            UiKit.Label(UiKit.Child(column, "Title", 56), "Playtest tools", Theme.Heading, Theme.Cream, TextAlignmentOptions.MidlineLeft,
+            RectTransform card = UIKit.Child(section, "Playtest", height);
+            UIKit.Card(card, Theme.Card, 36f, Theme.WithAlpha(Theme.Violet, 0.5f));
+            RectTransform column = UIKit.Fill(card, "Column", 28);
+            UIKit.Column(column, PlaytestGap, null, fitHeight: false);
+            UIKit.Label(UIKit.Child(column, "Title", 56), "Playtest tools", Theme.Heading, Theme.Cream, TextAlignmentOptions.MidlineLeft,
                 heading: true, wrap: false);
-            UiKit.Label(UiKit.Child(column, "Body", 64), "Planet buttons start a fresh colony there. Only development builds show this card.",
+            UIKit.Label(UIKit.Child(column, "Body", 64), "Planet buttons start a fresh colony there. Only development builds show this card.",
                 Theme.Small, Theme.SoftText, TextAlignmentOptions.TopLeft);
 
             for (int row = 0; row * 2 < count; row++)
@@ -130,32 +130,32 @@ namespace Driftward.UI
                 {
                     int planetIndex = i;
                     string name = i < types.Count && types[i] != null ? types[i].displayName : $"Planet {i + 1}";
-                    UiKit.Secondary(UiKit.Child(line, name), name, () => StartColonyOn(planetIndex), Theme.Body, Theme.Sky);
+                    UIKit.Secondary(UIKit.Child(line, name), name, () => StartColonyOn(planetIndex), Theme.Body, Theme.Sky);
                 }
             }
 
             RectTransform gifts = AddPlaytestRow(column);
-            UiKit.Secondary(UiKit.Child(gifts, "Credits"), "+100K credits", () =>
+            UIKit.Secondary(UIKit.Child(gifts, "Credits"), "+100K credits", () =>
             {
                 economy.AddPlaytestCredits(100000);
                 shell.ShowToast("Added 100K credits for testing.", Icon.Credits);
             }, Theme.Body, Theme.Sun);
-            UiKit.Secondary(UiKit.Child(gifts, "Crystals"), "+500 Crystals", () =>
+            UIKit.Secondary(UIKit.Child(gifts, "Crystals"), "+500 Crystals", () =>
             {
                 economy.AddPlaytestCrystals(500);
                 shell.ShowToast("Added 500 Crystals for testing.", Icon.Crystal);
             }, Theme.Body, Theme.Violet);
 
             RectTransform hours = AddPlaytestRow(column);
-            UiKit.Secondary(UiKit.Child(hours, "Hour"), "Skip 1 hour", () => Skip(TimeSpan.FromHours(1)), Theme.Body, Theme.Mint);
-            UiKit.Secondary(UiKit.Child(hours, "Night"), "Skip 8 hours", () => Skip(TimeSpan.FromHours(8)), Theme.Body, Theme.Mint);
+            UIKit.Secondary(UIKit.Child(hours, "Hour"), "Skip 1 hour", () => Skip(TimeSpan.FromHours(1)), Theme.Body, Theme.Mint);
+            UIKit.Secondary(UIKit.Child(hours, "Night"), "Skip 8 hours", () => Skip(TimeSpan.FromHours(8)), Theme.Body, Theme.Mint);
 
             RectTransform day = AddPlaytestRow(column);
-            UiKit.Secondary(UiKit.Child(day, "Day"), "Skip 1 day", () => Skip(TimeSpan.FromDays(1)), Theme.Body, Theme.Mint);
-            UiKit.Secondary(UiKit.Child(day, "Minigame"), "Minigame now", ShowMinigame, Theme.Body, Theme.Sky);
+            UIKit.Secondary(UIKit.Child(day, "Day"), "Skip 1 day", () => Skip(TimeSpan.FromDays(1)), Theme.Body, Theme.Mint);
+            UIKit.Secondary(UIKit.Child(day, "Minigame"), "Minigame now", ShowMinigame, Theme.Body, Theme.Sky);
 
             RectTransform story = AddPlaytestRow(column);
-            UiKit.Secondary(UiKit.Child(story, "Intro"), "Replay the intro", () =>
+            UIKit.Secondary(UIKit.Child(story, "Intro"), "Replay the intro", () =>
             {
                 economy.ShowIntroAgain();
                 shell.ShowTab(UITab.Colony);
@@ -164,8 +164,8 @@ namespace Driftward.UI
 
         private static RectTransform AddPlaytestRow(RectTransform column)
         {
-            RectTransform line = UiKit.Child(column, "Row", PlaytestRowHeight);
-            HorizontalLayoutGroup row = UiKit.Row(line, Theme.Gap);
+            RectTransform line = UIKit.Child(column, "Row", PlaytestRowHeight);
+            HorizontalLayoutGroup row = UIKit.Row(line, Theme.Gap);
             row.childForceExpandWidth = true;
             row.childForceExpandHeight = true;
             return line;
@@ -268,16 +268,16 @@ namespace Driftward.UI
             IsConfirmingReset = true;
             (RectTransform root, RectTransform card) = shell.OpenPopup("ResetConfirm", 900f, tapOutsideCloses: false);
             popup = root;
-            RectTransform icon = UiKit.Child(card, "Icon", 120);
-            UiKit.IconImage(UiKit.Pinned(icon, "Image", new Vector2(0.5f, 0.5f), new Vector2(110, 110), Vector2.zero), Icon.Flame);
-            UiKit.Label(UiKit.Child(card, "Title", 70), "Start over?", Theme.Title, Theme.Rose, TextAlignmentOptions.Center, heading: true);
-            UiKit.Label(UiKit.Child(card, "Warning", 290), ResetWarning, Theme.Body, Theme.Cream, TextAlignmentOptions.Center);
-            RectTransform buttons = UiKit.Child(card, "Buttons", Theme.ButtonHeight);
-            HorizontalLayoutGroup row = UiKit.Row(buttons, Theme.Gap);
+            RectTransform icon = UIKit.Child(card, "Icon", 120);
+            UIKit.IconImage(UIKit.Pinned(icon, "Image", new Vector2(0.5f, 0.5f), new Vector2(110, 110), Vector2.zero), Icon.Flame);
+            UIKit.Label(UIKit.Child(card, "Title", 70), "Start over?", Theme.Title, Theme.Rose, TextAlignmentOptions.Center, heading: true);
+            UIKit.Label(UIKit.Child(card, "Warning", 290), ResetWarning, Theme.Body, Theme.Cream, TextAlignmentOptions.Center);
+            RectTransform buttons = UIKit.Child(card, "Buttons", Theme.ButtonHeight);
+            HorizontalLayoutGroup row = UIKit.Row(buttons, Theme.Gap);
             row.childForceExpandWidth = true;
             row.childForceExpandHeight = true;
-            UiKit.Primary(UiKit.Child(buttons, "Keep"), "Keep playing", Close, Theme.Body, Theme.Mint);
-            UiKit.Secondary(UiKit.Child(buttons, "Erase"), "Erase all", RunReset, Theme.Body, Theme.Rose);
+            UIKit.Primary(UIKit.Child(buttons, "Keep"), "Keep playing", Close, Theme.Body, Theme.Mint);
+            UIKit.Secondary(UIKit.Child(buttons, "Erase"), "Erase all", RunReset, Theme.Body, Theme.Rose);
         }
 
         private void RunReset()
@@ -313,16 +313,16 @@ namespace Driftward.UI
             public VolumeRow(RectTransform parent, AudioChannel channel)
             {
                 this.channel = channel;
-                RectTransform rowRect = UiKit.Child(parent, $"{channel}Volume", 132);
-                UiKit.IconImage(UiKit.Pinned(rowRect, "Icon", new Vector2(0, 0.5f), new Vector2(64, 64), new Vector2(6, 0)),
+                RectTransform rowRect = UIKit.Child(parent, $"{channel}Volume", 132);
+                UIKit.IconImage(UIKit.Pinned(rowRect, "Icon", new Vector2(0, 0.5f), new Vector2(64, 64), new Vector2(6, 0)),
                     channel == AudioChannel.Music ? Icon.Star : Icon.Sparkle);
-                label = UiKit.Label(UiKit.Anchored(rowRect, "Label", new Vector2(0, 0.45f), Vector2.one, 90, 0, 260, 0), "", Theme.Body, Theme.Cream,
+                label = UIKit.Label(UIKit.Anchored(rowRect, "Label", new Vector2(0, 0.45f), Vector2.one, 90, 0, 260, 0), "", Theme.Body, Theme.Cream,
                     TextAlignmentOptions.MidlineLeft, heading: true, wrap: false);
-                bar = UiKit.Bar(UiKit.Anchored(rowRect, "Bar", Vector2.zero, new Vector2(1, 0.45f), 90, 20, 260, 14), Theme.Mint, null, 10f);
-                down = UiKit.Secondary(UiKit.Pinned(rowRect, "Down", new Vector2(1, 0.5f), new Vector2(112, 112), new Vector2(-128, 0)), null, () => UpdateVolume(-1));
-                up = UiKit.Secondary(UiKit.Pinned(rowRect, "Up", new Vector2(1, 0.5f), new Vector2(112, 112), new Vector2(0, 0)), null, () => UpdateVolume(1));
-                UiKit.IconImage(UiKit.Fill(down.transform, "Icon", 30), Icon.Minus, true, Theme.Cream);
-                UiKit.IconImage(UiKit.Fill(up.transform, "Icon", 30), Icon.Plus, true, Theme.Cream);
+                bar = UIKit.Bar(UIKit.Anchored(rowRect, "Bar", Vector2.zero, new Vector2(1, 0.45f), 90, 20, 260, 14), Theme.Mint, null, 10f);
+                down = UIKit.Secondary(UIKit.Pinned(rowRect, "Down", new Vector2(1, 0.5f), new Vector2(112, 112), new Vector2(-128, 0)), null, () => UpdateVolume(-1));
+                up = UIKit.Secondary(UIKit.Pinned(rowRect, "Up", new Vector2(1, 0.5f), new Vector2(112, 112), new Vector2(0, 0)), null, () => UpdateVolume(1));
+                UIKit.IconImage(UIKit.Fill(down.transform, "Icon", 30), Icon.Minus, true, Theme.Cream);
+                UIKit.IconImage(UIKit.Fill(up.transform, "Icon", 30), Icon.Plus, true, Theme.Cream);
                 down.GetComponent<ButtonLook>().Refresh();
                 up.GetComponent<ButtonLook>().Refresh();
                 Refresh(false);
@@ -337,7 +337,7 @@ namespace Driftward.UI
             private void Refresh(bool pop)
             {
                 float volume = DeviceSettings.Current.GetVolume(channel);
-                UiKit.TrySetText(label, FormatVolumeText(channel, volume));
+                UIKit.TrySetText(label, FormatVolumeText(channel, volume));
                 bar.Value = volume;
                 down.interactable = volume > 0.001f;
                 up.interactable = volume < 0.999f;

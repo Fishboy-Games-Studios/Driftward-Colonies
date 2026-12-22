@@ -64,14 +64,14 @@ namespace Driftward.UI
             }
 
             // A "Look around" card on the Drift tab, with a button for each view.
-            UiShell shell = UiShell.GetOrCreate(canvas);
+            UIShell shell = UIShell.GetOrCreate(canvas);
             RectTransform section = shell.AddSection(UITab.Drift, 10, "LookAround");
-            RectTransform card = UiKit.Child(section, "LookAround", 250);
-            UiKit.Card(card, Theme.Card, 36f);
-            UiKit.Label(UiKit.Anchored(card, "Title", new Vector2(0, 1), new Vector2(1, 1), 30, -76, 30, 24), "Look around", Theme.Heading,
+            RectTransform card = UIKit.Child(section, "LookAround", 250);
+            UIKit.Card(card, Theme.Card, 36f);
+            UIKit.Label(UIKit.Anchored(card, "Title", new Vector2(0, 1), new Vector2(1, 1), 30, -76, 30, 24), "Look around", Theme.Heading,
                 Theme.Cream, TextAlignmentOptions.MidlineLeft, heading: true, wrap: false);
-            RectTransform buttons = UiKit.Anchored(card, "Buttons", Vector2.zero, new Vector2(1, 0), 30, 30, 30, -(30 + Theme.ButtonHeight));
-            HorizontalLayoutGroup row = UiKit.Row(buttons, Theme.Gap);
+            RectTransform buttons = UIKit.Anchored(card, "Buttons", Vector2.zero, new Vector2(1, 0), 30, 30, 30, -(30 + Theme.ButtonHeight));
+            HorizontalLayoutGroup row = UIKit.Row(buttons, Theme.Gap);
             row.childForceExpandWidth = true;
             row.childForceExpandHeight = true;
             BuildViewButton(buttons, "PlanetButton", "The planet", Icon.Planet, () => Show(ZoomLevel.Planet));
@@ -80,10 +80,10 @@ namespace Driftward.UI
 
         private static void BuildViewButton(RectTransform parent, string name, string label, Icon icon, System.Action onClick)
         {
-            RectTransform buttonRect = UiKit.Child(parent, name);
-            UiKit.Secondary(buttonRect, null, onClick);
-            UiKit.IconImage(UiKit.Pinned(buttonRect, "Icon", new Vector2(0, 0.5f), new Vector2(60, 60), new Vector2(22, 0)), icon);
-            UiKit.Label(UiKit.Anchored(buttonRect, "Label", Vector2.zero, Vector2.one, 94, 8, 16, 8), label, Theme.Body, Theme.Cream,
+            RectTransform buttonRect = UIKit.Child(parent, name);
+            UIKit.Secondary(buttonRect, null, onClick);
+            UIKit.IconImage(UIKit.Pinned(buttonRect, "Icon", new Vector2(0, 0.5f), new Vector2(60, 60), new Vector2(22, 0)), icon);
+            UIKit.Label(UIKit.Anchored(buttonRect, "Label", Vector2.zero, Vector2.one, 94, 8, 16, 8), label, Theme.Body, Theme.Cream,
                 TextAlignmentOptions.MidlineLeft, heading: true, wrap: false);
             buttonRect.GetComponent<ButtonLook>().Refresh();
         }
@@ -117,8 +117,8 @@ namespace Driftward.UI
                 return;
             }
 
-            view = UiKit.Fill(canvas, "ZoomView");
-            UiKit.Panel(view, Space);
+            view = UIKit.Fill(canvas, "ZoomView");
+            UIKit.Panel(view, Space);
             view.gameObject.AddComponent<SafeAreaFit>();
             DrawStars(view);
             if (level == ZoomLevel.Planet)
@@ -183,14 +183,14 @@ namespace Driftward.UI
 
             Random.state = saved;
             DrawCircle(root, "Colony", 46, center + new Vector2(-40, 60), Theme.Sun);
-            UiKit.Label(UiKit.Box(root, "ColonyLabel", new Vector2(300, 50), center + new Vector2(-40, 115)), "Your colony", Theme.Small, Theme.Cream,
+            UIKit.Label(UIKit.Box(root, "ColonyLabel", new Vector2(300, 50), center + new Vector2(-40, 115)), "Your colony", Theme.Small, Theme.Cream,
                 TextAlignmentOptions.Center, heading: true, wrap: false);
 
-            RectTransform list = UiKit.Box(root, "ProjectsCard", new Vector2(960, 600), new Vector2(0, -330));
-            UiKit.Card(list, Theme.WithAlpha(Theme.Card, 0.92f), 36f);
-            UiKit.Label(UiKit.Anchored(list, "ProjectsTitle", new Vector2(0, 1), new Vector2(1, 1), 30, -86, 30, 24), "Terraforming", Theme.Heading,
+            RectTransform list = UIKit.Box(root, "ProjectsCard", new Vector2(960, 600), new Vector2(0, -330));
+            UIKit.Card(list, Theme.WithAlpha(Theme.Card, 0.92f), 36f);
+            UIKit.Label(UIKit.Anchored(list, "ProjectsTitle", new Vector2(0, 1), new Vector2(1, 1), 30, -86, 30, 24), "Terraforming", Theme.Heading,
                 Theme.Cream, TextAlignmentOptions.MidlineLeft, heading: true, wrap: false);
-            UiKit.Label(UiKit.Anchored(list, "Projects", Vector2.zero, Vector2.one, 30, 24, 30, 100), FormatProjectList(model), Theme.Body, Starlight,
+            UIKit.Label(UIKit.Anchored(list, "Projects", Vector2.zero, Vector2.one, 30, 24, 30, 100), FormatProjectList(model), Theme.Body, Starlight,
                 TextAlignmentOptions.TopLeft);
 
             BuildButtons(root, "Back to colony", ShowInnerLevel, "Galaxy map", ShowOuterLevel);
@@ -263,7 +263,7 @@ namespace Driftward.UI
 
                 bool labelRight = at.x <= offset.x + 120;
                 float gap = (stop.Kind == StopKind.Current ? size + 34 : size) / 2 + 24 + 190;
-                UiKit.Label(UiKit.Box(root, $"Label{i}", new Vector2(380, 90), at + new Vector2(labelRight ? gap : -gap, 0)),
+                UIKit.Label(UIKit.Box(root, $"Label{i}", new Vector2(380, 90), at + new Vector2(labelRight ? gap : -gap, 0)),
                     GalaxyMap.StopLabel(stop), Theme.Small, stop.Kind == StopKind.Ahead && !stop.IsKnown ? Faint : Starlight,
                     labelRight ? TextAlignmentOptions.Left : TextAlignmentOptions.Right);
             }
@@ -271,13 +271,13 @@ namespace Driftward.UI
             int hidden = GalaxyMap.GetHiddenPastCount(drift);
             if (hidden > 0)
             {
-                UiKit.Label(UiKit.Box(root, "Earlier", new Vector2(900, 40), new Vector2(0, -540)), $"+{hidden} earlier colonies further back", Theme.Small,
+                UIKit.Label(UIKit.Box(root, "Earlier", new Vector2(900, 40), new Vector2(0, -540)), $"+{hidden} earlier colonies further back", Theme.Small,
                     Faint, TextAlignmentOptions.Center, wrap: false);
             }
 
-            RectTransform card = UiKit.Box(root, "Details", new Vector2(980, 150), new Vector2(0, -650));
-            UiKit.Card(card, Theme.WithAlpha(Theme.Card, 0.92f), 32f);
-            details = UiKit.Label(UiKit.Fill(card, "Text", 22), "Tap a planet to see its story.", Theme.Body, Starlight, TextAlignmentOptions.Center);
+            RectTransform card = UIKit.Box(root, "Details", new Vector2(980, 150), new Vector2(0, -650));
+            UIKit.Card(card, Theme.WithAlpha(Theme.Card, 0.92f), 32f);
+            details = UIKit.Label(UIKit.Fill(card, "Text", 22), "Tap a planet to see its story.", Theme.Body, Starlight, TextAlignmentOptions.Center);
 
             BuildButtons(root, "The planet", ShowInnerLevel, "Back to colony", () => Show(ZoomLevel.Colony));
         }
@@ -308,19 +308,19 @@ namespace Driftward.UI
 
         private void BuildTitle(RectTransform root, string title, string subtitle)
         {
-            UiKit.Label(UiKit.Box(root, "Title", new Vector2(860, 90), new Vector2(0, 820)), title, Theme.Display, Theme.Cream,
+            UIKit.Label(UIKit.Box(root, "Title", new Vector2(860, 90), new Vector2(0, 820)), title, Theme.Display, Theme.Cream,
                 TextAlignmentOptions.Center, heading: true, wrap: false);
-            UiKit.Label(UiKit.Box(root, "Stage", new Vector2(960, 56), new Vector2(0, 750)), subtitle, Theme.Body, Faint,
+            UIKit.Label(UIKit.Box(root, "Stage", new Vector2(960, 56), new Vector2(0, 750)), subtitle, Theme.Body, Faint,
                 TextAlignmentOptions.Center, wrap: false);
-            RectTransform close = UiKit.Box(root, "Close", new Vector2(Theme.ButtonHeight, Theme.ButtonHeight), new Vector2(460, 840));
-            UiKit.Secondary(close, null, () => Show(ZoomLevel.Colony));
-            UiKit.IconImage(UiKit.Fill(close, "Icon", 30), Icon.Close, true, Theme.Cream);
+            RectTransform close = UIKit.Box(root, "Close", new Vector2(Theme.ButtonHeight, Theme.ButtonHeight), new Vector2(460, 840));
+            UIKit.Secondary(close, null, () => Show(ZoomLevel.Colony));
+            UIKit.IconImage(UIKit.Fill(close, "Icon", 30), Icon.Close, true, Theme.Cream);
         }
 
         private static void BuildButtons(RectTransform root, string left, System.Action onLeft, string right, System.Action onRight)
         {
-            UiKit.Secondary(UiKit.Box(root, "Left", new Vector2(470, Theme.ButtonHeight + 8), new Vector2(-250, -810)), left, onLeft, Theme.Heading);
-            UiKit.Primary(UiKit.Box(root, "Right", new Vector2(470, Theme.ButtonHeight + 8), new Vector2(250, -810)), right, onRight);
+            UIKit.Secondary(UIKit.Box(root, "Left", new Vector2(470, Theme.ButtonHeight + 8), new Vector2(-250, -810)), left, onLeft, Theme.Heading);
+            UIKit.Primary(UIKit.Box(root, "Right", new Vector2(470, Theme.ButtonHeight + 8), new Vector2(250, -810)), right, onRight);
         }
 
         // ─── shapes ──────────────────────────────────────────────────────
@@ -340,7 +340,7 @@ namespace Driftward.UI
 
         private static Image DrawCircle(RectTransform parent, string name, float size, Vector2 at, Color color)
         {
-            Image image = UiKit.Panel(UiKit.Box(parent, name, new Vector2(size, size), at), color, false);
+            Image image = UIKit.Panel(UIKit.Box(parent, name, new Vector2(size, size), at), color, false);
             image.sprite = GetCircleSprite();
             return image;
         }
@@ -348,9 +348,9 @@ namespace Driftward.UI
         private static void DrawLine(RectTransform parent, string name, Vector2 from, Vector2 to, float width)
         {
             Vector2 delta = to - from;
-            RectTransform lineRect = UiKit.Box(parent, name, new Vector2(delta.magnitude, width), (from + to) / 2);
+            RectTransform lineRect = UIKit.Box(parent, name, new Vector2(delta.magnitude, width), (from + to) / 2);
             lineRect.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(delta.y, delta.x) * Mathf.Rad2Deg);
-            UiKit.Panel(lineRect, PathColor, false);
+            UIKit.Panel(lineRect, PathColor, false);
         }
 
         // A soft-edged white disc, made once in code so no art asset is needed.

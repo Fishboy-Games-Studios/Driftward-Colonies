@@ -20,7 +20,7 @@ namespace Driftward.UI
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      GetNormalizedSafeArea()  →  Rect, 0..1 of the screen
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      UiShell, MinigameRunner, ZoomPanel   lives with its rect
+    ┃      UIShell, MinigameRunner, ZoomPanel   lives with its rect
     */
     public sealed class SafeAreaFit : MonoBehaviour
     {
@@ -46,13 +46,13 @@ namespace Driftward.UI
             if (TopBleed != null)
             {
                 TopBleed.anchorMin = new Vector2(0, safeArea.yMax);
-                TopBleed.offsetMin = new Vector2(0, -UiShell.TopBarHeight * 0.5f);
+                TopBleed.offsetMin = new Vector2(0, -UIShell.TopBarHeight * 0.5f);
             }
 
             if (BottomBleed != null)
             {
                 BottomBleed.anchorMax = new Vector2(1, safeArea.yMin);
-                BottomBleed.offsetMax = new Vector2(0, UiShell.TabBarHeight * 0.5f);
+                BottomBleed.offsetMax = new Vector2(0, UIShell.TabBarHeight * 0.5f);
             }
         }
 

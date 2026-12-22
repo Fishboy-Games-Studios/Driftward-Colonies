@@ -23,7 +23,7 @@ namespace Driftward.UI
     ┃      SetValueInstantly(float)  →  void, no easing
     ┃      SetColor(Color)           →  void
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      UiKit.Bar   lives with the bar
+    ┃      UIKit.Bar   lives with the bar
     */
     public sealed class ProgressBar : MonoBehaviour
     {

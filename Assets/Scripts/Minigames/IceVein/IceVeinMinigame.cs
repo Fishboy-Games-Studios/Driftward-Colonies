@@ -47,7 +47,7 @@ namespace Driftward.Minigames
                 float x = (i % 2 == 0 ? -1 : 1) * Area.rect.width * 0.15f;
                 float y = Area.rect.height / 2 - blockHeight * (i + 0.5f);
                 int index = i;
-                Button block = UiKit.Button(UiKit.Box(Area, $"Ice{i}", new Vector2(Area.rect.width * 0.55f, blockHeight - 12), new Vector2(x, y)), "", Theme.Title, Ice,
+                Button block = UIKit.Button(UIKit.Box(Area, $"Ice{i}", new Vector2(Area.rect.width * 0.55f, blockHeight - 12), new Vector2(x, y)), "", Theme.Title, Ice,
                     () => OnBlockTapped(index));
                 block.GetComponent<ButtonLook>().ShouldDriveFill = false;
                 blocks.Add(block);
@@ -89,7 +89,7 @@ namespace Driftward.Minigames
                 Image image = blocks[i].GetComponent<Image>();
                 image.color = i < current ? Water : i == current ? Glow : Ice;
                 int left = i == current ? IceVeinRules.GetHitsFor(i) - hitsOnCurrent : 0;
-                UiKit.SetLabel(blocks[i], i == current ? new string('•', left) : "");
+                UIKit.SetLabel(blocks[i], i == current ? new string('•', left) : "");
             }
         }
 

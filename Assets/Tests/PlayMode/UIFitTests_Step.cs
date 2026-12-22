@@ -1,5 +1,5 @@
 /*
-╔═ UiFitTests.cs ═══════════════════════════════════════════════════════════════════════
+╔═ UIFitTests.cs ═══════════════════════════════════════════════════════════════════════
 ║  tests · ui fit
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
 ║      Unity Test Runner  →  PlayMode
@@ -26,7 +26,7 @@ using UnityEngine.TestTools;
 
 namespace Driftward.Tests
 {
-    public sealed class UiFitTests
+    public sealed class UIFitTests
     {
         private const string ScenePath = "Assets/Scenes/Sandbox/FullGame.unity";
         private const BindingFlags All = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
@@ -146,7 +146,7 @@ namespace Driftward.Tests
 
             LoadWorstCase(economy);
             yield return WaitFrames(3);
-            UiShell shell = UiShell.Instance;
+            UIShell shell = UIShell.Instance;
             Assert.That(shell, Is.Not.Null);
 
             foreach (UITab tab in System.Enum.GetValues(typeof(UITab)))
@@ -196,12 +196,12 @@ namespace Driftward.Tests
             canvasObject.GetComponent<Canvas>().renderMode = RenderMode.WorldSpace;
             for (int i = 0; i < 6; i++)
             {
-                UiKit.Label(UiKit.Box(root, "Fine", new Vector2(600, 80), new Vector2(0, i * 100)), "Short", Theme.Body, Color.white);
+                UIKit.Label(UIKit.Box(root, "Fine", new Vector2(600, 80), new Vector2(0, i * 100)), "Short", Theme.Body, Color.white);
             }
 
-            TextMeshProUGUI tooLong = UiKit.Label(UiKit.Box(root, "TooLong", new Vector2(120, 40), Vector2.zero),
+            TextMeshProUGUI tooLong = UIKit.Label(UIKit.Box(root, "TooLong", new Vector2(120, 40), Vector2.zero),
                 "A sentence much too long for its little box", Theme.Body, Color.white, fit: false, wrap: false);
-            TextMeshProUGUI offScale = UiKit.Label(UiKit.Box(root, "OffScale", new Vector2(600, 120), new Vector2(0, -300)), "Big", 50f, Color.white);
+            TextMeshProUGUI offScale = UIKit.Label(UIKit.Box(root, "OffScale", new Vector2(600, 120), new Vector2(0, -300)), "Big", 50f, Color.white);
             yield return null;
 
             FindFitProblems(root, "self-check");
@@ -265,7 +265,7 @@ namespace Driftward.Tests
             Object.FindAnyObjectByType<DailyPanel>();
             for (int i = 0; i < daily.Missions.Count; i++)
             {
-                RunMethod(Object.FindAnyObjectByType<DailyPanel>(), "ClaimMission", i, UiShell.Instance.FloatLayer);
+                RunMethod(Object.FindAnyObjectByType<DailyPanel>(), "ClaimMission", i, UIShell.Instance.FloatLayer);
             }
         }
 
@@ -300,7 +300,7 @@ namespace Driftward.Tests
 
             canvas.sizeDelta = Screens[0].canvas;
             SafeAreaFit.Simulated = null;
-            UiShell.CloseAllForShots();
+            UIShell.CloseAllForShots();
             yield return WaitFrames(2);
         }
 

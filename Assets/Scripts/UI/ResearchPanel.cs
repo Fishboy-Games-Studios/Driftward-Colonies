@@ -23,7 +23,7 @@ namespace Driftward.UI
     ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      economy   ColonyEconomy
     ┃      canvas    RectTransform    the shell is built on it
-    ┃      shell     UiShell
+    ┃      shell     UIShell
     ┃      cards     List<ItemCard>   one per item
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      GetItemState(…)                                                 →  ItemState
@@ -59,7 +59,7 @@ namespace Driftward.UI
         [Tooltip("The canvas the game's UI is built on.")]
         [SerializeField] private RectTransform canvas;
 
-        private UiShell shell;
+        private UIShell shell;
         private RectTransform closedCard;
         private TextMeshProUGUI closedText;
         private RectTransform statusCard;
@@ -81,20 +81,20 @@ namespace Driftward.UI
                 return;
             }
 
-            shell = UiShell.GetOrCreate(canvas);
+            shell = UIShell.GetOrCreate(canvas);
             RectTransform section = shell.AddSection(UITab.Research, 0, "Research");
             BuildHeader(section, "Research Lab", Icon.Flask);
             BuildClosed(section);
             BuildStatus(section);
-            branches = UiKit.Child(section, "Branches");
-            UiKit.Column(branches, 20f, null, fitHeight: false);
+            branches = UIKit.Child(section, "Branches");
+            UIKit.Column(branches, 20f, null, fitHeight: false);
             foreach (ResearchBranch branch in new[] { ResearchBranch.Nature, ResearchBranch.Community, ResearchBranch.Discovery })
             {
                 BuildBranch(branches, branch);
                 if (branch == ResearchBranch.Community)
                 {
-                    choiceSection = UiKit.Child(branches, "CommunityChoice");
-                    UiKit.Column(choiceSection, 12f, null, fitHeight: false);
+                    choiceSection = UIKit.Child(branches, "CommunityChoice");
+                    UIKit.Column(choiceSection, 12f, null, fitHeight: false);
                 }
             }
 
@@ -116,43 +116,43 @@ namespace Driftward.UI
 
         public static void BuildHeader(RectTransform parent, string title, Icon icon)
         {
-            RectTransform row = UiKit.Child(parent, "Header", 84);
-            UiKit.IconImage(UiKit.Pinned(row, "Icon", new Vector2(0, 0.5f), new Vector2(76, 76), new Vector2(0, 0)), icon);
-            UiKit.Label(UiKit.Anchored(row, "Title", Vector2.zero, Vector2.one, 96, 0, 0, 0), title, Theme.Title, Theme.Cream,
+            RectTransform row = UIKit.Child(parent, "Header", 84);
+            UIKit.IconImage(UIKit.Pinned(row, "Icon", new Vector2(0, 0.5f), new Vector2(76, 76), new Vector2(0, 0)), icon);
+            UIKit.Label(UIKit.Anchored(row, "Title", Vector2.zero, Vector2.one, 96, 0, 0, 0), title, Theme.Title, Theme.Cream,
                 TextAlignmentOptions.MidlineLeft, heading: true, wrap: false);
         }
 
         private void BuildClosed(RectTransform parent)
         {
-            closedCard = UiKit.Child(parent, "Closed", 380);
-            UiKit.Card(closedCard, Theme.Card, 36f);
-            UiKit.IconImage(UiKit.Pinned(closedCard, "Icon", new Vector2(0.5f, 1), new Vector2(120, 120), new Vector2(0, -40)), Icon.Lock);
-            closedText = UiKit.Label(UiKit.Anchored(closedCard, "Title", new Vector2(0, 1), new Vector2(1, 1), 40, -232, 40, 176), "",
+            closedCard = UIKit.Child(parent, "Closed", 380);
+            UIKit.Card(closedCard, Theme.Card, 36f);
+            UIKit.IconImage(UIKit.Pinned(closedCard, "Icon", new Vector2(0.5f, 1), new Vector2(120, 120), new Vector2(0, -40)), Icon.Lock);
+            closedText = UIKit.Label(UIKit.Anchored(closedCard, "Title", new Vector2(0, 1), new Vector2(1, 1), 40, -232, 40, 176), "",
                 Theme.Heading, Theme.Cream, TextAlignmentOptions.Center, heading: true);
-            UiKit.Label(UiKit.Anchored(closedCard, "Body", Vector2.zero, new Vector2(1, 1), 50, 30, 50, 240),
+            UIKit.Label(UIKit.Anchored(closedCard, "Body", Vector2.zero, new Vector2(1, 1), 50, 30, 50, 240),
                 "Colonists will study upgrades for you, one at a time, even while you're away.", Theme.Body, Theme.SoftText,
                 TextAlignmentOptions.Top);
         }
 
         private void BuildStatus(RectTransform parent)
         {
-            statusCard = UiKit.Child(parent, "Status", 176);
-            UiKit.Card(statusCard, Theme.CardRaised, 36f, Theme.WithAlpha(Theme.Violet, 0.55f));
-            RectTransform tile = UiKit.Pinned(statusCard, "Tile", new Vector2(0, 0.5f), new Vector2(116, 116), new Vector2(26, 0));
-            statusIcon = UiKit.IconTile(tile, Icon.Flask, Theme.Violet, 30f, 18f);
-            statusTitle = UiKit.Label(UiKit.Anchored(statusCard, "Title", new Vector2(0, 1), new Vector2(1, 1), 166, -78, 30, 24), "",
+            statusCard = UIKit.Child(parent, "Status", 176);
+            UIKit.Card(statusCard, Theme.CardRaised, 36f, Theme.WithAlpha(Theme.Violet, 0.55f));
+            RectTransform tile = UIKit.Pinned(statusCard, "Tile", new Vector2(0, 0.5f), new Vector2(116, 116), new Vector2(26, 0));
+            statusIcon = UIKit.IconTile(tile, Icon.Flask, Theme.Violet, 30f, 18f);
+            statusTitle = UIKit.Label(UIKit.Anchored(statusCard, "Title", new Vector2(0, 1), new Vector2(1, 1), 166, -78, 30, 24), "",
                 Theme.Heading, Theme.Cream, TextAlignmentOptions.MidlineLeft, heading: true, wrap: false);
-            statusLine = UiKit.Label(UiKit.Anchored(statusCard, "Line", new Vector2(0, 0), new Vector2(1, 0), 166, 56, 30, -100), "",
+            statusLine = UIKit.Label(UIKit.Anchored(statusCard, "Line", new Vector2(0, 0), new Vector2(1, 0), 166, 56, 30, -100), "",
                 Theme.Small, Theme.SoftText, TextAlignmentOptions.MidlineLeft);
-            statusBar = UiKit.Bar(UiKit.Anchored(statusCard, "Bar", new Vector2(0, 0), new Vector2(1, 0), 166, 28, 30, -48), Theme.Sun, null, 10f);
+            statusBar = UIKit.Bar(UIKit.Anchored(statusCard, "Bar", new Vector2(0, 0), new Vector2(1, 0), 166, 28, 30, -48), Theme.Sun, null, 10f);
         }
 
         private void BuildBranch(RectTransform parent, ResearchBranch branch)
         {
-            RectTransform head = UiKit.Child(parent, $"{branch}Title", 96);
+            RectTransform head = UIKit.Child(parent, $"{branch}Title", 96);
             Icon icon = branch == ResearchBranch.Nature ? Icon.Leaf : branch == ResearchBranch.Community ? Icon.Colonists : Icon.Star;
-            UiKit.IconImage(UiKit.Pinned(head, "Icon", new Vector2(0, 0.5f), new Vector2(60, 60), new Vector2(4, 4)), icon);
-            branchTitles[branch] = UiKit.Label(UiKit.Anchored(head, "Text", Vector2.zero, Vector2.one, 80, 0, 0, 0), "", Theme.Heading,
+            UIKit.IconImage(UIKit.Pinned(head, "Icon", new Vector2(0, 0.5f), new Vector2(60, 60), new Vector2(4, 4)), icon);
+            branchTitles[branch] = UIKit.Label(UIKit.Anchored(head, "Text", Vector2.zero, Vector2.one, 80, 0, 0, 0), "", Theme.Heading,
                 Theme.Cream, TextAlignmentOptions.MidlineLeft, heading: true);
             foreach (ResearchItem item in economy.Research.Settings.GetItemsInBranch(branch))
             {
@@ -178,7 +178,7 @@ namespace Driftward.UI
             shell.SetBadge(UITab.Research, !open ? null : choosing ? "!" : lab.Current == null && ready > 0 ? ready.ToString() : null);
             if (!open)
             {
-                UiKit.TrySetText(closedText, $"The Research Lab opens at {model.GetLevel(lab.Settings.RequiredLevel).displayName}");
+                UIKit.TrySetText(closedText, $"The Research Lab opens at {model.GetLevel(lab.Settings.RequiredLevel).displayName}");
                 return;
             }
 
@@ -187,7 +187,7 @@ namespace Driftward.UI
             {
                 int total = lab.Settings.GetItemsInBranch(branch).Count();
                 int done = lab.Settings.GetItemsInBranch(branch).Count(i => lab.IsDone(i.id));
-                UiKit.TrySetText(branchTitles[branch], $"{branch}  <color={Theme.Tag(Theme.FaintText)}><size={Theme.Body}>{done}/{total}</size></color>\n" +
+                UIKit.TrySetText(branchTitles[branch], $"{branch}  <color={Theme.Tag(Theme.FaintText)}><size={Theme.Body}>{done}/{total}</size></color>\n" +
                                                 $"<size={Theme.Small}><color={Theme.Tag(Theme.SoftText)}>{FormatBranchReward(lab, branch)}</color></size>");
             }
 
@@ -205,9 +205,9 @@ namespace Driftward.UI
             if (lab.Current != null)
             {
                 statusIcon.sprite = Icons.Get(Icon.Flask);
-                UiKit.TrySetText(statusTitle, $"Studying {lab.Current.displayName}");
+                UIKit.TrySetText(statusTitle, $"Studying {lab.Current.displayName}");
                 string left = ColonyHUD.FormatDuration(System.TimeSpan.FromSeconds(lab.GetSecondsLeft(speed)));
-                UiKit.TrySetText(statusLine, $"{lab.CurrentFraction * 100:0}% · {left} left{(speed > 1.0001 ? $" · speed x{speed:0.00}" : "")}");
+                UIKit.TrySetText(statusLine, $"{lab.CurrentFraction * 100:0}% · {left} left{(speed > 1.0001 ? $" · speed x{speed:0.00}" : "")}");
                 statusBar.gameObject.SetActive(true);
                 statusBar.Value = (float)lab.CurrentFraction;
                 return;
@@ -215,8 +215,8 @@ namespace Driftward.UI
 
             statusBar.gameObject.SetActive(false);
             statusIcon.sprite = Icons.Get(choosing ? Icon.Colonists : ready > 0 ? Icon.Sparkle : Icon.Check);
-            UiKit.TrySetText(statusTitle, choosing ? "Choose a community building!" : ready > 0 ? "The lab is free" : "Nothing to study right now");
-            UiKit.TrySetText(statusLine, choosing ? "Community is finished. Pick one below."
+            UIKit.TrySetText(statusTitle, choosing ? "Choose a community building!" : ready > 0 ? "The lab is free" : "Nothing to study right now");
+            UIKit.TrySetText(statusLine, choosing ? "Community is finished. Pick one below."
                 : ready > 0 ? $"{ready} {(ready == 1 ? "study is" : "studies are")} ready. Tap Study to start one."
                 : "Earn more credits, or finish a branch, to study more.");
         }
@@ -253,15 +253,15 @@ namespace Driftward.UI
             foreach (SpecialBuilding offered in offer)
             {
                 SpecialBuilding building = offered;
-                RectTransform card = UiKit.Child(choiceSection, offered.id, 150);
-                UiKit.Card(card, Theme.CardRaised, 32f, Theme.Violet);
-                UiKit.IconTile(UiKit.Pinned(card, "Tile", new Vector2(0, 0.5f), new Vector2(100, 100), new Vector2(22, 0)), Icon.House, Theme.Violet, 26f, 16f);
-                UiKit.Label(UiKit.Anchored(card, "Name", new Vector2(0, 0.5f), Vector2.one, 144, 0, 250, 18), offered.displayName, Theme.Body, Theme.Cream,
+                RectTransform card = UIKit.Child(choiceSection, offered.id, 150);
+                UIKit.Card(card, Theme.CardRaised, 32f, Theme.Violet);
+                UIKit.IconTile(UIKit.Pinned(card, "Tile", new Vector2(0, 0.5f), new Vector2(100, 100), new Vector2(22, 0)), Icon.House, Theme.Violet, 26f, 16f);
+                UIKit.Label(UIKit.Anchored(card, "Name", new Vector2(0, 0.5f), Vector2.one, 144, 0, 250, 18), offered.displayName, Theme.Body, Theme.Cream,
                     TextAlignmentOptions.BottomLeft, heading: true, wrap: false);
-                UiKit.Label(UiKit.Anchored(card, "Effects", Vector2.zero, new Vector2(1, 0.5f), 144, 16, 250, 4),
+                UIKit.Label(UIKit.Anchored(card, "Effects", Vector2.zero, new Vector2(1, 0.5f), 144, 16, 250, 4),
                     string.Join(", ", offered.effects.Select(e => e.Describe())), Theme.Small, Theme.SoftText, TextAlignmentOptions.TopLeft);
-                RectTransform choose = UiKit.Pinned(card, "Choose", new Vector2(1, 0.5f), new Vector2(210, 104), new Vector2(-22, 0));
-                UiKit.Primary(choose, "Choose", () =>
+                RectTransform choose = UIKit.Pinned(card, "Choose", new Vector2(1, 0.5f), new Vector2(210, 104), new Vector2(-22, 0));
+                UIKit.Primary(choose, "Choose", () =>
                 {
                     if (economy.TryChooseCommunityBuilding(building.id))
                     {
@@ -335,38 +335,38 @@ namespace Driftward.UI
             {
                 Item = item;
                 this.panel = panel;
-                cardRect = UiKit.Child(parent, item.id, 160);
+                cardRect = UIKit.Child(parent, item.id, 160);
                 group = cardRect.gameObject.AddComponent<CanvasGroup>();
-                back = UiKit.Card(cardRect, Theme.Card, 32f);
+                back = UIKit.Card(cardRect, Theme.Card, 32f);
                 border = cardRect.Find("Border").GetComponent<Image>();
 
-                RectTransform badgeRect = UiKit.Pinned(cardRect, "Badge", new Vector2(0, 0.5f), new Vector2(96, 96), new Vector2(22, 0));
-                badge = UiKit.Dot(badgeRect, Theme.Mint);
-                badgeIcon = UiKit.IconImage(UiKit.Fill(badgeRect, "Icon", 18), Icon.Check);
+                RectTransform badgeRect = UIKit.Pinned(cardRect, "Badge", new Vector2(0, 0.5f), new Vector2(96, 96), new Vector2(22, 0));
+                badge = UIKit.Dot(badgeRect, Theme.Mint);
+                badgeIcon = UIKit.IconImage(UIKit.Fill(badgeRect, "Icon", 18), Icon.Check);
 
-                text = UiKit.Anchored(cardRect, "Text", Vector2.zero, Vector2.one, 138, 18, 250, 18);
-                UiKit.Label(UiKit.Anchored(text, "Name", new Vector2(0, 1), new Vector2(1, 1), 0, -44, 0, 0), item.displayName, Theme.Body,
+                text = UIKit.Anchored(cardRect, "Text", Vector2.zero, Vector2.one, 138, 18, 250, 18);
+                UIKit.Label(UIKit.Anchored(text, "Name", new Vector2(0, 1), new Vector2(1, 1), 0, -44, 0, 0), item.displayName, Theme.Body,
                     Theme.Cream, TextAlignmentOptions.MidlineLeft, heading: true, wrap: false);
-                UiKit.Label(UiKit.Anchored(text, "Effects", new Vector2(0, 1), new Vector2(1, 1), 0, -84, 0, 46),
+                UIKit.Label(UIKit.Anchored(text, "Effects", new Vector2(0, 1), new Vector2(1, 1), 0, -84, 0, 46),
                     string.Join(", ", item.effects.Select(e => e.Describe())), Theme.Small, Theme.SoftText, TextAlignmentOptions.MidlineLeft,
                     wrap: false);
-                line = UiKit.Label(UiKit.Anchored(text, "Line", Vector2.zero, new Vector2(1, 0), 0, 0, 0, -36), "", Theme.Small, Theme.FaintText,
+                line = UIKit.Label(UIKit.Anchored(text, "Line", Vector2.zero, new Vector2(1, 0), 0, 0, 0, -36), "", Theme.Small, Theme.FaintText,
                     TextAlignmentOptions.MidlineLeft, wrap: false);
-                bar = UiKit.Bar(UiKit.Anchored(text, "Bar", Vector2.zero, new Vector2(1, 0), 0, 12, 150, -26), Theme.Sun, null, 7f);
+                bar = UIKit.Bar(UIKit.Anchored(text, "Bar", Vector2.zero, new Vector2(1, 0), 0, 12, 150, -26), Theme.Sun, null, 7f);
 
-                tag = UiKit.Pinned(cardRect, "Tag", new Vector2(1, 1), new Vector2(186, 50), new Vector2(-24, -20));
-                tagBack = UiKit.Rounded(tag, Theme.Mint, 25f);
-                tagIcon = UiKit.IconImage(UiKit.Pinned(tag, "Icon", new Vector2(0, 0.5f), new Vector2(34, 34), new Vector2(10, 0)), Icon.Check, true);
-                tagText = UiKit.Label(UiKit.Anchored(tag, "Text", Vector2.zero, Vector2.one, 48, 4, 12, 4), "", Theme.Small, Theme.NightDeep,
+                tag = UIKit.Pinned(cardRect, "Tag", new Vector2(1, 1), new Vector2(186, 50), new Vector2(-24, -20));
+                tagBack = UIKit.Rounded(tag, Theme.Mint, 25f);
+                tagIcon = UIKit.IconImage(UIKit.Pinned(tag, "Icon", new Vector2(0, 0.5f), new Vector2(34, 34), new Vector2(10, 0)), Icon.Check, true);
+                tagText = UIKit.Label(UIKit.Anchored(tag, "Text", Vector2.zero, Vector2.one, 48, 4, 12, 4), "", Theme.Small, Theme.NightDeep,
                     TextAlignmentOptions.MidlineLeft, heading: true, wrap: false);
 
-                study = UiKit.Pinned(cardRect, "Study", new Vector2(1, 0.5f), new Vector2(214, 124), new Vector2(-22, 0));
-                studyButton = UiKit.Button(study, null, 0, Theme.Coral, () => panel.StartStudy(item, study));
-                UiKit.Label(UiKit.Anchored(study, "Caption", new Vector2(0, 0.5f), Vector2.one, 10, 0, 10, 12), "Study", Theme.Body,
+                study = UIKit.Pinned(cardRect, "Study", new Vector2(1, 0.5f), new Vector2(214, 124), new Vector2(-22, 0));
+                studyButton = UIKit.Button(study, null, 0, Theme.Coral, () => panel.StartStudy(item, study));
+                UIKit.Label(UIKit.Anchored(study, "Caption", new Vector2(0, 0.5f), Vector2.one, 10, 0, 10, 12), "Study", Theme.Body,
                     Theme.NightDeep, TextAlignmentOptions.Bottom, heading: true, wrap: false);
-                RectTransform price = UiKit.Anchored(study, "Price", Vector2.zero, new Vector2(1, 0.5f), 10, 14, 10, 0);
-                UiKit.IconImage(UiKit.Pinned(price, "Icon", new Vector2(0, 0.5f), new Vector2(36, 36), new Vector2(8, 0)), Icon.Credits);
-                studyPrice = UiKit.Label(UiKit.Anchored(price, "Text", Vector2.zero, Vector2.one, 50, 0, 4, 0),
+                RectTransform price = UIKit.Anchored(study, "Price", Vector2.zero, new Vector2(1, 0.5f), 10, 14, 10, 0);
+                UIKit.IconImage(UIKit.Pinned(price, "Icon", new Vector2(0, 0.5f), new Vector2(36, 36), new Vector2(8, 0)), Icon.Credits);
+                studyPrice = UIKit.Label(UIKit.Anchored(price, "Text", Vector2.zero, Vector2.one, 50, 0, 4, 0),
                     ColonyHUD.FormatNumber(item.cost), Theme.Body, Theme.NightDeep, TextAlignmentOptions.MidlineLeft, heading: true, wrap: false);
                 studyButton.GetComponent<ButtonLook>().Refresh();
                 studyButton.GetComponent<PressBounce>().OnRefused = () =>
@@ -392,17 +392,17 @@ namespace Driftward.UI
                 switch (state)
                 {
                     case ItemState.Done:
-                        UiKit.TrySetText(line, "Studied. The bonus is working.");
+                        UIKit.TrySetText(line, "Studied. The bonus is working.");
                         break;
                     case ItemState.Studying:
                         bar.Value = (float)lab.CurrentFraction;
-                        UiKit.TrySetText(line, $"{ColonyHUD.FormatDuration(System.TimeSpan.FromSeconds(lab.GetSecondsLeft(speed)))} left");
+                        UIKit.TrySetText(line, $"{ColonyHUD.FormatDuration(System.TimeSpan.FromSeconds(lab.GetSecondsLeft(speed)))} left");
                         break;
                     case ItemState.Ready:
-                        UiKit.TrySetText(line, $"Takes {ColonyHUD.FormatDuration(System.TimeSpan.FromSeconds(Item.StudySeconds / speed))}");
+                        UIKit.TrySetText(line, $"Takes {ColonyHUD.FormatDuration(System.TimeSpan.FromSeconds(Item.StudySeconds / speed))}");
                         break;
                     default:
-                        UiKit.TrySetText(line, $"Locked: {FormatLockedReason(lab, Item, model)}");
+                        UIKit.TrySetText(line, $"Locked: {FormatLockedReason(lab, Item, model)}");
                         // Show the price too when only credits are missing.
                         bool onlyCredits = lab.FindNextInBranch(Item.branch) == Item && lab.Current == null;
                         study.gameObject.SetActive(onlyCredits);
@@ -437,7 +437,7 @@ namespace Driftward.UI
                 tagIcon.sprite = Icons.Get(icon, true);
                 tagIcon.color = locked ? Theme.Cream : Theme.NightDeep;
                 tagText.color = locked ? Theme.Cream : Theme.NightDeep;
-                UiKit.TrySetText(tagText, word);
+                UIKit.TrySetText(tagText, word);
                 line.color = state == ItemState.Locked ? Theme.SoftText : state == ItemState.Done ? Theme.Mint : Theme.FaintText;
                 // While studying, the bar takes the line's place and the time left sits at its right end.
                 line.alignment = state == ItemState.Studying ? TextAlignmentOptions.MidlineRight : TextAlignmentOptions.MidlineLeft;

@@ -23,7 +23,7 @@ namespace Driftward.UI
     ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      economy        ColonyEconomy
     ┃      canvas         RectTransform                  the shell is built on it
-    ┃      shell          UiShell
+    ┃      shell          UIShell
     ┃      missionCards   Dictionary<int, MissionCard>   by mission index
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      GetTimeUntilNewDay()          →  TimeSpan, to local midnight
@@ -41,7 +41,7 @@ namespace Driftward.UI
         [Tooltip("The canvas the game's UI is built on.")]
         [SerializeField] private RectTransform canvas;
 
-        private UiShell shell;
+        private UIShell shell;
         private RectTransform section;
         private RectTransform giftCard;
         private RectTransform giftDone;
@@ -63,7 +63,7 @@ namespace Driftward.UI
                 return;
             }
 
-            shell = UiShell.GetOrCreate(canvas);
+            shell = UIShell.GetOrCreate(canvas);
             section = shell.AddSection(UITab.Daily, 0, "Daily");
             ResearchPanel.BuildHeader(section, "Daily", Icon.Gift);
             BuildCards();
@@ -86,21 +86,21 @@ namespace Driftward.UI
                 BuildGift(daily);
             }
 
-            giftDone = UiKit.Child(section, "GiftClaimed", 104);
-            UiKit.Card(giftDone, Theme.Card, 52f, Theme.WithAlpha(Theme.Mint, 0.4f));
-            UiKit.IconImage(UiKit.Pinned(giftDone, "Icon", new Vector2(0, 0.5f), new Vector2(64, 64), new Vector2(24, 0)), Icon.Check);
-            giftDoneText = UiKit.Label(UiKit.Anchored(giftDone, "Text", Vector2.zero, Vector2.one, 108, 10, 30, 10), "", Theme.Body,
+            giftDone = UIKit.Child(section, "GiftClaimed", 104);
+            UIKit.Card(giftDone, Theme.Card, 52f, Theme.WithAlpha(Theme.Mint, 0.4f));
+            UIKit.IconImage(UIKit.Pinned(giftDone, "Icon", new Vector2(0, 0.5f), new Vector2(64, 64), new Vector2(24, 0)), Icon.Check);
+            giftDoneText = UIKit.Label(UIKit.Anchored(giftDone, "Text", Vector2.zero, Vector2.one, 108, 10, 30, 10), "", Theme.Body,
                 Theme.SoftText, TextAlignmentOptions.MidlineLeft);
             giftDone.gameObject.SetActive(!daily.IsGiftReady);
 
-            missionsHeader = UiKit.Child(section, "MissionsTitle", 72);
-            UiKit.Label(UiKit.Anchored(missionsHeader, "Title", Vector2.zero, Vector2.one, 4, 0, 200, 0), "Today's missions", Theme.Heading,
+            missionsHeader = UIKit.Child(section, "MissionsTitle", 72);
+            UIKit.Label(UIKit.Anchored(missionsHeader, "Title", Vector2.zero, Vector2.one, 4, 0, 200, 0), "Today's missions", Theme.Heading,
                 Theme.Cream, TextAlignmentOptions.BottomLeft, heading: true, wrap: false);
-            missionsCount = UiKit.Label(UiKit.Anchored(missionsHeader, "Count", new Vector2(1, 0), new Vector2(1, 1), -200, 0, 4, 0), "",
+            missionsCount = UIKit.Label(UIKit.Anchored(missionsHeader, "Count", new Vector2(1, 0), new Vector2(1, 1), -200, 0, 4, 0), "",
                 Theme.Small, Theme.FaintText, TextAlignmentOptions.BottomRight, heading: true, wrap: false);
 
-            missionList = UiKit.Child(section, "Missions");
-            UiKit.Column(missionList, 14f, null, fitHeight: false);
+            missionList = UIKit.Child(section, "Missions");
+            UIKit.Column(missionList, 14f, null, fitHeight: false);
             for (int i = 0; i < daily.Missions.Count; i++)
             {
                 if (!daily.Missions[i].IsClaimed)
@@ -109,57 +109,57 @@ namespace Driftward.UI
                 }
             }
 
-            allDone = UiKit.Child(section, "AllDone", 300);
-            UiKit.Card(allDone, Theme.CardRaised, 36f, Theme.WithAlpha(Theme.Sun, 0.6f));
-            UiKit.IconImage(UiKit.Pinned(allDone, "Icon", new Vector2(0.5f, 1), new Vector2(110, 110), new Vector2(0, -32)), Icon.Sparkle);
-            UiKit.Label(UiKit.Anchored(allDone, "Title", new Vector2(0, 1), new Vector2(1, 1), 30, -210, 30, 150), "All done for today!",
+            allDone = UIKit.Child(section, "AllDone", 300);
+            UIKit.Card(allDone, Theme.CardRaised, 36f, Theme.WithAlpha(Theme.Sun, 0.6f));
+            UIKit.IconImage(UIKit.Pinned(allDone, "Icon", new Vector2(0.5f, 1), new Vector2(110, 110), new Vector2(0, -32)), Icon.Sparkle);
+            UIKit.Label(UIKit.Anchored(allDone, "Title", new Vector2(0, 1), new Vector2(1, 1), 30, -210, 30, 150), "All done for today!",
                 Theme.Heading, Theme.Sun, TextAlignmentOptions.Center, heading: true);
-            allDoneText = UiKit.Label(UiKit.Anchored(allDone, "Text", Vector2.zero, new Vector2(1, 1), 40, 28, 40, 214), "", Theme.Body,
+            allDoneText = UIKit.Label(UIKit.Anchored(allDone, "Text", Vector2.zero, new Vector2(1, 1), 40, 28, 40, 214), "", Theme.Body,
                 Theme.SoftText, TextAlignmentOptions.Center);
             allDone.gameObject.SetActive(missionCards.Count == 0);
         }
 
         private void BuildGift(DailyRewards daily)
         {
-            giftCard = UiKit.Child(section, "Gift", 430);
-            UiKit.Card(giftCard, Theme.CardRaised, 36f, Theme.WithAlpha(Theme.Coral, 0.8f));
-            RectTransform tile = UiKit.Pinned(giftCard, "Tile", new Vector2(0, 1), new Vector2(104, 104), new Vector2(28, -26));
-            UiKit.IconTile(tile, Icon.Gift, Theme.Coral, 30f, 16f);
+            giftCard = UIKit.Child(section, "Gift", 430);
+            UIKit.Card(giftCard, Theme.CardRaised, 36f, Theme.WithAlpha(Theme.Coral, 0.8f));
+            RectTransform tile = UIKit.Pinned(giftCard, "Tile", new Vector2(0, 1), new Vector2(104, 104), new Vector2(28, -26));
+            UIKit.IconTile(tile, Icon.Gift, Theme.Coral, 30f, 16f);
             Tween.Run(tile, "wiggle", 1.2f, k => tile.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(k * Mathf.PI * 4) * 6f * (1 - k)), Ease.ApplyLinear);
-            UiKit.Label(UiKit.Anchored(giftCard, "Title", new Vector2(0, 1), new Vector2(1, 1), 156, -84, 30, 28), "Login gift", Theme.Heading,
+            UIKit.Label(UIKit.Anchored(giftCard, "Title", new Vector2(0, 1), new Vector2(1, 1), 156, -84, 30, 28), "Login gift", Theme.Heading,
                 Theme.Cream, TextAlignmentOptions.MidlineLeft, heading: true);
-            UiKit.Label(UiKit.Anchored(giftCard, "Day", new Vector2(0, 1), new Vector2(1, 1), 156, -130, 30, 86),
+            UIKit.Label(UIKit.Anchored(giftCard, "Day", new Vector2(0, 1), new Vector2(1, 1), 156, -130, 30, 86),
                 $"Day {daily.NextStreakDay} of {daily.Settings.GiftByDay.Count}: come back each day for bigger gifts", Theme.Small, Theme.SoftText,
                 TextAlignmentOptions.MidlineLeft);
 
             // The week: one bubble per day with its Crystals.
-            RectTransform week = UiKit.Anchored(giftCard, "Week", new Vector2(0, 0), new Vector2(1, 0), 28, 156, 28, -280);
-            HorizontalLayoutGroup row = UiKit.Row(week, 10, null, TextAnchor.MiddleCenter);
+            RectTransform week = UIKit.Anchored(giftCard, "Week", new Vector2(0, 0), new Vector2(1, 0), 28, 156, 28, -280);
+            HorizontalLayoutGroup row = UIKit.Row(week, 10, null, TextAnchor.MiddleCenter);
             row.childForceExpandWidth = true;
             row.childForceExpandHeight = true;
             int today = daily.NextStreakDay;
             for (int day = 1; day <= daily.Settings.GiftByDay.Count; day++)
             {
-                RectTransform cell = UiKit.Child(week, $"Day{day}");
+                RectTransform cell = UIKit.Child(week, $"Day{day}");
                 bool past = day < today, now = day == today;
-                UiKit.Rounded(cell, now ? Theme.Coral : past ? Theme.WithAlpha(Theme.Mint, 0.3f) : Theme.WithAlpha(Theme.NightDeep, 0.7f), 26f);
-                UiKit.Label(UiKit.Anchored(cell, "Day", new Vector2(0, 0.6f), Vector2.one, 2, 0, 2, 6), $"Day {day}", Theme.Small,
+                UIKit.Rounded(cell, now ? Theme.Coral : past ? Theme.WithAlpha(Theme.Mint, 0.3f) : Theme.WithAlpha(Theme.NightDeep, 0.7f), 26f);
+                UIKit.Label(UIKit.Anchored(cell, "Day", new Vector2(0, 0.6f), Vector2.one, 2, 0, 2, 6), $"Day {day}", Theme.Small,
                     now ? Theme.NightDeep : Theme.SoftText, TextAlignmentOptions.Center, heading: true, wrap: false);
                 if (past)
                 {
-                    UiKit.IconImage(UiKit.Anchored(cell, "Icon", new Vector2(0.5f, 0), new Vector2(0.5f, 0.6f), -24, 12, -24, 6), Icon.Check);
+                    UIKit.IconImage(UIKit.Anchored(cell, "Icon", new Vector2(0.5f, 0), new Vector2(0.5f, 0.6f), -24, 12, -24, 6), Icon.Check);
                 }
                 else
                 {
-                    UiKit.IconImage(UiKit.Pinned(cell, "Icon", new Vector2(0.5f, 0), new Vector2(30, 30), new Vector2(-18, 14)), Icon.Crystal);
-                    UiKit.Label(UiKit.Anchored(cell, "Amount", new Vector2(0.5f, 0), new Vector2(1, 0.6f), 0, 8, 4, 0), daily.Settings.GetGift(day).ToString(),
+                    UIKit.IconImage(UIKit.Pinned(cell, "Icon", new Vector2(0.5f, 0), new Vector2(30, 30), new Vector2(-18, 14)), Icon.Crystal);
+                    UIKit.Label(UIKit.Anchored(cell, "Amount", new Vector2(0.5f, 0), new Vector2(1, 0.6f), 0, 8, 4, 0), daily.Settings.GetGift(day).ToString(),
                         Theme.Small, now ? Theme.NightDeep : Theme.Cream, TextAlignmentOptions.MidlineLeft, heading: true, wrap: false);
                 }
             }
 
-            RectTransform claim = UiKit.Anchored(giftCard, "Claim", new Vector2(0, 0), new Vector2(1, 0), 28, 26, 28, -130);
-            UiKit.Primary(claim, $"Claim {daily.NextGift} Crystals", () => ClaimGift(claim));
-            UiKit.IconImage(UiKit.Pinned(claim, "Icon", new Vector2(0, 0.5f), new Vector2(60, 60), new Vector2(28, 0)), Icon.Crystal);
+            RectTransform claim = UIKit.Anchored(giftCard, "Claim", new Vector2(0, 0), new Vector2(1, 0), 28, 26, 28, -130);
+            UIKit.Primary(claim, $"Claim {daily.NextGift} Crystals", () => ClaimGift(claim));
+            UIKit.IconImage(UIKit.Pinned(claim, "Icon", new Vector2(0, 0.5f), new Vector2(60, 60), new Vector2(28, 0)), Icon.Crystal);
         }
 
         private void ClaimGift(RectTransform from)
@@ -230,10 +230,10 @@ namespace Driftward.UI
 
             string tomorrow = ColonyHUD.FormatDuration(GetTimeUntilNewDay());
             int nextDay = daily.Settings.GiftByDay.Count > 0 ? (daily.Streak % daily.Settings.GiftByDay.Count) + 1 : 1;
-            UiKit.TrySetText(giftDoneText, $"Gift collected. Day {nextDay} gift in {tomorrow}");
-            UiKit.TrySetText(allDoneText, $"New missions in {tomorrow}. Your colony keeps growing meanwhile.");
+            UIKit.TrySetText(giftDoneText, $"Gift collected. Day {nextDay} gift in {tomorrow}");
+            UIKit.TrySetText(allDoneText, $"New missions in {tomorrow}. Your colony keeps growing meanwhile.");
             int left = missionCards.Count;
-            UiKit.TrySetText(missionsCount, left > 0 ? $"{left} to go" : "");
+            UIKit.TrySetText(missionsCount, left > 0 ? $"{left} to go" : "");
             foreach (MissionCard card in missionCards.Values)
             {
                 card.Refresh();
@@ -283,34 +283,34 @@ namespace Driftward.UI
             public MissionCard(RectTransform parent, Mission mission, int index, DailyPanel panel)
             {
                 this.mission = mission;
-                cardRect = UiKit.Child(parent, $"Mission{index}", 168);
-                RectTransform body = UiKit.Fill(cardRect, "Body");
-                UiKit.Card(body, Theme.Card, 32f);
+                cardRect = UIKit.Child(parent, $"Mission{index}", 168);
+                RectTransform body = UIKit.Fill(cardRect, "Body");
+                UIKit.Card(body, Theme.Card, 32f);
                 border = body.Find("Border").GetComponent<Image>();
-                UiKit.IconTile(UiKit.Pinned(body, "Tile", new Vector2(0, 0.5f), new Vector2(104, 104), new Vector2(22, 0)),
+                UIKit.IconTile(UIKit.Pinned(body, "Tile", new Vector2(0, 0.5f), new Vector2(104, 104), new Vector2(22, 0)),
                     GetMissionIcon(mission.Definition.kind), Theme.Sky, 26f, 18f);
-                UiKit.Label(UiKit.Anchored(body, "Text", new Vector2(0, 0.42f), Vector2.one, 146, 0, 250, 16), mission.Definition.Describe(),
+                UIKit.Label(UIKit.Anchored(body, "Text", new Vector2(0, 0.42f), Vector2.one, 146, 0, 250, 16), mission.Definition.Describe(),
                     Theme.Body, Theme.Cream, TextAlignmentOptions.MidlineLeft, heading: true);
-                bar = UiKit.Bar(UiKit.Anchored(body, "Bar", new Vector2(0, 0), new Vector2(1, 0), 146, 30, 250, -48), Theme.Sky, null, 9f);
-                progress = UiKit.Label(UiKit.Anchored(body, "Progress", new Vector2(0, 0), new Vector2(1, 0), 146, 50, 250, -88), "",
+                bar = UIKit.Bar(UIKit.Anchored(body, "Bar", new Vector2(0, 0), new Vector2(1, 0), 146, 30, 250, -48), Theme.Sky, null, 9f);
+                progress = UIKit.Label(UIKit.Anchored(body, "Progress", new Vector2(0, 0), new Vector2(1, 0), 146, 50, 250, -88), "",
                     Theme.Small, Theme.FaintText, TextAlignmentOptions.MidlineLeft, heading: true, wrap: false);
 
-                reward = UiKit.Pinned(body, "Reward", new Vector2(1, 0.5f), new Vector2(200, 84), new Vector2(-24, 0));
-                UiKit.Rounded(reward, Theme.WithAlpha(Theme.Sky, 0.16f), 42f);
-                UiKit.IconImage(UiKit.Pinned(reward, "Icon", new Vector2(0, 0.5f), new Vector2(48, 48), new Vector2(20, 0)), Icon.Crystal);
-                UiKit.Label(UiKit.Anchored(reward, "Text", Vector2.zero, Vector2.one, 78, 6, 16, 6), $"+{mission.Definition.crystals}",
+                reward = UIKit.Pinned(body, "Reward", new Vector2(1, 0.5f), new Vector2(200, 84), new Vector2(-24, 0));
+                UIKit.Rounded(reward, Theme.WithAlpha(Theme.Sky, 0.16f), 42f);
+                UIKit.IconImage(UIKit.Pinned(reward, "Icon", new Vector2(0, 0.5f), new Vector2(48, 48), new Vector2(20, 0)), Icon.Crystal);
+                UIKit.Label(UIKit.Anchored(reward, "Text", Vector2.zero, Vector2.one, 78, 6, 16, 6), $"+{mission.Definition.crystals}",
                     Theme.Heading, Theme.Sky, TextAlignmentOptions.MidlineLeft, heading: true, wrap: false);
 
-                claim = UiKit.Pinned(body, "Claim", new Vector2(1, 0.5f), new Vector2(214, 112), new Vector2(-22, 0));
+                claim = UIKit.Pinned(body, "Claim", new Vector2(1, 0.5f), new Vector2(214, 112), new Vector2(-22, 0));
                 RectTransform claimRect = claim;
-                UiKit.Primary(claim, $"Claim +{mission.Definition.crystals}", () => panel.ClaimMission(index, claimRect), Theme.Body);
+                UIKit.Primary(claim, $"Claim +{mission.Definition.crystals}", () => panel.ClaimMission(index, claimRect), Theme.Body);
                 Refresh();
             }
 
             public void Refresh()
             {
                 bar.Value = (float)mission.Fraction;
-                UiKit.TrySetText(progress, $"{ColonyHUD.FormatNumber(System.Math.Floor(mission.Progress))} / {ColonyHUD.FormatNumber(mission.Definition.target)}");
+                UIKit.TrySetText(progress, $"{ColonyHUD.FormatNumber(System.Math.Floor(mission.Progress))} / {ColonyHUD.FormatNumber(mission.Definition.target)}");
                 bool ready = mission.CanClaim;
                 if (ready != isReadyShown || !claim.gameObject.activeSelf && ready)
                 {

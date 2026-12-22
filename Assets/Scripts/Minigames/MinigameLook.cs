@@ -26,13 +26,13 @@ namespace Driftward.Minigames
     {
         public static Image AddBackdrop(RectTransform area, string name, Color color)
         {
-            RectTransform backdropRect = UiKit.Fill(area, name);
-            return UiKit.Rounded(backdropRect, color, 32f);
+            RectTransform backdropRect = UIKit.Fill(area, name);
+            return UIKit.Rounded(backdropRect, color, 32f);
         }
 
         public static Image AddBlob(RectTransform area, string name, Vector2 size, Vector2 position, Color color)
         {
-            Image image = UiKit.Dot(UiKit.Box(area, name, size, position), color);
+            Image image = UIKit.Dot(UIKit.Box(area, name, size, position), color);
             image.raycastTarget = false;
             return image;
         }
@@ -43,12 +43,12 @@ namespace Driftward.Minigames
         */
         public static Button AddIconButton(RectTransform rect, Icon icon, Color fill, System.Action onClick, bool colorByGame = false, float inset = 0.2f)
         {
-            Button button = UiKit.Button(rect, null, 0, fill, onClick);
+            Button button = UIKit.Button(rect, null, 0, fill, onClick);
             Image image = (Image)button.targetGraphic;
-            image.sprite = UiSprites.Circle;
+            image.sprite = UISprites.Circle;
             image.type = Image.Type.Simple;
             float pad = Mathf.Min(rect.rect.width, rect.rect.height) * inset;
-            Image i = UiKit.IconImage(UiKit.Fill(rect, "Icon", pad), icon);
+            Image i = UIKit.IconImage(UIKit.Fill(rect, "Icon", pad), icon);
             i.raycastTarget = false;
             ButtonLook look = button.GetComponent<ButtonLook>();
             if (look != null)
@@ -62,7 +62,7 @@ namespace Driftward.Minigames
 
         public static void ShowFloatingText(Transform at, string text, Color color)
         {
-            UiShell shell = UiShell.Instance;
+            UIShell shell = UIShell.Instance;
             if (shell != null && at != null)
             {
                 shell.ShowFloatingText(at.position, text, color, Theme.Heading);

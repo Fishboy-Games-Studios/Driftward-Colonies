@@ -2,7 +2,7 @@
 ╔═ PressBounce.cs ══════════════════════════════════════════════════════════════════════
 ║  ui · animation
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      UiKit buttons and every panel
+║      UIKit buttons and every panel
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using UnityEngine;
@@ -19,7 +19,7 @@ namespace Driftward.UI
     ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      OnRefused   Action   tapped while switched off
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      UiKit.Button, UiShell tab buttons   lives with the button
+    ┃      UIKit.Button, UIShell tab buttons   lives with the button
     */
     public sealed class PressBounce : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerClickHandler
     {

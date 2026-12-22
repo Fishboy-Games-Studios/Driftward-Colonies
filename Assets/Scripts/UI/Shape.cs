@@ -2,7 +2,7 @@
 ╔═ Shape.cs ════════════════════════════════════════════════════════════════════════════
 ║  ui · icons
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      every panel, through UiKit.IconImage
+║      every panel, through UIKit.IconImage
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using UnityEngine;
@@ -29,7 +29,7 @@ namespace Driftward.UI
         public static Sdf MakeCircle(float cx, float cy, float radius) => (x, y) => GetLength(x - cx, y - cy) - radius;
 
         public static Sdf MakeBox(float cx, float cy, float hw, float hh, float cornerRadius) =>
-            (x, y) => UiSprites.GetRoundedBoxDistance(x - cx, y - cy, hw, hh, Mathf.Min(cornerRadius, Mathf.Min(hw, hh)));
+            (x, y) => UISprites.GetRoundedBoxDistance(x - cx, y - cy, hw, hh, Mathf.Min(cornerRadius, Mathf.Min(hw, hh)));
 
         public static Sdf MakeCapsule(float ax, float ay, float bx, float by, float radius) => (x, y) =>
         {

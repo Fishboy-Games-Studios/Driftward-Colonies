@@ -21,7 +21,7 @@ namespace Driftward.UI
     ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      economy   ColonyEconomy
     ┃      canvas    RectTransform   the shell is built on it
-    ┃      shell     UiShell
+    ┃      shell     UIShell
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      OnAcknowledgeClicked()  →  void
     ┃      Skip()                  →  void
@@ -35,7 +35,7 @@ namespace Driftward.UI
         [Tooltip("The canvas the game's UI is built on.")]
         [SerializeField] private RectTransform canvas;
 
-        private UiShell shell;
+        private UIShell shell;
         private RectTransform card;
         private TextMeshProUGUI text;
         private Button next;
@@ -52,10 +52,10 @@ namespace Driftward.UI
                 return;
             }
 
-            shell = UiShell.GetOrCreate(canvas);
+            shell = UIShell.GetOrCreate(canvas);
 
             // The first-launch story plays before the coach card appears.
-            UiKit.GetOrAdd<StoryIntroPanel>(gameObject).SetUp(economy, canvas);
+            UIKit.GetOrAdd<StoryIntroPanel>(gameObject).SetUp(economy, canvas);
         }
 
         private void Update()
@@ -81,7 +81,7 @@ namespace Driftward.UI
 
             nextRefresh = Time.unscaledTime + 0.25f;
             string now = tutorial.GetText(ColonyGoals.GetNextGoal(economy.Model).Text);
-            if (UiKit.TrySetText(text, now) && shownText != null)
+            if (UIKit.TrySetText(text, now) && shownText != null)
             {
                 Juice.PlayPop(card, 0.04f);
             }
@@ -100,25 +100,25 @@ namespace Driftward.UI
 
             if (hasNext)
             {
-                UiKit.SetLabel(next, label);
+                UIKit.SetLabel(next, label);
             }
         }
 
         private void Build()
         {
-            card = UiKit.Anchored(shell.Window, "TutorialCard", new Vector2(0, 1), new Vector2(1, 1), 0, -262, 0, -12);
-            UiKit.Card(card, Theme.WithAlpha(Theme.NightDeep, 0.94f), 36f, Theme.WithAlpha(Theme.Sky, 0.7f));
-            RectTransform face = UiKit.Pinned(card, "Guide", new Vector2(0, 1), new Vector2(96, 96), new Vector2(22, -22));
-            UiKit.IconTile(face, Icon.Colonists, Theme.Sky, 48f, 14f);
-            UiKit.Label(UiKit.Anchored(card, "Name", new Vector2(0, 0), new Vector2(0, 0), 14, 82, 126, 30), "Guide", Theme.Small, Theme.Sky,
+            card = UIKit.Anchored(shell.Window, "TutorialCard", new Vector2(0, 1), new Vector2(1, 1), 0, -262, 0, -12);
+            UIKit.Card(card, Theme.WithAlpha(Theme.NightDeep, 0.94f), 36f, Theme.WithAlpha(Theme.Sky, 0.7f));
+            RectTransform face = UIKit.Pinned(card, "Guide", new Vector2(0, 1), new Vector2(96, 96), new Vector2(22, -22));
+            UIKit.IconTile(face, Icon.Colonists, Theme.Sky, 48f, 14f);
+            UIKit.Label(UIKit.Anchored(card, "Name", new Vector2(0, 0), new Vector2(0, 0), 14, 82, 126, 30), "Guide", Theme.Small, Theme.Sky,
                 TextAlignmentOptions.Center, heading: true, wrap: false);
-            textRect = UiKit.Anchored(card, "Text", Vector2.zero, Vector2.one, 136, 20, 270, 20);
-            text = UiKit.Label(textRect, "", Theme.Body, Theme.Cream, TextAlignmentOptions.MidlineLeft);
+            textRect = UIKit.Anchored(card, "Text", Vector2.zero, Vector2.one, 136, 20, 270, 20);
+            text = UIKit.Label(textRect, "", Theme.Body, Theme.Cream, TextAlignmentOptions.MidlineLeft);
 
-            nextRect = UiKit.Pinned(card, "Next", new Vector2(1, 1), new Vector2(230, Theme.ButtonHeight), new Vector2(-22, -22));
-            next = UiKit.Primary(nextRect, "", OnAcknowledgeClicked, Theme.Body);
-            RectTransform skip = UiKit.Pinned(card, "Skip", new Vector2(1, 0), new Vector2(230, 96), new Vector2(-22, 10));
-            UiKit.Button(skip, "Skip tutorial", Theme.Small, new Color(0, 0, 0, 0), Skip).GetComponentInChildren<TextMeshProUGUI>().color = Theme.SoftText;
+            nextRect = UIKit.Pinned(card, "Next", new Vector2(1, 1), new Vector2(230, Theme.ButtonHeight), new Vector2(-22, -22));
+            next = UIKit.Primary(nextRect, "", OnAcknowledgeClicked, Theme.Body);
+            RectTransform skip = UIKit.Pinned(card, "Skip", new Vector2(1, 0), new Vector2(230, 96), new Vector2(-22, 10));
+            UIKit.Button(skip, "Skip tutorial", Theme.Small, new Color(0, 0, 0, 0), Skip).GetComponentInChildren<TextMeshProUGUI>().color = Theme.SoftText;
             Juice.PlayPopIn(card);
             ShowLevelCard(false);
             nextRefresh = 0;

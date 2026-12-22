@@ -20,12 +20,12 @@ namespace Driftward.UI
     ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      static class
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      Open(UiShell, ColonyEconomy, int)  →  void
+    ┃      Open(UIShell, ColonyEconomy, int)  →  void
     ┃      FormatSummary(BuildingUpgrade)     →  string
     */
     public static class UpgradePopup
     {
-        public static void Open(UiShell shell, ColonyEconomy economy, int index)
+        public static void Open(UIShell shell, ColonyEconomy economy, int index)
         {
             ColonyEconomyModel model = economy.Model;
             if (model == null || !model.IsUpgradeReady(index))
@@ -36,13 +36,13 @@ namespace Driftward.UI
             BuildingDefinition building = model.GetDefinition(index);
             (RectTransform root, RectTransform card) = shell.OpenPopup("UpgradePopup", 960f);
 
-            RectTransform head = UiKit.Child(card, "Head", 130);
-            UiKit.IconTile(UiKit.Pinned(head, "Tile", new Vector2(0, 0.5f), new Vector2(120, 120), Vector2.zero),
+            RectTransform head = UIKit.Child(card, "Head", 130);
+            UIKit.IconTile(UIKit.Pinned(head, "Tile", new Vector2(0, 0.5f), new Vector2(120, 120), Vector2.zero),
                 Icons.ForBuilding(building.id), Icons.BuildingTint(building.id));
-            UiKit.Label(UiKit.Anchored(head, "Title", Vector2.zero, Vector2.one, 140, 0, 0, 0),
+            UIKit.Label(UIKit.Anchored(head, "Title", Vector2.zero, Vector2.one, 140, 0, 0, 0),
                 $"Upgrade your {ColonyGoals.FormatPlural(building.displayName, 2)}", Theme.Title, Theme.Cream, TextAlignmentOptions.MidlineLeft, heading: true);
 
-            UiKit.Label(UiKit.Child(card, "Intro", 110),
+            UIKit.Label(UIKit.Child(card, "Intro", 110),
                 $"Pick one for this colony. It changes all {model.GetOwned(index)} of them, and can't be swapped. Your next colony picks again.",
                 Theme.Body, Theme.SoftText, TextAlignmentOptions.Center);
 
@@ -51,26 +51,26 @@ namespace Driftward.UI
                 BuildOption(shell, economy, root, card, index, choice);
             }
 
-            RectTransform later = UiKit.Child(card, "Later", Theme.ButtonHeight);
-            UiKit.Secondary(later, "Decide later", () => shell.ClosePopup(root));
+            RectTransform later = UIKit.Child(card, "Later", Theme.ButtonHeight);
+            UIKit.Secondary(later, "Decide later", () => shell.ClosePopup(root));
         }
 
-        private static void BuildOption(UiShell shell, ColonyEconomy economy, RectTransform root, RectTransform card, int index, int choice)
+        private static void BuildOption(UIShell shell, ColonyEconomy economy, RectTransform root, RectTransform card, int index, int choice)
         {
             ColonyEconomyModel model = economy.Model;
             BuildingUpgrade upgrade = model.GetUpgrade(index, choice);
-            RectTransform box = UiKit.Child(card, $"Option{choice}", 300);
-            UiKit.Card(box, Theme.CardRaised, 34f, Theme.WithAlpha(Theme.Violet, 0.5f));
-            UiKit.Label(UiKit.Anchored(box, "Name", new Vector2(0, 1), new Vector2(1, 1), 28, -74, 28, 20), upgrade.displayName, Theme.Heading,
+            RectTransform box = UIKit.Child(card, $"Option{choice}", 300);
+            UIKit.Card(box, Theme.CardRaised, 34f, Theme.WithAlpha(Theme.Violet, 0.5f));
+            UIKit.Label(UIKit.Anchored(box, "Name", new Vector2(0, 1), new Vector2(1, 1), 28, -74, 28, 20), upgrade.displayName, Theme.Heading,
                 Theme.Cream, TextAlignmentOptions.MidlineLeft, heading: true, wrap: false);
-            UiKit.Label(UiKit.Anchored(box, "Description", new Vector2(0, 1), new Vector2(1, 1), 28, -158, 28, 78), upgrade.description, Theme.Body,
+            UIKit.Label(UIKit.Anchored(box, "Description", new Vector2(0, 1), new Vector2(1, 1), 28, -158, 28, 78), upgrade.description, Theme.Body,
                 Theme.SoftText, TextAlignmentOptions.TopLeft);
-            UiKit.Label(UiKit.Anchored(box, "Effect", new Vector2(0, 0), new Vector2(1, 0), 28, 22, 330, -110), FormatSummary(upgrade), Theme.Small,
+            UIKit.Label(UIKit.Anchored(box, "Effect", new Vector2(0, 0), new Vector2(1, 0), 28, 22, 330, -110), FormatSummary(upgrade), Theme.Small,
                 Theme.Mint, TextAlignmentOptions.MidlineLeft);
 
             double cost = model.GetUpgradeCost(index, choice);
-            RectTransform buttonRect = UiKit.Pinned(box, "Choose", new Vector2(1, 0), new Vector2(290, 96), new Vector2(-24, 22));
-            Button button = UiKit.Primary(buttonRect, $"Choose  {ColonyHUD.FormatNumber(cost)}", () =>
+            RectTransform buttonRect = UIKit.Pinned(box, "Choose", new Vector2(1, 0), new Vector2(290, 96), new Vector2(-24, 22));
+            Button button = UIKit.Primary(buttonRect, $"Choose  {ColonyHUD.FormatNumber(cost)}", () =>
             {
                 if (economy.TryChooseUpgrade(index, choice))
                 {
