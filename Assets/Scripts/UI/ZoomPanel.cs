@@ -238,48 +238,73 @@ namespace Driftward.UI
             List<Vector2> points = GalaxyMap.BuildLayout(stops.Count, new Vector2(760, 1000));
             Vector2 offset = new Vector2(-60, 80);
 
+            DrawPaths(root, stops, points, offset);
+            for (int i = 0; i < stops.Count; i++)
+            {
+                DrawStop(root, stops[i], i, points[i] + offset, offset);
+            }
+
+            ShowHiddenPastCount(root, drift);
+            BuildDetailsCard(root);
+            BuildButtons(root, "The planet", ShowInnerLevel, "Back to colony", () => Show(ZoomLevel.Colony));
+        }
+
+        private void DrawPaths(RectTransform root, List<GalaxyStop> stops, List<Vector2> points, Vector2 offset)
+        {
             for (int i = 1; i < points.Count; i++)
             {
                 DrawLine(root, $"Path{i}", points[i - 1] + offset, points[i] + offset, stops[i].Kind == StopKind.Ahead ? 4 : 8);
             }
+        }
 
-            for (int i = 0; i < stops.Count; i++)
+        /*
+        ┌─ ZoomPanel ─────────────────────────────────────
+        │  draws one tappable planet with its label beside it
+        ├─ in ────────────────────────────────────────────
+        │      root     RectTransform
+        │      stop     GalaxyStop
+        │      index    int             names the pieces
+        │      at       Vector2         planet centre
+        │      offset   Vector2         shift of the whole path
+        */
+        private void DrawStop(RectTransform root, GalaxyStop stop, int index, Vector2 at, Vector2 offset)
+        {
+            float size = stop.Kind == StopKind.Current ? 130 : 96;
+            if (stop.Kind == StopKind.Current)
             {
-                GalaxyStop stop = stops[i];
-                Vector2 at = points[i] + offset;
-                float size = stop.Kind == StopKind.Current ? 130 : 96;
-                if (stop.Kind == StopKind.Current)
-                {
-                    DrawCircle(root, "Here", size + 34, at, Theme.Sun);
-                }
-
-                Color color = stop.Kind == StopKind.Ahead ? (stop.IsKnown ? GalaxyMap.GetPlanetColor(0) * 0.8f : Unknown) : GalaxyMap.GetPlanetColor(stop.Terraformed);
-                color.a = 1;
-                Image planet = DrawCircle(root, $"Stop{i}", size, at, color);
-                planet.raycastTarget = true;
-                Button tap = planet.gameObject.AddComponent<Button>();
-                tap.targetGraphic = planet;
-                tap.onClick.AddListener(() => ShowDetails(stop));
-
-                bool labelRight = at.x <= offset.x + 120;
-                float gap = (stop.Kind == StopKind.Current ? size + 34 : size) / 2 + 24 + 190;
-                UIKit.Label(UIKit.Box(root, $"Label{i}", new Vector2(380, 90), at + new Vector2(labelRight ? gap : -gap, 0)),
-                    GalaxyMap.StopLabel(stop), Theme.Small, stop.Kind == StopKind.Ahead && !stop.IsKnown ? Faint : Starlight,
-                    labelRight ? TextAlignmentOptions.Left : TextAlignmentOptions.Right);
+                DrawCircle(root, "Here", size + 34, at, Theme.Sun);
             }
 
+            Color color = stop.Kind == StopKind.Ahead ? (stop.IsKnown ? GalaxyMap.GetPlanetColor(0) * 0.8f : Unknown) : GalaxyMap.GetPlanetColor(stop.Terraformed);
+            color.a = 1;
+            Image planet = DrawCircle(root, $"Stop{index}", size, at, color);
+            planet.raycastTarget = true;
+            Button tap = planet.gameObject.AddComponent<Button>();
+            tap.targetGraphic = planet;
+            tap.onClick.AddListener(() => ShowDetails(stop));
+
+            bool labelRight = at.x <= offset.x + 120;
+            float gap = (stop.Kind == StopKind.Current ? size + 34 : size) / 2 + 24 + 190;
+            UIKit.Label(UIKit.Box(root, $"Label{index}", new Vector2(380, 90), at + new Vector2(labelRight ? gap : -gap, 0)),
+                GalaxyMap.StopLabel(stop), Theme.Small, stop.Kind == StopKind.Ahead && !stop.IsKnown ? Faint : Starlight,
+                labelRight ? TextAlignmentOptions.Left : TextAlignmentOptions.Right);
+        }
+
+        private static void ShowHiddenPastCount(RectTransform root, DriftProgress drift)
+        {
             int hidden = GalaxyMap.GetHiddenPastCount(drift);
             if (hidden > 0)
             {
                 UIKit.Label(UIKit.Box(root, "Earlier", new Vector2(900, 40), new Vector2(0, -540)), $"+{hidden} earlier colonies further back", Theme.Small,
                     Faint, TextAlignmentOptions.Center, wrap: false);
             }
+        }
 
+        private void BuildDetailsCard(RectTransform root)
+        {
             RectTransform card = UIKit.Box(root, "Details", new Vector2(980, 150), new Vector2(0, -650));
             UIKit.Card(card, Theme.WithAlpha(Theme.Card, 0.92f), 32f);
             details = UIKit.Label(UIKit.Fill(card, "Text", 22), "Tap a planet to see its story.", Theme.Body, Starlight, TextAlignmentOptions.Center);
-
-            BuildButtons(root, "The planet", ShowInnerLevel, "Back to colony", () => Show(ZoomLevel.Colony));
         }
 
         private void ShowDetails(GalaxyStop stop)

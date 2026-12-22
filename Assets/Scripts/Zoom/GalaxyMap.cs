@@ -48,6 +48,7 @@ namespace Driftward.Zoom
 
         public static ZoomLevel GetInnerLevel(ZoomLevel level) => level == ZoomLevel.Colony ? ZoomLevel.Colony : level - 1;
 
+        // check:allow one-thing the bool picks a count, not a behaviour
         public static int GetKnownAheadCount(bool hasCharts) => hasCharts ? KnownAheadWithCharts : KnownAhead;
 
         /*

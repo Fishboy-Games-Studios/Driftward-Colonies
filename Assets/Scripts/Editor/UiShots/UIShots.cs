@@ -184,6 +184,29 @@ namespace Driftward.EditorTools
         // The named screens to capture, in order, each with how to open it.
         private static IEnumerable<KeyValuePair<string, Action>> GetShotList(ColonyEconomy economy)
         {
+            foreach (KeyValuePair<string, Action> shot in GetTabShots(economy))
+            {
+                yield return shot;
+            }
+
+            foreach (KeyValuePair<string, Action> shot in GetMinigameShots())
+            {
+                yield return shot;
+            }
+
+            foreach (KeyValuePair<string, Action> shot in GetPanelShots(economy))
+            {
+                yield return shot;
+            }
+
+            foreach (KeyValuePair<string, Action> shot in GetPlanetShots(economy))
+            {
+                yield return shot;
+            }
+        }
+
+        private static IEnumerable<KeyValuePair<string, Action>> GetTabShots(ColonyEconomy economy)
+        {
             yield return MakeShot("02_colony", () => ShowTab(economy, "Colony", 0f));
             yield return MakeShot("03_buildings", () => ShowTab(economy, "Colony", 1f));
             yield return MakeShot("04_research", () => ShowTab(economy, "Research", 0f));
@@ -197,27 +220,30 @@ namespace Driftward.EditorTools
                 ShowTab(economy, "Colony", 0f);
                 Find<MinigameRunner>().SkipToOffer();
             });
+        }
+
+        private static IEnumerable<KeyValuePair<string, Action>> GetMinigameShots()
+        {
             for (int i = 0; i < 6; i++)
             {
                 int index = i;
-                yield return MakeShot($"08_minigame_{i + 1}", () => PlayMinigame(index, false));
+                yield return MakeShot($"08_minigame_{i + 1}", () => PlayMinigame(index));
             }
 
-            yield return MakeShot("08_result", () => PlayMinigame(0, true));
+            yield return MakeShot("08_result", () =>
+            {
+                PlayMinigame(0);
+                StopMinigameRound();
+            });
+        }
+
+        private static IEnumerable<KeyValuePair<string, Action>> GetPanelShots(ColonyEconomy economy)
+        {
             yield return MakeShot("09_drift", () => RunMethod(Find<DriftPanel>(), "OpenDraw"));
             yield return MakeShot("10_upgrade", () =>
             {
                 ShowTab(economy, "Colony", 1f);
-                ColonyEconomyModel model = economy.Model;
-                model.AddCredits(100000);
-                for (int i = 0; i < model.BuildingCount; i++)
-                {
-                    if (model.IsUpgradeReady(i))
-                    {
-                        UpgradePopup.Open(UIShell.Instance, economy, i);
-                        break;
-                    }
-                }
+                OpenFirstReadyUpgrade(economy);
             });
             yield return MakeShot("11_planet_card", () =>
             {
@@ -225,35 +251,31 @@ namespace Driftward.EditorTools
                 RunMethod(Find<ColonyHUD>(), "ShowPlanetInfo");
             });
             yield return MakeShot("12_playtest_tools", () => ShowTab(economy, "Settings", 1f));
+        }
 
-            // Each kind of planet, grown a little. The Frost Moon is shown at night.
+        private static void OpenFirstReadyUpgrade(ColonyEconomy economy)
+        {
+            ColonyEconomyModel model = economy.Model;
+            model.AddCredits(100000);
+            for (int i = 0; i < model.BuildingCount; i++)
+            {
+                if (model.IsUpgradeReady(i))
+                {
+                    UpgradePopup.Open(UIShell.Instance, economy, i);
+                    break;
+                }
+            }
+        }
+
+        // Each kind of planet, grown a little. The Frost Moon is shown at night.
+        private static IEnumerable<KeyValuePair<string, Action>> GetPlanetShots(ColonyEconomy economy)
+        {
             int types = economy.Drift?.Settings.PlanetTypes.Count ?? 0;
             for (int typeIndex = 1; typeIndex < types; typeIndex++)
             {
                 int planet = typeIndex;
                 string id = economy.Drift.Settings.GetPlanetType(typeIndex).id;
-                yield return MakeShot($"13_planet_{id}", () =>
-                {
-                    economy.SkipToPlanet(planet);
-                    CloseEverything();
-                    ColonyEconomyModel model = economy.Model;
-                    for (int step = 0; step < 400 && model.Level < 2; step++)
-                    {
-                        model.Tick(5);
-                        BuyAll(economy);
-                        if (model.CanStartProject)
-                        {
-                            economy.TryStartProject();
-                        }
-                    }
-
-                    for (int step = 0; step < 100 && model.Planet.HasNight && !model.IsNight; step++)
-                    {
-                        model.Tick(5);
-                    }
-
-                    ShowTab(economy, "Colony", 0f);
-                });
+                yield return MakeShot($"13_planet_{id}", () => ShowGrownPlanet(economy, planet));
                 yield return MakeShot($"13_planet_{id}_list", () => ShowTab(economy, "Colony", 0.35f));
                 yield return MakeShot($"13_planet_{id}_card", () =>
                 {
@@ -263,19 +285,46 @@ namespace Driftward.EditorTools
             }
         }
 
-        // Offers a chosen minigame and starts it; finished skips to the result.
-        private static void PlayMinigame(int index, bool finished)
+        // Skips to a planet, grows it to level 2, waits for night if it has one.
+        private static void ShowGrownPlanet(ColonyEconomy economy, int planet)
+        {
+            economy.SkipToPlanet(planet);
+            CloseEverything();
+            ColonyEconomyModel model = economy.Model;
+            for (int step = 0; step < 400 && model.Level < 2; step++)
+            {
+                model.Tick(5);
+                BuyAll(economy);
+                if (model.CanStartProject)
+                {
+                    economy.TryStartProject();
+                }
+            }
+
+            for (int step = 0; step < 100 && model.Planet.HasNight && !model.IsNight; step++)
+            {
+                model.Tick(5);
+            }
+
+            ShowTab(economy, "Colony", 0f);
+        }
+
+        // Offers a chosen minigame and starts it.
+        private static void PlayMinigame(int index)
         {
             MinigameRunner runner = Find<MinigameRunner>();
             runner.SkipToOffer();
             PropertyInfo offered = typeof(MinigameSchedule).GetProperty("OfferedGame");
             offered.GetSetMethod(true).Invoke(runner.Schedule, new object[] { index });
             RunMethod(runner, "Play");
-            if (finished)
-            {
-                object game = typeof(MinigameRunner).GetField("game", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(runner);
-                game.GetType().GetMethod("StopRound", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.FlattenHierarchy).Invoke(game, null);
-            }
+        }
+
+        // Ends the running minigame's round, skipping to its result.
+        private static void StopMinigameRound()
+        {
+            MinigameRunner runner = Find<MinigameRunner>();
+            object game = typeof(MinigameRunner).GetField("game", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(runner);
+            game.GetType().GetMethod("StopRound", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.FlattenHierarchy).Invoke(game, null);
         }
 
         private static KeyValuePair<string, Action> MakeShot(string name, Action open) => new KeyValuePair<string, Action>(name, open);

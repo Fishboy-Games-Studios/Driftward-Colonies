@@ -31,7 +31,7 @@ namespace Driftward.Minigames
 
         /*
         ┌─ SolarFlareRules ───────────────────────────────
-        │  seconds for one swing there and back, quicker each try
+        │  seconds for one full swing, quicker each try
         ├─ example ───────────────────────────────────────
         │      try 0  →  1.8; try 2  →  1.2
         */

@@ -127,13 +127,12 @@ namespace Driftward.UI
             foreach (PastColony pastColony in drift.PastColonies)
             {
                 string research = pastColony.ResearchDone > 0 ? $" · {pastColony.ResearchDone} research" : "";
-                BuildColonyCard(road, $"Colony {colonyNumber++}: {pastColony.PlanetName}",
-                    $"{model.GetLevel(pastColony.LevelReached).displayName} · {pastColony.ProjectsDone} terraformed{research} · {ColonyHUD.FormatDuration(System.TimeSpan.FromSeconds(pastColony.SecondsPlayed))}",
-                    false);
+                BuildPastColonyCard(road, $"Colony {colonyNumber++}: {pastColony.PlanetName}",
+                    $"{model.GetLevel(pastColony.LevelReached).displayName} · {pastColony.ProjectsDone} terraformed{research} · {ColonyHUD.FormatDuration(System.TimeSpan.FromSeconds(pastColony.SecondsPlayed))}");
             }
 
-            BuildColonyCard(road, $"Colony {colonyNumber}: {drift.PlanetName}",
-                $"{model.LevelName} · {model.ProjectsDone} terraformed · {ColonyHUD.FormatDuration(System.TimeSpan.FromSeconds(model.SecondsPlayed))}", true);
+            BuildCurrentColonyCard(road, $"Colony {colonyNumber}: {drift.PlanetName}",
+                $"{model.LevelName} · {model.ProjectsDone} terraformed · {ColonyHUD.FormatDuration(System.TimeSpan.FromSeconds(model.SecondsPlayed))}");
 
             List<ColonyEffect> legacy = drift.GetLegacyBonus().GetEffects();
             RectTransform bonus = UIKit.Child(road, "LastingBonus", 150);
@@ -146,23 +145,45 @@ namespace Driftward.UI
                 Theme.SoftText, TextAlignmentOptions.TopLeft);
         }
 
-        private static void BuildColonyCard(RectTransform parent, string title, string line, bool here)
+        private static void BuildPastColonyCard(RectTransform parent, string title, string line)
+        {
+            BuildColonyCard(parent, title, line, Theme.Card, Theme.Line, Icon.Planet, Theme.Mint, 28);
+        }
+
+        private static void BuildCurrentColonyCard(RectTransform parent, string title, string line)
+        {
+            RectTransform card = BuildColonyCard(parent, title, line, Theme.CardRaised, Theme.Coral, Icon.Home, Theme.Coral, 190);
+            RectTransform tag = UIKit.Pinned(card, "Here", new Vector2(1, 1), new Vector2(150, 46), new Vector2(-22, -18));
+            UIKit.Rounded(tag, Theme.Coral, 23f);
+            UIKit.Label(UIKit.Fill(tag, "Text", 4), "You're here", Theme.Small, Theme.NightDeep, TextAlignmentOptions.Center, heading: true,
+                wrap: false);
+        }
+
+        /*
+        ┌─ DriftPanel ────────────────────────────────────
+        │  builds the card every colony on the road uses
+        ├─ in ────────────────────────────────────────────
+        │      parent           RectTransform
+        │      title, line      string
+        │      back, border     Color           card fill, edge
+        │      icon             Icon
+        │      iconColor        Color
+        │      titleRight       float           room kept right of title
+        ├─ out ───────────────────────────────────────────
+        │      RectTransform                    the card
+        */
+        private static RectTransform BuildColonyCard(RectTransform parent, string title, string line, Color back, Color border, Icon icon,
+            Color iconColor, float titleRight)
         {
             RectTransform card = UIKit.Child(parent, "Colony", 130);
-            UIKit.Card(card, here ? Theme.CardRaised : Theme.Card, 32f, here ? Theme.Coral : Theme.Line);
-            UIKit.IconTile(UIKit.Pinned(card, "Tile", new Vector2(0, 0.5f), new Vector2(90, 90), new Vector2(22, 0)), here ? Icon.Home : Icon.Planet,
-                here ? Theme.Coral : Theme.Mint, 24f, 14f);
-            UIKit.Label(UIKit.Anchored(card, "Title", new Vector2(0, 0.5f), Vector2.one, 132, 0, here ? 190 : 28, 14), title, Theme.Body,
+            UIKit.Card(card, back, 32f, border);
+            UIKit.IconTile(UIKit.Pinned(card, "Tile", new Vector2(0, 0.5f), new Vector2(90, 90), new Vector2(22, 0)), icon,
+                iconColor, 24f, 14f);
+            UIKit.Label(UIKit.Anchored(card, "Title", new Vector2(0, 0.5f), Vector2.one, 132, 0, titleRight, 14), title, Theme.Body,
                 Theme.Cream, TextAlignmentOptions.BottomLeft, heading: true, wrap: false);
             UIKit.Label(UIKit.Anchored(card, "Line", Vector2.zero, new Vector2(1, 0.5f), 132, 14, 28, 4), line, Theme.Small, Theme.SoftText,
                 TextAlignmentOptions.TopLeft, wrap: false);
-            if (here)
-            {
-                RectTransform tag = UIKit.Pinned(card, "Here", new Vector2(1, 1), new Vector2(150, 46), new Vector2(-22, -18));
-                UIKit.Rounded(tag, Theme.Coral, 23f);
-                UIKit.Label(UIKit.Fill(tag, "Text", 4), "You're here", Theme.Small, Theme.NightDeep, TextAlignmentOptions.Center, heading: true,
-                    wrap: false);
-            }
+            return card;
         }
 
         // ─── council ─────────────────────────────────────────────────────
@@ -382,13 +403,21 @@ namespace Driftward.UI
 
         /*
         ┌─ DriftPanel ────────────────────────────────────
-        │  lists past colonies, their total bonus and the council
+        │  lists past colonies, their total bonus, the council
         ├─ example ───────────────────────────────────────
         │      no past colonies  →  "No colonies left behind yet. Reach Village to drift…" …
         */
         public static string FormatRoadSoFarText(DriftProgress drift, ColonyEconomyModel model)
         {
             StringBuilder text = new StringBuilder();
+            WriteColonies(text, drift, model);
+            WriteLegacyBonus(text, drift);
+            WriteCouncil(text, drift);
+            return text.ToString();
+        }
+
+        private static void WriteColonies(StringBuilder text, DriftProgress drift, ColonyEconomyModel model)
+        {
             if (drift.PastColonies.Count == 0)
             {
                 text.AppendLine("No colonies left behind yet. Reach Village to drift to the next planet.\n");
@@ -408,12 +437,18 @@ namespace Driftward.UI
                 text.AppendLine($"<b>Colony {colonyNumber}: {drift.PlanetName}</b> (here now)");
                 text.AppendLine($"   {model.LevelName}, {model.ProjectsDone} terraforming done, {ColonyHUD.FormatDuration(System.TimeSpan.FromSeconds(model.SecondsPlayed))}");
             }
+        }
 
+        private static void WriteLegacyBonus(StringBuilder text, DriftProgress drift)
+        {
             List<ColonyEffect> legacy = drift.GetLegacyBonus().GetEffects();
             text.AppendLine();
             text.AppendLine("<b>Lasting bonus from past colonies</b>");
             text.AppendLine(legacy.Count > 0 ? "   " + string.Join(", ", legacy.Select(e => e.Describe())) : "   None yet");
+        }
 
+        private static void WriteCouncil(StringBuilder text, DriftProgress drift)
+        {
             text.AppendLine();
             text.AppendLine($"<b>Council</b> ({drift.Council.Count} of {drift.Seats} seats)");
             if (drift.Council.Count == 0)
@@ -425,8 +460,6 @@ namespace Driftward.UI
             {
                 text.AppendLine("   " + leader.Describe());
             }
-
-            return text.ToString();
         }
     }
 }

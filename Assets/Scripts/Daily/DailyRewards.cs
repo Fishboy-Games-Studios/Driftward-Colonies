@@ -99,7 +99,7 @@ namespace Driftward.Daily
 
         /*
         ┌─ DailyRewards ──────────────────────────────────
-        │  claims today's gift and moves the streak on
+        │  claims today's gift, moving the streak on
         ├─ out ───────────────────────────────────────────
         │      int   Crystals to pay, 0 if none
         ├─ example ───────────────────────────────────────
@@ -201,7 +201,7 @@ namespace Driftward.Daily
 
         /*
         ┌─ DailyRewards ──────────────────────────────────
-        │  restores the gift, streak, missions and clock guard
+        │  restores gift, streak, missions, clock guard from a save
         ├─ example ───────────────────────────────────────
         │      version 6 save  →  no gift claimed, no missions
         */

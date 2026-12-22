@@ -60,7 +60,7 @@ namespace Driftward.UI
 
         /*
         ┌─ UIKit ─────────────────────────────────────────
-        │  adds a child by anchors and offsets; right and top count inward
+        │  adds a child at anchors, inset by each edge's offset
         */
         public static RectTransform Anchored(Transform parent, string name, Vector2 anchorMin, Vector2 anchorMax,
             float left = 0, float bottom = 0, float right = 0, float top = 0)
@@ -121,9 +121,10 @@ namespace Driftward.UI
             return image;
         }
 
+        // check:allow one-thing lip only adds a drop shadow to the same card
         /*
         ┌─ UIKit ─────────────────────────────────────────
-        │  adds a rounded card with a border and lip, lifted off the background
+        │  adds a rounded, bordered card; the lip lifts it off the background
         */
         public static Image Card(RectTransform rect, Color? color = null, float radius = Theme.Radius, Color? border = null, bool lip = true)
         {
@@ -192,6 +193,7 @@ namespace Driftward.UI
             TextAlignmentOptions align = TextAlignmentOptions.Center) =>
             Label(rect, text, size, color, align, heading: size >= Theme.Heading);
 
+        // check:allow one-thing the bools pick style values for one label
         /*
         ┌─ UIKit ─────────────────────────────────────────
         │  adds a label; fit shrinks it, else the layout sets its height
@@ -246,7 +248,7 @@ namespace Driftward.UI
 
         /*
         ┌─ UIKit ─────────────────────────────────────────
-        │  adds a rounded button that bounces and mutes when switched off
+        │  adds a rounded button with press bounce, muted while switched off
         */
         public static Button Button(RectTransform rect, string label, float fontSize, Color color, Action onClick)
         {
@@ -342,6 +344,7 @@ namespace Driftward.UI
             return bar;
         }
 
+        // check:allow one-thing fitHeight only adds a size fitter to the column
         public static VerticalLayoutGroup Column(RectTransform rect, float spacing = Theme.Gap, RectOffset padding = null, bool fitHeight = true)
         {
             VerticalLayoutGroup layout = rect.gameObject.AddComponent<VerticalLayoutGroup>();

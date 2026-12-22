@@ -138,28 +138,51 @@ namespace Driftward.UI
         {
             Build();
 
+            ApplyGroundColor(soil, life);
+            ShowPond(water);
+            ShowFurrows(soil);
+            ShowGrowers(life);
+            ShowRain(raining, time);
+            ShowBirds(life, time);
+        }
+
+        private void ApplyGroundColor(float soil, float life)
+        {
             Color groundColor = Color.Lerp(dustColor, soilColor, soil);
             groundColor = Color.Lerp(groundColor, grassColor, life * 0.8f);
             ApplyColor(ground, groundColor);
+        }
 
+        private void ShowPond(float water)
+        {
             float fill = Mathf.SmoothStep(0f, 1f, water);
             pond.gameObject.SetActive(fill > 0.01f);
             pond.localScale = new Vector3(6.4f * fill, 0.04f, 3.6f * fill);
+        }
 
+        private void ShowFurrows(float soil)
+        {
             for (int i = 0; i < furrows.Count; i++)
             {
                 float grow = Mathf.Clamp01(soil * furrows.Count - i);
                 furrows[i].gameObject.SetActive(grow > 0.01f);
                 furrows[i].localScale = new Vector3(4.5f * grow, 0.06f, 0.35f);
             }
+        }
 
+        private void ShowGrowers(float life)
+        {
             foreach (Grower grower in growers)
             {
                 float grow = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((life - grower.StartsAt) / 0.2f));
                 grower.Item.gameObject.SetActive(grow > 0.01f);
                 grower.Item.localScale = grower.FullScale * grow;
             }
+        }
 
+        // check:allow one-thing raining is the state shown: drops hidden or falling
+        private void ShowRain(bool raining, float time)
+        {
             for (int i = 0; i < rain.Count; i++)
             {
                 rain[i].gameObject.SetActive(raining);
@@ -171,7 +194,10 @@ namespace Driftward.UI
                     rain[i].localPosition = dropPosition;
                 }
             }
+        }
 
+        private void ShowBirds(float life, float time)
+        {
             for (int i = 0; i < birds.Count; i++)
             {
                 birds[i].gameObject.SetActive(life > 0.6f);
@@ -194,39 +220,67 @@ namespace Driftward.UI
             isBuilt = true;
             block = new MaterialPropertyBlock();
             System.Random random = new System.Random(seed);
-            float Range(float min, float max) => min + (float)random.NextDouble() * (max - min);
 
             ground = CreateShape(PrimitiveType.Cylinder, "Ground", new Vector3(0, -0.05f, 20f), new Vector3(60f, 0.05f, 60f), dustColor).GetComponent<Renderer>();
 
             CreateShape(PrimitiveType.Cylinder, "Crater", new Vector3(-2.5f, 0.01f, 14f), new Vector3(7f, 0.02f, 4f), craterColor);
             pond = CreateShape(PrimitiveType.Cylinder, "Pond", new Vector3(-2.5f, 0.03f, 14f), Vector3.one, waterColor).transform;
 
+            AddRocks(random);
+            AddFurrows();
+            AddTrees(random);
+            AddFlowers(random);
+            AddBirds();
+            AddRainDrops(random);
+            pond.gameObject.SetActive(false);
+        }
+
+        private static float GetRandomInRange(System.Random random, float min, float max)
+        {
+            return min + (float)random.NextDouble() * (max - min);
+        }
+
+        private void AddRocks(System.Random random)
+        {
             for (int i = 0; i < 9; i++)
             {
-                Transform rock = CreateShape(PrimitiveType.Cube, "Rock", new Vector3(Range(-8f, 8f), 0.15f, Range(9f, 30f)),
-                    Vector3.one * Range(0.4f, 1.1f), new Color(0.5f, 0.42f, 0.38f)).transform;
-                rock.localRotation = Quaternion.Euler(Range(0, 40), Range(0, 360), Range(0, 40));
+                Transform rock = CreateShape(PrimitiveType.Cube, "Rock", new Vector3(GetRandomInRange(random, -8f, 8f), 0.15f, GetRandomInRange(random, 9f, 30f)),
+                    Vector3.one * GetRandomInRange(random, 0.4f, 1.1f), new Color(0.5f, 0.42f, 0.38f)).transform;
+                rock.localRotation = Quaternion.Euler(GetRandomInRange(random, 0, 40), GetRandomInRange(random, 0, 360), GetRandomInRange(random, 0, 40));
             }
+        }
 
+        private void AddFurrows()
+        {
             for (int i = 0; i < 6; i++)
             {
                 furrows.Add(CreateShape(PrimitiveType.Cube, "Furrow", new Vector3(3.2f, 0.02f, 11.5f + i * 0.9f), Vector3.zero, soilColor * 0.7f).transform);
             }
+        }
 
+        private void AddTrees(System.Random random)
+        {
             for (int i = 0; i < 14; i++)
             {
-                AddTree(new Vector3(Range(-8f, 8f), 0, Range(12f, 32f)), Range(0.7f, 1.3f), Range(0f, 0.8f), Range(0, 360));
+                AddTree(new Vector3(GetRandomInRange(random, -8f, 8f), 0, GetRandomInRange(random, 12f, 32f)), GetRandomInRange(random, 0.7f, 1.3f),
+                    GetRandomInRange(random, 0f, 0.8f), GetRandomInRange(random, 0, 360));
             }
+        }
 
+        private void AddFlowers(System.Random random)
+        {
             Color[] petals = { new Color(1f, 0.55f, 0.7f), new Color(1f, 0.85f, 0.3f), new Color(0.95f, 0.95f, 1f) };
             for (int i = 0; i < 24; i++)
             {
-                Transform flower = CreateShape(PrimitiveType.Cube, "Flower", new Vector3(Range(-6f, 6f), 0.12f, Range(8.5f, 20f)),
+                Transform flower = CreateShape(PrimitiveType.Cube, "Flower", new Vector3(GetRandomInRange(random, -6f, 6f), 0.12f, GetRandomInRange(random, 8.5f, 20f)),
                     Vector3.zero, petals[i % petals.Length]).transform;
                 flower.localRotation = Quaternion.Euler(0, 45, 0);
-                growers.Add(new Grower { Item = flower, FullScale = Vector3.one * 0.25f, StartsAt = Range(0.1f, 0.9f) });
+                growers.Add(new Grower { Item = flower, FullScale = Vector3.one * 0.25f, StartsAt = GetRandomInRange(random, 0.1f, 0.9f) });
             }
+        }
 
+        private void AddBirds()
+        {
             for (int i = 0; i < 3; i++)
             {
                 Transform bird = new GameObject("Bird").transform;
@@ -243,16 +297,17 @@ namespace Driftward.UI
                 bird.gameObject.SetActive(false);
                 birds.Add(bird);
             }
+        }
 
+        private void AddRainDrops(System.Random random)
+        {
             for (int i = 0; i < RainDrops; i++)
             {
-                Transform drop = CreateShape(PrimitiveType.Cube, "Rain", new Vector3(Range(-8f, 8f), Range(0, RainTop), Range(6f, 26f)),
+                Transform drop = CreateShape(PrimitiveType.Cube, "Rain", new Vector3(GetRandomInRange(random, -8f, 8f), GetRandomInRange(random, 0, RainTop), GetRandomInRange(random, 6f, 26f)),
                     new Vector3(0.04f, 0.6f, 0.04f), new Color(0.7f, 0.85f, 1f)).transform;
                 drop.gameObject.SetActive(false);
                 rain.Add(drop);
             }
-
-            pond.gameObject.SetActive(false);
         }
 
         // A low-poly tree: a trunk and a few tilted cubes for leaves.

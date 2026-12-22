@@ -188,20 +188,7 @@ namespace Driftward.Tests.Balance
                         result.CrystalsEarned += whole;
                     }
 
-                    if (strategy == Strategy.GuidedTimeSkip)
-                    {
-                        double paid = model.TryBuyTimeSkip();
-                        if (paid > 0)
-                        {
-                            result.BoostsBought++;
-                            result.BoostCredits += paid;
-                            result.TotalCredits += paid;
-                        }
-                    }
-                    else if (!model.IsSunny && model.TryBuySunnySpell())
-                    {
-                        result.BoostsBought++;
-                    }
+                    BuyBoost(model, result, strategy);
                 }
 
                 // Every strategy starts the next project as soon as it can
@@ -232,32 +219,7 @@ namespace Driftward.Tests.Balance
 
                 foreach (ResourceType resource in Resources)
                 {
-                    bool isShort = model.GetDemand(resource) > 0 && model.GetSatisfaction(resource) < 0.999;
-                    if (isShort)
-                    {
-                        if (second > 60)
-                        {
-                            result.LowestSatisfaction[resource] = Math.Min(result.LowestSatisfaction[resource], model.GetSatisfaction(resource));
-                        }
-
-                        if (model.GetSatisfaction(resource) < 0.8)
-                        {
-                            result.BadShortSeconds[resource]++;
-                        }
-
-                        result.ShortSeconds[resource]++;
-                        if (shortRun[resource] == 0)
-                        {
-                            result.ShortSpells[resource]++;
-                        }
-
-                        shortRun[resource]++;
-                        result.LongestShortSpell[resource] = Math.Max(result.LongestShortSpell[resource], shortRun[resource]);
-                    }
-                    else
-                    {
-                        shortRun[resource] = 0;
-                    }
+                    UpdateShortage(model, result, resource, second, shortRun);
                 }
 
                 if (second % 60 == 0 && ReportMinutes.Contains(second / 60))
@@ -285,6 +247,55 @@ namespace Driftward.Tests.Balance
         }
 
         // A purchase or project start at time t: tracks the longest wait between them.
+        // The guided time-skip player buys a skip; the others a sunny spell.
+        private static void BuyBoost(ColonyEconomyModel model, Result result, Strategy strategy)
+        {
+            if (strategy == Strategy.GuidedTimeSkip)
+            {
+                double paid = model.TryBuyTimeSkip();
+                if (paid > 0)
+                {
+                    result.BoostsBought++;
+                    result.BoostCredits += paid;
+                    result.TotalCredits += paid;
+                }
+            }
+            else if (!model.IsSunny && model.TryBuySunnySpell())
+            {
+                result.BoostsBought++;
+            }
+        }
+
+        // Counts one second of a resource's shortage, or ends its short spell.
+        private static void UpdateShortage(ColonyEconomyModel model, Result result, ResourceType resource, int second, Dictionary<ResourceType, int> shortRun)
+        {
+            bool isShort = model.GetDemand(resource) > 0 && model.GetSatisfaction(resource) < 0.999;
+            if (!isShort)
+            {
+                shortRun[resource] = 0;
+                return;
+            }
+
+            if (second > 60)
+            {
+                result.LowestSatisfaction[resource] = Math.Min(result.LowestSatisfaction[resource], model.GetSatisfaction(resource));
+            }
+
+            if (model.GetSatisfaction(resource) < 0.8)
+            {
+                result.BadShortSeconds[resource]++;
+            }
+
+            result.ShortSeconds[resource]++;
+            if (shortRun[resource] == 0)
+            {
+                result.ShortSpells[resource]++;
+            }
+
+            shortRun[resource]++;
+            result.LongestShortSpell[resource] = Math.Max(result.LongestShortSpell[resource], shortRun[resource]);
+        }
+
         private static int UpdateLongestWait(Result result, int second, int lastAction)
         {
             int wait = second - lastAction;

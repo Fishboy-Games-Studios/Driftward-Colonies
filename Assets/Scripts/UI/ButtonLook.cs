@@ -57,28 +57,14 @@ namespace Driftward.UI
 
         /*
         ┌─ ButtonLook ────────────────────────────────────
-        │  picks up labels and icons added after the button was built
+        │  picks up labels or icons added after the button was built
         */
         public void Refresh()
         {
             if (labels != null && state == 0)
             {
                 // Put the remembered colors back before looking again.
-                for (int i = 0; i < labels.Length; i++)
-                {
-                    if (labels[i] != null)
-                    {
-                        labels[i].color = labelColors[i];
-                    }
-                }
-
-                for (int i = 0; i < icons.Length; i++)
-                {
-                    if (icons[i] != null)
-                    {
-                        icons[i].color = iconColors[i];
-                    }
-                }
+                RestoreColors();
             }
 
             labels = null;
@@ -98,31 +84,54 @@ namespace Driftward.UI
             state = now;
             if (labels == null)
             {
-                // Remember each label's and icon's own color, to put back when tappable again.
-                labels = GetComponentsInChildren<TMP_Text>(true);
-                labelColors = new Color[labels.Length];
-                for (int i = 0; i < labels.Length; i++)
-                {
-                    labelColors[i] = labels[i].color;
-                }
-
-                icons = GetIcons();
-                iconColors = new Color[icons.Length];
-                for (int i = 0; i < icons.Length; i++)
-                {
-                    iconColors[i] = icons[i].color;
-                }
+                ReadChildColors();
             }
 
+            if (on)
+            {
+                ApplyTappableLook();
+            }
+            else
+            {
+                ApplyDisabledLook();
+            }
+        }
+
+        private void ReadChildColors()
+        {
+            // Remember each label's and icon's own color, to put back when tappable again.
+            labels = GetComponentsInChildren<TMP_Text>(true);
+            labelColors = new Color[labels.Length];
+            for (int i = 0; i < labels.Length; i++)
+            {
+                labelColors[i] = labels[i].color;
+            }
+
+            icons = GetIcons();
+            iconColors = new Color[icons.Length];
+            for (int i = 0; i < icons.Length; i++)
+            {
+                iconColors[i] = icons[i].color;
+            }
+        }
+
+        private void ApplyTappableLook()
+        {
             if (ShouldDriveFill)
             {
-                image.color = on ? Fill : Theme.Disabled;
+                image.color = Fill;
             }
+
+            RestoreColors();
+        }
+
+        private void RestoreColors()
+        {
             for (int i = 0; i < labels.Length; i++)
             {
                 if (labels[i] != null)
                 {
-                    labels[i].color = on ? labelColors[i] : Theme.WithAlpha(Theme.FaintText, Mathf.Min(1f, labelColors[i].a));
+                    labels[i].color = labelColors[i];
                 }
             }
 
@@ -130,7 +139,31 @@ namespace Driftward.UI
             {
                 if (icons[i] != null)
                 {
-                    icons[i].color = on ? iconColors[i] : Theme.WithAlpha(iconColors[i], iconColors[i].a * 0.4f);
+                    icons[i].color = iconColors[i];
+                }
+            }
+        }
+
+        private void ApplyDisabledLook()
+        {
+            if (ShouldDriveFill)
+            {
+                image.color = Theme.Disabled;
+            }
+
+            for (int i = 0; i < labels.Length; i++)
+            {
+                if (labels[i] != null)
+                {
+                    labels[i].color = Theme.WithAlpha(Theme.FaintText, Mathf.Min(1f, labelColors[i].a));
+                }
+            }
+
+            for (int i = 0; i < icons.Length; i++)
+            {
+                if (icons[i] != null)
+                {
+                    icons[i].color = Theme.WithAlpha(iconColors[i], iconColors[i].a * 0.4f);
                 }
             }
         }

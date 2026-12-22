@@ -153,7 +153,7 @@ namespace Driftward.Drift
 
         /*
         ┌─ DriftProgress ─────────────────────────────────
-        │  moves straight to a planet, for playtesting; past and council kept
+        │  moves straight to a planet for playtesting, keeping past, council
         */
         public void SetPlanetIndex(int planetIndex)
         {

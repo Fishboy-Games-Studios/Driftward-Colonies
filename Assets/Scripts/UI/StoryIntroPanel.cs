@@ -81,6 +81,21 @@ namespace Driftward.UI
         private void Build(StoryIntro intro)
         {
             isClosing = false;
+            BuildBackdrop();
+            // Text and buttons stay clear of notches and rounded corners.
+            RectTransform safe = UIKit.Fill(root, "SafeArea");
+            safe.gameObject.AddComponent<SafeAreaFit>();
+
+            BuildLine(safe, intro);
+            BuildDots(safe);
+            BuildButtons(safe, intro);
+            ShowDots(intro.Index);
+            textGroup.alpha = 0;
+            Juice.PlayFade(textGroup, 1f, 0.6f);
+        }
+
+        private void BuildBackdrop()
+        {
             root = UIKit.Fill(canvas, "StoryIntro");
             UIKit.GetOrAdd<CanvasGroup>(root.gameObject);
             Image back = UIKit.Panel(root, Theme.NightDeep);
@@ -89,33 +104,34 @@ namespace Driftward.UI
             tapAnywhere.targetGraphic = back;
             tapAnywhere.transition = Selectable.Transition.None;
             tapAnywhere.onClick.AddListener(ShowNextLine);
+        }
 
-            // Text and buttons stay clear of notches and rounded corners.
-            RectTransform safe = UIKit.Fill(root, "SafeArea");
-            safe.gameObject.AddComponent<SafeAreaFit>();
-
+        private void BuildLine(RectTransform safe, StoryIntro intro)
+        {
             RectTransform textRect = UIKit.Anchored(safe, "Line", new Vector2(0, 0.3f), new Vector2(1, 0.78f), 96, 0, 96, 0);
             textGroup = textRect.gameObject.AddComponent<CanvasGroup>();
             textGroup.blocksRaycasts = false;
             text = UIKit.Label(textRect, intro.Line, Theme.Title, Theme.Cream, TextAlignmentOptions.Center, heading: true);
+        }
 
-            // One dot per line, the current one lit.
+        // One dot per line, the current one lit.
+        private void BuildDots(RectTransform safe)
+        {
             RectTransform dotRow = UIKit.Pinned(safe, "Dots", new Vector2(0.5f, 0), new Vector2(StoryIntro.Lines.Length * 40f, 20), new Vector2(0, 340));
             dots = new Image[StoryIntro.Lines.Length];
             for (int i = 0; i < dots.Length; i++)
             {
                 dots[i] = UIKit.Dot(UIKit.Pinned(dotRow, "Dot" + i, new Vector2(0, 0.5f), new Vector2(20, 20), new Vector2(10 + i * 40, 0)), Theme.Line);
             }
+        }
 
+        private void BuildButtons(RectTransform safe, StoryIntro intro)
+        {
             RectTransform nextRect = UIKit.Pinned(safe, "Next", new Vector2(0.5f, 0), new Vector2(420, Theme.ButtonHeight), new Vector2(0, 180));
             next = UIKit.Primary(nextRect, intro.ButtonText, ShowNextLine);
 
             RectTransform skip = UIKit.Pinned(safe, "Skip", new Vector2(1, 1), new Vector2(200, 96), new Vector2(-32, -32));
             UIKit.Button(skip, "Skip", Theme.Body, new Color(0, 0, 0, 0), Skip).GetComponentInChildren<TextMeshProUGUI>().color = Theme.SoftText;
-
-            ShowDots(intro.Index);
-            textGroup.alpha = 0;
-            Juice.PlayFade(textGroup, 1f, 0.6f);
         }
 
         public void ShowNextLine()

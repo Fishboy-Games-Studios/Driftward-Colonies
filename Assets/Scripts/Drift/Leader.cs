@@ -58,7 +58,7 @@ namespace Driftward.Drift
 
         /*
         ┌─ Leader ────────────────────────────────────────
-        │  writes the leader's name, bonus and drawback
+        │  writes the leader as "name: bonus / drawback"
         ├─ example ───────────────────────────────────────
         │      Rare Gardener  →  "Rare Gardener: +40% Harvest / 5% pricier buildings"
         */

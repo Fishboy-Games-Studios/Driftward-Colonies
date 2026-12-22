@@ -183,14 +183,7 @@ namespace Driftward.UI
             }
 
             UpdateStatus(lab, model, ready, choosing);
-            foreach (ResearchBranch branch in branchTitles.Keys)
-            {
-                int total = lab.Settings.GetItemsInBranch(branch).Count();
-                int done = lab.Settings.GetItemsInBranch(branch).Count(i => lab.IsDone(i.id));
-                UIKit.TrySetText(branchTitles[branch], $"{branch}  <color={Theme.Tag(Theme.FaintText)}><size={Theme.Body}>{done}/{total}</size></color>\n" +
-                                                $"<size={Theme.Small}><color={Theme.Tag(Theme.SoftText)}>{FormatBranchReward(lab, branch)}</color></size>");
-            }
-
+            UpdateBranchTitles(lab);
             foreach (ItemCard card in cards)
             {
                 card.Refresh(lab, model);
@@ -199,6 +192,18 @@ namespace Driftward.UI
             UpdateChoice(lab);
         }
 
+        private void UpdateBranchTitles(ResearchLab lab)
+        {
+            foreach (ResearchBranch branch in branchTitles.Keys)
+            {
+                int total = lab.Settings.GetItemsInBranch(branch).Count();
+                int done = lab.Settings.GetItemsInBranch(branch).Count(i => lab.IsDone(i.id));
+                UIKit.TrySetText(branchTitles[branch], $"{branch}  <color={Theme.Tag(Theme.FaintText)}><size={Theme.Body}>{done}/{total}</size></color>\n" +
+                                                $"<size={Theme.Small}><color={Theme.Tag(Theme.SoftText)}>{FormatBranchReward(lab, branch)}</color></size>");
+            }
+        }
+
+        // check:allow one-thing choosing only picks which idle status message shows
         private void UpdateStatus(ResearchLab lab, ColonyEconomyModel model, int ready, bool choosing)
         {
             double speed = model.Modifiers.ResearchSpeedMultiplier;
@@ -414,6 +419,7 @@ namespace Driftward.UI
                 studyButton.interactable = state == ItemState.Ready;
             }
 
+            // check:allow one-thing maps one item state onto every part of the card
             private void ApplyStateStyle(ItemState state)
             {
                 Color accent;
@@ -511,7 +517,7 @@ namespace Driftward.UI
 
         /*
         ┌─ ResearchPanel ─────────────────────────────────
-        │  writes an item row: state, name, effects, and cost when next
+        │  writes an item row: state, name, effects, cost when next
         ├─ example ───────────────────────────────────────
         │      studied item  →  a done row without cost or time
         */

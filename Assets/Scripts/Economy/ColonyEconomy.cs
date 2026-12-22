@@ -148,7 +148,7 @@ namespace Driftward.Economy
 
         /*
         ┌─ ColonyEconomy ─────────────────────────────────
-        │  pays earnings and study for time away, capped like offline
+        │  catches the colony up on time away, capped like offline
         ├─ out ───────────────────────────────────────────
         │      double   credits earned
         ├─ example ───────────────────────────────────────
@@ -158,14 +158,18 @@ namespace Driftward.Economy
         {
             double earned = model.ApplyOfflineEarnings(away);
             daily?.AddMissionProgress(MissionKind.EarnCredits, earned);
-            // Colonists keep studying while away, up to the same limit as earnings.
+            TickStudyWhileAway(away);
+            return earned;
+        }
+
+        // Colonists keep studying while away, up to the same limit as earnings.
+        private void TickStudyWhileAway(TimeSpan away)
+        {
             double studySeconds = Math.Min(Math.Max(0, away.TotalSeconds), model.MaxOfflineHours * 3600.0);
             if (research?.TickStudy(studySeconds, model.Modifiers.ResearchSpeedMultiplier) != null)
             {
                 RefreshResearchModifiers();
             }
-
-            return earned;
         }
 
         private ColonyEconomyModel CreateColony()
@@ -227,6 +231,7 @@ namespace Driftward.Economy
 
         // Phones "pause" an app when the player switches away, and may close
         // it without warning after that, so this is the important save.
+        // check:allow one-thing Unity's signature; paused picks leaving or returning
         private void OnApplicationPause(bool paused)
         {
             if (paused)
@@ -488,7 +493,7 @@ namespace Driftward.Economy
 
         /*
         ┌─ ColonyEconomy ─────────────────────────────────
-        │  spends Crystals on a Time Skip and saves
+        │  spends Crystals on a Time Skip, saving when bought
         ├─ out ───────────────────────────────────────────
         │      double   credits paid, 0 if not bought
         ├─ example ───────────────────────────────────────
@@ -564,7 +569,7 @@ namespace Driftward.Economy
 
         /*
         ┌─ ColonyEconomy ─────────────────────────────────
-        │  erases all progress and the save; volume settings are kept
+        │  erases all progress, save file included; volume settings are kept
         ├─ example ───────────────────────────────────────
         │      colony 4 with council  →  colony 1, first planet, fresh save
         */

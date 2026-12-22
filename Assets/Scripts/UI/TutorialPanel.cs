@@ -80,6 +80,12 @@ namespace Driftward.UI
             }
 
             nextRefresh = Time.unscaledTime + 0.25f;
+            RefreshText(tutorial);
+            RefreshNextButton(tutorial);
+        }
+
+        private void RefreshText(Tutorial tutorial)
+        {
             string now = tutorial.GetText(ColonyGoals.GetNextGoal(economy.Model).Text);
             if (UIKit.TrySetText(text, now) && shownText != null)
             {
@@ -87,6 +93,10 @@ namespace Driftward.UI
             }
 
             shownText = now;
+        }
+
+        private void RefreshNextButton(Tutorial tutorial)
+        {
             string label = tutorial.ButtonText;
             bool hasNext = label != null;
             if (nextRect.gameObject.activeSelf != hasNext)

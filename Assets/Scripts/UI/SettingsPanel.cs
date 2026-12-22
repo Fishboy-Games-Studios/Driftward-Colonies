@@ -325,26 +325,23 @@ namespace Driftward.UI
                 UIKit.IconImage(UIKit.Fill(up.transform, "Icon", 30), Icon.Plus, true, Theme.Cream);
                 down.GetComponent<ButtonLook>().Refresh();
                 up.GetComponent<ButtonLook>().Refresh();
-                Refresh(false);
+                Refresh();
             }
 
             private void UpdateVolume(int steps)
             {
                 DeviceSettings.Current.AddVolumeSteps(channel, steps);
-                Refresh(true);
+                Refresh();
+                Juice.PlayPop(label.rectTransform, 0.1f);
             }
 
-            private void Refresh(bool pop)
+            private void Refresh()
             {
                 float volume = DeviceSettings.Current.GetVolume(channel);
                 UIKit.TrySetText(label, FormatVolumeText(channel, volume));
                 bar.Value = volume;
                 down.interactable = volume > 0.001f;
                 up.interactable = volume < 0.999f;
-                if (pop)
-                {
-                    Juice.PlayPop(label.rectTransform, 0.1f);
-                }
             }
         }
     }

@@ -139,7 +139,14 @@ namespace Driftward.CameraControl
             lastPinchDistance = 0f;
             Touch touch = touches[0];
             bool began = touch.phase == UnityEngine.InputSystem.TouchPhase.Began;
-            UpdatePointerDrag(touch.screenPosition, began, IsOverUI(touch.touchId));
+            if (began)
+            {
+                StartPointerDrag(touch.screenPosition, IsOverUI(touch.touchId));
+            }
+            else
+            {
+                UpdatePointerDrag(touch.screenPosition);
+            }
         }
 
         private void ApplyMouseInput()
@@ -164,18 +171,24 @@ namespace Driftward.CameraControl
                 return;
             }
 
-            UpdatePointerDrag(mouse.position.ReadValue(), mouse.leftButton.wasPressedThisFrame, IsOverUI(-1));
+            if (mouse.leftButton.wasPressedThisFrame)
+            {
+                StartPointerDrag(mouse.position.ReadValue(), IsOverUI(-1));
+            }
+            else
+            {
+                UpdatePointerDrag(mouse.position.ReadValue());
+            }
         }
 
-        private void UpdatePointerDrag(Vector2 screenPosition, bool justPressed, bool overUI)
+        private void StartPointerDrag(Vector2 screenPosition, bool isOverUI)
         {
-            if (justPressed)
-            {
-                // Don't move the camera when the press starts on a button.
-                isDragging = !overUI && TryGetGroundPoint(screenPosition, out dragWorldPoint);
-                return;
-            }
+            // Don't move the camera when the press starts on a button.
+            isDragging = !isOverUI && TryGetGroundPoint(screenPosition, out dragWorldPoint);
+        }
 
+        private void UpdatePointerDrag(Vector2 screenPosition)
+        {
             if (!isDragging || !TryGetGroundPoint(screenPosition, out Vector3 current))
             {
                 return;

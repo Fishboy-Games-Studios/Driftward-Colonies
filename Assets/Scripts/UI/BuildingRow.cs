@@ -158,6 +158,24 @@ namespace Driftward.UI
             bool forSale = model.IsPurchasable(index);
             int state = forSale ? 1 : 2;
             BuildingUpgrade upgrade = model.GetChosenUpgrade(index);
+            RefreshShownUpgrade(upgrade, state);
+            RefreshLook(model, building, upgrade, state);
+            RefreshOwnedCount(owned);
+            RefreshStatus(model, owned);
+            RefreshUpgradePill(model);
+            if (!forSale)
+            {
+                UIKit.TrySetText(milestoneText, FormatNeededByLine(model, index));
+                return;
+            }
+
+            RefreshMilestone(model, owned);
+            RefreshBuyButton(model);
+        }
+
+        // A newly chosen upgrade forces the look to be redrawn, with a pop.
+        private void RefreshShownUpgrade(BuildingUpgrade upgrade, int state)
+        {
             if (upgrade != shownUpgrade)
             {
                 shownUpgrade = upgrade;
@@ -167,7 +185,17 @@ namespace Driftward.UI
                     Juice.PlayPop(transform, 0.08f);
                 }
             }
+        }
 
+        /*
+        ┌─ BuildingRow ───────────────────────────────────
+        │  redraws the card's look when its sale state changes
+        ├─ in ────────────────────────────────────────────
+        │      state     1 for sale, 2 not for sale
+        */
+        private void RefreshLook(ColonyEconomyModel model, BuildingDefinition building, BuildingUpgrade upgrade, int state)
+        {
+            bool forSale = state == 1;
             if (shownState != state)
             {
                 bool wasLocked = shownState == 0;
@@ -188,7 +216,10 @@ namespace Driftward.UI
                     shell?.ShowToast($"New building: {building.displayName}!", Icons.ForBuilding(building.id));
                 }
             }
+        }
 
+        private void RefreshOwnedCount(int owned)
+        {
             if (owned != shownOwned)
             {
                 if (shownOwned >= 0 && owned > shownOwned)
@@ -201,7 +232,10 @@ namespace Driftward.UI
                 shownOwned = owned;
                 UIKit.TrySetText(countText, $"x{owned}");
             }
+        }
 
+        private void RefreshStatus(ColonyEconomyModel model, int owned)
+        {
             // How well it runs: limited by its scarcest input.
             double efficiency = model.GetEfficiency(index);
             double multiplier = model.GetMultiplier(index);
@@ -213,6 +247,10 @@ namespace Driftward.UI
 
             shownMultiplier = multiplier;
             UIKit.TrySetText(statusText, FormatStatusLine(model, index, owned, efficiency, multiplier));
+        }
+
+        private void RefreshUpgradePill(ColonyEconomyModel model)
+        {
             bool ready = model.IsUpgradeReady(index);
             if (upgradePill.gameObject.activeSelf != ready)
             {
@@ -222,17 +260,17 @@ namespace Driftward.UI
                     Juice.PlayPopIn(upgradePill);
                 }
             }
+        }
 
-            if (!forSale)
-            {
-                UIKit.TrySetText(milestoneText, FormatNeededByLine(model, index));
-                return;
-            }
-
+        private void RefreshMilestone(ColonyEconomyModel model, int owned)
+        {
             int next = model.GetNextMilestone(index);
             UIKit.TrySetText(milestoneText, next > 0 ? $"{owned}/{next} to the next x2 bonus" : "Every bonus earned!");
             milestoneBar.Value = next > 0 ? model.GetMilestoneProgress(index) : 1f;
+        }
 
+        private void RefreshBuyButton(ColonyEconomyModel model)
+        {
             if (model.IsWaitingForPlot(index))
             {
                 UIKit.TrySetText(buyCaption, "No plot");
@@ -254,7 +292,7 @@ namespace Driftward.UI
 
         /*
         ┌─ BuildingRow ───────────────────────────────────
-        │  says how a building runs, its income and bonus
+        │  writes a building card's status line
         ├─ example ───────────────────────────────────────
         │      short of Water, 64%  →  Short of Water · 64%
         */
@@ -263,30 +301,11 @@ namespace Driftward.UI
             BuildingDefinition building = model.GetDefinition(index);
             if (owned <= 0)
             {
-                if (model.IsWaitingForPlot(index))
-                {
-                    return $"<color={Theme.Tag(Theme.Rose)}>Every {model.Planet.plotName.TrimEnd('s')} is taken ({model.PlotsUsed}/{model.PlotsTotal})</color>";
-                }
-
-                if (model.HasPlotLimit && model.IsPurchasable(index))
-                {
-                    return $"Takes a new {model.Planet.plotName.TrimEnd('s')} ({model.PlotsUsed}/{model.PlotsTotal} used)";
-                }
-
-                return building.description;
+                return FormatUnownedLine(model, index, building);
             }
 
             List<string> parts = new List<string>();
-            if (efficiency >= 0.999)
-            {
-                parts.Add($"<color={Theme.Tag(Theme.Mint)}>Running 100%</color>");
-            }
-            else
-            {
-                string scarce = FindScarcestInput(model, building);
-                parts.Add($"<color={Theme.Tag(Theme.Rose)}>{(scarce != null ? $"Short of {scarce}" : "Slowed")} · {efficiency * 100:0}%</color>");
-            }
-
+            parts.Add(FormatEfficiencyPart(model, building, efficiency));
             if (building.creditsPerSecond > 0)
             {
                 parts.Add($"<color={Theme.Tag(Theme.Sun)}>+{ColonyHUD.FormatNumber(model.GetCreditsPerSecond(index))}/sec</color>");
@@ -300,8 +319,7 @@ namespace Driftward.UI
             int limit = model.GetLimit(index);
             if (limit >= 0)
             {
-                Color limitColor = owned >= limit ? Theme.Rose : Theme.Sky;
-                parts.Add($"<color={Theme.Tag(limitColor)}>{owned}/{limit} {model.GetLimitName(index)}</color>");
+                parts.Add(FormatLimitPart(model, index, owned, limit));
             }
 
             if (model.IsNight && !model.IsGlowingAtNight(index) && HasSunlightOutput(model, index))
@@ -310,6 +328,39 @@ namespace Driftward.UI
             }
 
             return string.Join("  ·  ", parts);
+        }
+
+        // Status for a building with none owned yet: plot room, or its description.
+        private static string FormatUnownedLine(ColonyEconomyModel model, int index, BuildingDefinition building)
+        {
+            if (model.IsWaitingForPlot(index))
+            {
+                return $"<color={Theme.Tag(Theme.Rose)}>Every {model.Planet.plotName.TrimEnd('s')} is taken ({model.PlotsUsed}/{model.PlotsTotal})</color>";
+            }
+
+            if (model.HasPlotLimit && model.IsPurchasable(index))
+            {
+                return $"Takes a new {model.Planet.plotName.TrimEnd('s')} ({model.PlotsUsed}/{model.PlotsTotal} used)";
+            }
+
+            return building.description;
+        }
+
+        private static string FormatEfficiencyPart(ColonyEconomyModel model, BuildingDefinition building, double efficiency)
+        {
+            if (efficiency >= 0.999)
+            {
+                return $"<color={Theme.Tag(Theme.Mint)}>Running 100%</color>";
+            }
+
+            string scarce = FindScarcestInput(model, building);
+            return $"<color={Theme.Tag(Theme.Rose)}>{(scarce != null ? $"Short of {scarce}" : "Slowed")} · {efficiency * 100:0}%</color>";
+        }
+
+        private static string FormatLimitPart(ColonyEconomyModel model, int index, int owned, int limit)
+        {
+            Color limitColor = owned >= limit ? Theme.Rose : Theme.Sky;
+            return $"<color={Theme.Tag(limitColor)}>{owned}/{limit} {model.GetLimitName(index)}</color>";
         }
 
         private static bool HasSunlightOutput(ColonyEconomyModel model, int index)
@@ -359,11 +410,24 @@ namespace Driftward.UI
         // The uses -> makes line as small icon chips: [sun 2][water 2] > [leaf 3].
         private void BuildFlow(ColonyEconomyModel model)
         {
+            RemoveFlowChips();
+            AddUsedChips(model);
+            AddMadeChips(model);
+            RectTransform each = UIKit.Child(flowRow, "Each", 40, 110);
+            UIKit.Label(UIKit.Fill(each, "Text"), "/sec each", Theme.Small, Theme.FaintText, TextAlignmentOptions.MidlineLeft, wrap: false);
+        }
+
+        private void RemoveFlowChips()
+        {
             for (int i = flowRow.childCount - 1; i >= 0; i--)
             {
                 Destroy(flowRow.GetChild(i).gameObject);
             }
+        }
 
+        // Input chips, then the ">" arrow if there were any.
+        private void AddUsedChips(ColonyEconomyModel model)
+        {
             bool any = false;
             foreach (ResourceAmount used in model.GetUses(index))
             {
@@ -376,7 +440,10 @@ namespace Driftward.UI
                 RectTransform arrow = UIKit.Child(flowRow, "Arrow", 40, 34);
                 UIKit.Label(UIKit.Fill(arrow, "Text"), ">", Theme.Body, Theme.FaintText, TextAlignmentOptions.Center, heading: true);
             }
+        }
 
+        private void AddMadeChips(ColonyEconomyModel model)
+        {
             foreach (ResourceAmount made in model.GetMakes(index))
             {
                 AddFlowChip(Icons.For(made.resource), $"+{FormatAmount(made.amount)}", Theme.Mint);
@@ -391,9 +458,6 @@ namespace Driftward.UI
             {
                 AddFlowChip(Icon.Happiness, $"{FormatAmount(model.GetBaseCheers(index))}", Theme.Coral);
             }
-
-            RectTransform each = UIKit.Child(flowRow, "Each", 40, 110);
-            UIKit.Label(UIKit.Fill(each, "Text"), "/sec each", Theme.Small, Theme.FaintText, TextAlignmentOptions.MidlineLeft, wrap: false);
         }
 
         // Upgrades make amounts like 6.4, so keep one decimal under 100.
@@ -483,7 +547,7 @@ namespace Driftward.UI
 
         /*
         ┌─ BuildingRow ───────────────────────────────────
-        │  describes what one of a building uses and makes
+        │  describes one building's resource flow per second
         ├─ example ───────────────────────────────────────
         │      Hydroponics Farm  →  "Uses 2 Sunlight, 2 Water  ->  Makes 3 Harvest /sec each"
         */
@@ -517,6 +581,23 @@ namespace Driftward.UI
         public static string FormatNeededByLine(ColonyEconomyModel model, int index)
         {
             BuildingDefinition building = model.GetDefinition(index);
+            string neededBy = FormatNeededBy(model, index, building);
+            if (building.cheers > 0 && neededBy.Length == 0)
+            {
+                return "Raises Happiness, so colonists earn more";
+            }
+
+            if (building.creditsPerSecond <= 0)
+            {
+                return neededBy;
+            }
+
+            return neededBy.Length == 0 ? "Earns credits for the colony" : $"Earns credits. {neededBy}";
+        }
+
+        // Unlocked users of the output by name, up to a few; the rest only counted.
+        private static string FormatNeededBy(ColonyEconomyModel model, int index, BuildingDefinition building)
+        {
             List<string> shown = new System.Collections.Generic.List<string>();
             int hidden = 0;
             // Credit earners start with "Earns credits.", so they list one name fewer to fit the row.
@@ -538,6 +619,11 @@ namespace Driftward.UI
                 }
             }
 
+            return FormatNeededByNames(shown, hidden);
+        }
+
+        private static string FormatNeededByNames(List<string> shown, int hidden)
+        {
             string neededBy = "";
             if (shown.Count > 0)
             {
@@ -548,17 +634,7 @@ namespace Driftward.UI
                 neededBy = hidden == 1 ? "Needed by a building you haven't unlocked yet" : $"Needed by {hidden} buildings you haven't unlocked yet";
             }
 
-            if (building.cheers > 0 && neededBy.Length == 0)
-            {
-                return "Raises Happiness, so colonists earn more";
-            }
-
-            if (building.creditsPerSecond <= 0)
-            {
-                return neededBy;
-            }
-
-            return neededBy.Length == 0 ? "Earns credits for the colony" : $"Earns credits. {neededBy}";
+            return neededBy;
         }
 
         // True when the building uses any of the given resources.

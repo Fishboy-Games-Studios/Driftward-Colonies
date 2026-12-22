@@ -41,6 +41,7 @@ namespace Driftward.Economy
 
         public ColonyEffect GetScaled(double scale) => new ColonyEffect(kind, amount * scale, resource);
 
+        // check:allow one-thing one switch mapping each effect kind to its line
         /*
         ┌─ ColonyEffect ──────────────────────────────────
         │  writes a short player-facing line

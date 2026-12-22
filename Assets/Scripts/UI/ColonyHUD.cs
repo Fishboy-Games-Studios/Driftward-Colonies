@@ -146,7 +146,7 @@ namespace Driftward.UI
 
         /*
         ┌─ ColonyHUD ─────────────────────────────────────
-        │  sums up a planet's gift and hardship in one line
+        │  sums up a planet's effects in one line
         ├─ example ───────────────────────────────────────
         │      no effects  →  "A fresh start, with your council…"
         */
@@ -249,7 +249,7 @@ namespace Driftward.UI
 
         /*
         ┌─ ColonyHUD ─────────────────────────────────────
-        │  lists the twist, gift, hardship and signature building
+        │  lists the planet card's detail lines
         */
         public static List<string> FormatPlanetLines(ColonyEconomyModel model)
         {
@@ -346,6 +346,14 @@ namespace Driftward.UI
 
         private void UpdateTopBar(ColonyEconomyModel model)
         {
+            UpdateCredits(model);
+            UpdateRate(model);
+            UpdateCrystals(model);
+            UpdateChips(model);
+        }
+
+        private void UpdateCredits(ColonyEconomyModel model)
+        {
             double credits = model.Credits;
             UIKit.TrySetText(creditsText, FormatNumber(credits));
             if (shownCredits >= 0 && (credits < shownCredits - 0.5 || credits > shownCredits * 1.05 + 10))
@@ -355,6 +363,10 @@ namespace Driftward.UI
             }
 
             shownCredits = credits;
+        }
+
+        private void UpdateRate(ColonyEconomyModel model)
+        {
             string rate = $"+{FormatNumber(model.BoostedCreditsPerSecond)} credits / sec";
             if (model.IsSunny)
             {
@@ -362,7 +374,10 @@ namespace Driftward.UI
             }
 
             UIKit.TrySetText(rateText, rate);
+        }
 
+        private void UpdateCrystals(ColonyEconomyModel model)
+        {
             if (model.Crystals != shownCrystals)
             {
                 if (shownCrystals >= 0)
@@ -377,7 +392,10 @@ namespace Driftward.UI
                 shownCrystals = model.Crystals;
                 UIKit.TrySetText(crystalsText, model.Crystals.ToString());
             }
+        }
 
+        private void UpdateChips(ColonyEconomyModel model)
+        {
             for (int i = 0; i < ChipResources.Length; i++)
             {
                 ResourceType resource = ChipResources[i];
@@ -476,7 +494,7 @@ namespace Driftward.UI
 
         /*
         ┌─ ColonyHUD ─────────────────────────────────────
-        │  drops "Goal: " and capitalizes the rest
+        │  strips the "Goal: " prefix, capitalizing what follows
         ├─ example ───────────────────────────────────────
         │      "Goal: build a Dome."  →  "Build a Dome."
         */
@@ -577,6 +595,7 @@ namespace Driftward.UI
             levelBar.Value = fraction;
         }
 
+        // check:allow one-thing met only picks the tag colour, never the text
         private static string FormatNeed(bool met, string text) =>
             $"<color={Theme.Tag(met ? Theme.Mint : Theme.Cream)}>{text}</color>";
 
@@ -828,7 +847,7 @@ namespace Driftward.UI
 
         /*
         ┌─ ColonyHUD ─────────────────────────────────────
-        │  writes the running project's progress, feed and time left
+        │  writes the current project's status line
         ├─ example ───────────────────────────────────────
         │      Fresh Air at 42%  →  "Fresh Air 42%: spare Sunlight +18/sec, about 3m left"
         */
@@ -954,7 +973,7 @@ namespace Driftward.UI
 
         /*
         ┌─ ColonyHUD ─────────────────────────────────────
-        │  writes the level and the next one's needs, green or red each
+        │  writes the level line with the next level's coloured needs
         ├─ example ───────────────────────────────────────
         │      Outpost, 34 colonists  →  "Outpost   Next: Village needs 60 colonists (34), 60% Happiness"
         */
@@ -993,7 +1012,7 @@ namespace Driftward.UI
 
         /*
         ┌─ ColonyHUD ─────────────────────────────────────
-        │  writes population, crew and Happiness, coloured by thresholds
+        │  writes the colour-coded population line
         ├─ example ───────────────────────────────────────
         │      24 colonists, 12 crew, 72%  →  "Population 24 (12 at work)   Happiness 72% (x1.22 income)"
         */

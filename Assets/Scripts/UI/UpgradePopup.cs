@@ -96,6 +96,19 @@ namespace Driftward.UI
         public static string FormatSummary(BuildingUpgrade upgrade)
         {
             List<string> parts = new List<string>();
+            AddMultiplierParts(parts, upgrade);
+            AddExtraParts(parts, upgrade);
+            if (parts.Count == 0)
+            {
+                return "";
+            }
+
+            string text = string.Join("  ·  ", parts);
+            return char.ToUpperInvariant(text[0]) + text.Substring(1);
+        }
+
+        private static void AddMultiplierParts(List<string> parts, BuildingUpgrade upgrade)
+        {
             if (System.Math.Abs(upgrade.outputMultiplier - 1) > 1e-6)
             {
                 parts.Add($"{FormatPercent(upgrade.outputMultiplier)} output");
@@ -114,7 +127,10 @@ namespace Driftward.UI
             {
                 parts.Add($"{FormatPercent(upgrade.cheersMultiplier)} cheer");
             }
+        }
 
+        private static void AddExtraParts(List<string> parts, BuildingUpgrade upgrade)
+        {
             if (upgrade.extraCheers > 0)
             {
                 parts.Add($"cheers up {FormatDecimal(upgrade.extraCheers)} each");
@@ -140,14 +156,6 @@ namespace Driftward.UI
             {
                 parts.Add("glows at night");
             }
-
-            if (parts.Count == 0)
-            {
-                return "";
-            }
-
-            string text = string.Join("  ·  ", parts);
-            return char.ToUpperInvariant(text[0]) + text.Substring(1);
         }
 
         private static string FormatPercent(double multiplier)

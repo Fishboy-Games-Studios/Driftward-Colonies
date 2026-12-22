@@ -115,7 +115,17 @@ namespace Driftward.UI
         {
             root = shellRect;
             root.SetAsFirstSibling();
+            BuildSafeArea();
+            BuildPages();
+            BuildTopBar();
+            BuildTabBar();
+            BuildOverlayLayers();
+            gameObject.AddComponent<CameraFraming>().Shell = this;
+            ShowTab(UITab.Colony, false);
+        }
 
+        private void BuildSafeArea()
+        {
             // The areas outside the safe area, behind the bars, in the bar color.
             RectTransform topBleed = UIKit.Anchored(root, "TopBleed", new Vector2(0, 1), new Vector2(1, 1), 0, -1, 0, 0);
             UIKit.Panel(topBleed, Theme.NightDeep, false);
@@ -126,7 +136,10 @@ namespace Driftward.UI
             SafeAreaFit area = safe.gameObject.AddComponent<SafeAreaFit>();
             area.TopBleed = topBleed;
             area.BottomBleed = bottomBleed;
+        }
 
+        private void BuildPages()
+        {
             pagesRoot = UIKit.Anchored(safe, "Pages", Vector2.zero, Vector2.one, 0, TabBarHeight - 30, 0, TopBarHeight - 30);
             for (int i = 0; i < pages.Length; i++)
             {
@@ -137,18 +150,23 @@ namespace Driftward.UI
                 }
                 else
                 {
-                    UIKit.Panel(pages[i], Theme.Night, true);
-                    RectTransform scroll = UIKit.Anchored(pages[i], "Scroll", Vector2.zero, Vector2.one, 0, 30, 0, 30);
-                    pageContent[i] = UIKit.Scroll(scroll, new RectOffset((int)Theme.Margin, (int)Theme.Margin, 28, 48), 20f);
+                    BuildScrollPage(i);
                 }
 
                 pages[i].gameObject.AddComponent<CanvasGroup>();
                 pages[i].gameObject.SetActive(i == 0);
             }
+        }
 
-            BuildTopBar();
-            BuildTabBar();
+        private void BuildScrollPage(int i)
+        {
+            UIKit.Panel(pages[i], Theme.Night, true);
+            RectTransform scroll = UIKit.Anchored(pages[i], "Scroll", Vector2.zero, Vector2.one, 0, 30, 0, 30);
+            pageContent[i] = UIKit.Scroll(scroll, new RectOffset((int)Theme.Margin, (int)Theme.Margin, 28, 48), 20f);
+        }
 
+        private void BuildOverlayLayers()
+        {
             // Things that float over every tab and can be tapped, like the minigame bubble.
             BubbleLayer = UIKit.Anchored(safe, "Bubbles", Vector2.zero, Vector2.one, 0, TabBarHeight, 0, TopBarHeight);
             modalLayer = UIKit.Fill(root, "Popups");
@@ -158,9 +176,6 @@ namespace Driftward.UI
             {
                 layer.gameObject.AddComponent<CanvasGroup>().blocksRaycasts = layer == modalLayer;
             }
-
-            gameObject.AddComponent<CameraFraming>().Shell = this;
-            ShowTab(UITab.Colony, false);
         }
 
         private void BuildTopBar()
@@ -315,6 +330,7 @@ namespace Driftward.UI
 
         // ─── popups, toasts, floating text, celebrations ─────────────────
 
+        // check:allow one-thing tapOutsideCloses only adds a close button to the scrim
         /*
         ┌─ UIShell ───────────────────────────────────────
         │  opens a dimmed popup with a card that grows to fit
@@ -473,35 +489,50 @@ namespace Driftward.UI
 
         /*
         ┌─ UIShell ───────────────────────────────────────
-        │  shows a tab by name and scrolls it, for screenshots
+        │  shows a tab by name, scrolled to a point, for screenshots
         ├─ in ────────────────────────────────────────────
         │      tab      string
         │      scroll   float   0 top, 1 bottom, below 0 stays
         */
         public static void ShowTabForShots(string tab, float scroll)
         {
-            if (instance == null || !Enum.TryParse(tab, out UITab parsedTab))
+            if (instance == null || !TryParseShotTab(tab, out UITab parsedTab))
             {
-                if (instance != null && tab == "Council")
-                {
-                    parsedTab = UITab.Drift;
-                }
-                else
-                {
-                    return;
-                }
+                return;
             }
 
             instance.ShowTab(parsedTab, false);
             if (scroll >= 0)
             {
-                Canvas.ForceUpdateCanvases();
-                ScrollRect sr = instance.GetContent(parsedTab).GetComponentInParent<ScrollRect>();
-                if (sr != null)
-                {
-                    sr.StopMovement();
-                    sr.verticalNormalizedPosition = 1f - scroll;
-                }
+                instance.SetScrollForShots(parsedTab, scroll);
+            }
+        }
+
+        /*
+        ┌─ UIShell ───────────────────────────────────────
+        │  reads a tab name, taking "Council" as Drift
+        ├─ example ───────────────────────────────────────
+        │      "Council"  →  true, Drift
+        */
+        private static bool TryParseShotTab(string tab, out UITab parsedTab)
+        {
+            if (Enum.TryParse(tab, out parsedTab))
+            {
+                return true;
+            }
+
+            parsedTab = UITab.Drift;
+            return tab == "Council";
+        }
+
+        private void SetScrollForShots(UITab tab, float scroll)
+        {
+            Canvas.ForceUpdateCanvases();
+            ScrollRect sr = GetContent(tab).GetComponentInParent<ScrollRect>();
+            if (sr != null)
+            {
+                sr.StopMovement();
+                sr.verticalNormalizedPosition = 1f - scroll;
             }
         }
 
@@ -562,6 +593,7 @@ namespace Driftward.UI
                 button.targetGraphic = icon;
             }
 
+            // check:allow one-thing on is the tab's state; ternaries pick its colors
             public void SetActive(bool on, bool animate)
             {
                 isActive = on;

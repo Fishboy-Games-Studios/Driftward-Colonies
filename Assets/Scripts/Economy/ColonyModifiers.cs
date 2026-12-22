@@ -68,6 +68,7 @@ namespace Driftward.Economy
         public double MinigameWaitMultiplier => 1 / Math.Max(0.1, 1 + MinigameFrequency);
         public double GetOutputMultiplier(ResourceType resource) => Math.Max(0.1, 1 + output[(int)resource]);
 
+        // check:allow one-thing one switch adding each effect kind to its total
         public ColonyModifiers Add(ColonyEffect effect, double scale = 1)
         {
             if (effect == null)
