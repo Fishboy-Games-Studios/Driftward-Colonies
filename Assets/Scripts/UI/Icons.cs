@@ -4,6 +4,7 @@
 ╠═ declares ════════════════════════════════════════════════════════════════════════════
 ║      Icons     static class
 ║      Painter   nested class
+║      Sdf       delegate
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
 ║      UIKit.IconImage, the panels, MinigameRunner, StargazingMinigame
 ╚═══════════════════════════════════════════════════════════════════════════════════════
