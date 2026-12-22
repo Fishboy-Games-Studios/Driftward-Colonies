@@ -58,7 +58,15 @@ unity projects verify
 
 It catches missing or orphaned `.meta` files, duplicate GUIDs and merge conflict markers without opening Unity. Fix anything it reports.
 
-If any `.cs` file changed, run the tests, writing the report outside the repo:
+If any `.cs` file changed, check it against the code standards in AGENTS.md:
+
+```
+dotnet run --project tools/ci/check_code
+```
+
+Fix every failure it lists. For each flag, split the method or add the `check:allow` comment with a reason. Put the flags and overrides it printed in the PR under "How it was tested", so the reviewer knows where to look.
+
+Then run the tests, writing the report outside the repo:
 
 ```
 unity test --mode EditMode -o <temp-folder>/test-results.xml

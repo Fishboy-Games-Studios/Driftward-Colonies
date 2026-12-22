@@ -84,6 +84,7 @@ GitHub Actions runs these on every PR. Run them locally before pushing with `pyt
 |---|---|---|
 | Repo checks | `repo-checks.yml` | Missing or orphaned `.meta` files, disallowed file names, paths that differ only by case, conflict markers, LFS files committed without LFS |
 | Naming | `naming.yml` | A branch, PR title or commit message that doesn't follow the rules below. Dev prefixes come from the developer table, so add new developers there |
+| Code checks | `code-checks.yml` | C# that breaks the code standards below, on the lines the PR adds or changes. Run it locally with `dotnet run --project tools/ci/check_code` |
 | Secret scan | `secret-scan.yml` | Keys, tokens and passwords in the PR's commits (gitleaks, configured in `.gitleaks.toml`). If it finds a real one, rotate it: deleting the commit doesn't un-leak it |
 
 The checks become required on `main` through the ruleset in `.github/rulesets/main.json`. [docs/repo-settings.md](docs/repo-settings.md) says how to apply it and lists the other GitHub settings. Only a repo admin changes those; agents never do.
@@ -99,6 +100,50 @@ The checks become required on `main` through the ruleset in `.github/rulesets/ma
 - **Scenes and prefabs merge badly.** Keep edits to them small and list every one you touched in the PR. Unity's Smart Merge helps once `tools/setup-smart-merge.sh` (or `.ps1`) has been run in the clone.
 - **Don't add a package or SDK** unless the ticket calls for it or a developer agrees.
 - **A change to the save file needs a new save version.** When a field in `ColonySaveData` is added, renamed or changes meaning, bump `CurrentVersion`, teach the `ReadFrom`/`LoadFrom` methods to read the version before it, and add a sample of the new version to `SaveFormatTests`. Never edit an old sample: players' phones still hold files like it.
+
+## Code standards
+
+A script checks the C# standards, so nobody has to read code line by line to know it follows them. Run it before opening a PR, from anywhere in the repo. It needs the .NET SDK (8 or newer) and no Unity:
+
+```bash
+dotnet run --project tools/ci/check_code
+```
+
+It checks the lines changed since `origin/main` and prints every problem in one run as `file:line  rule  what to fix`. Fix them and run it again until it prints `0 failures`. Older code is only held to the rules when its lines change. `-- --all` lists every line in the project, and `-- --help` lists the other options.
+
+**Write code this way, and the check passes:**
+
+- **Types:** write the type of every local, never `var`.
+- **Names:** full words (`model`, not `m`). Only `i` `j` `k`, `x` `y` `z` and lambda parameters may be one letter.
+- **Methods** start with a verb from `methodVerbs` in `tools/ci/code_rules.jsonc`. Don't pick a near miss to get past the list: if no verb fits, add one there with a comment saying what it means.
+- **Bools** start with Is, Has, Can or Should. A method that also hands back a result may start with Try.
+- **Acronyms** are capitals: `buildingID`, `ColonyHUD`. At the start of a camelCase name they are lowercase: `id`.
+- **Numbers** get a name: a `const` at the top of the class, above the methods and properties. Only `0`, `1` and `-1` are written inline. Tests may use numbers as inputs and expected values.
+- **Nesting:** no more than 3 blocks inside each other in a method.
+- **Files:** one class per file, named after it, in namespace `Driftward.<folder>`. Its enums and plain data types may share the file while only that file's types use them; a type used by two or more other files gets its own.
+- **Kinds of type:** interfaces start with `I`; a `ScriptableObject` ends in `Settings`, `Definition` or `Catalog`; a `MinigameBase` ends in `Minigame`; a test class ends in `Tests` and its tests are sentences joined with underscores.
+- **Events** are named for what happened (`TabChanged`), and the methods that handle them start with `On`.
+- **Layout:** block namespaces, an access modifier on every member, braces around any body on its own line, no `#region`.
+- **Comment boxes** follow the next section. The check covers corners, widths, sections, titles, the one-line summary, and that `methods` and `declares` name things that exist.
+
+**A method does one thing.** The script can't judge that, so it prints a flag when a method shows a sign of doing more: "and" in its name or box summary, a `bool` parameter that switches what it does, divider comments inside it, more than 6 separate blocks, or more than 10 branches. A flag doesn't fail the check. Split the method, or keep it and say why with the comment below.
+
+**Overrides.** When a rule is wrong for one place, say so where a reviewer will see it:
+
+```csharp
+// check:allow named-numbers pixel offsets of the icon font
+private static void Draw(Icon icon, Painter painter)
+
+return value / 2;  // check:allow named-numbers half, as in the formula
+
+// check:allow-file full-words single letters are the maths notation here
+```
+
+- Above a statement or a method, the comment covers all of it. At the end of a line, it covers that line. `check:allow-file` covers the file.
+- The reason is required, and the script lists every override in the change under `OVERRIDES`.
+- To change a rule for everyone (turn it off, make it a flag, add a verb or an acronym), edit `tools/ci/code_rules.jsonc` in a PR.
+
+After changing the checker itself, run `dotnet run --project tools/ci/check_code -- --self-test`. The files in `tools/ci/check_code/samples/` mark each line that must be reported with `// expect: <rule>`.
 
 ## Code comments
 
@@ -211,7 +256,7 @@ A divider inside a long class:
 // ─── upgrades ────────────────────────────────────────────────────
 ```
 
-Before finishing, check every box against these rules: the right corners and width, only its own sections in order, one line of prose, no `///`, a bottom border only on file headers, and a box only where a method earns one.
+Before finishing, run `dotnet run --project tools/ci/check_code` (see Code standards): it checks the corners, widths, sections, titles and summaries. What it can't check is whether a method earns a box, and whether each line says something true.
 
 ## Branches
 

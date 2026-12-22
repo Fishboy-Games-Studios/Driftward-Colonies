@@ -1,6 +1,8 @@
 # DRIFT-30: the style the code already uses, so Rider, Visual Studio and
-# VS Code format the same way on macOS and Windows. Style rules are
-# suggestions: they show as hints and never fail a build.
+# VS Code format the same way on macOS and Windows. Style rules here are
+# suggestions: they show as hints and never fail a build. The rules that
+# fail a pull request are checked by tools/ci/check_code (AGENTS.md,
+# "Code standards").
 root = true
 
 [*]
@@ -43,6 +45,11 @@ dotnet_separate_import_directive_groups = false
 
 # Block-scoped namespaces, as Unity's templates make them
 csharp_style_namespace_declarations = block_scoped:suggestion
+
+# Write the type, never var (check_code: explicit-type)
+csharp_style_var_for_built_in_types = false:suggestion
+csharp_style_var_when_type_is_apparent = false:suggestion
+csharp_style_var_elsewhere = false:suggestion
 
 # Prefer the language keyword (int, not Int32), and braces on every if
 dotnet_style_predefined_type_for_locals_parameters_members = true:suggestion
