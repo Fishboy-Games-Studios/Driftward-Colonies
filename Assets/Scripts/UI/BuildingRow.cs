@@ -41,6 +41,90 @@ namespace Driftward.UI
     {
         public const float Height = 236f;
 
+        private const float CardRadius = 34f;
+        private const float MiddleAnchor = 0.5f;
+
+        private const int TileSize = 136;
+        private const int TileOffsetX = 22;
+        private const int TileOffsetY = 6;
+        private const float TileRadius = 30f;
+        private const int TileIconMargin = 18;
+
+        private const int CountBadgeWidth = 112;
+        private const int CountBadgeHeight = 46;
+        private const int CountBadgeOffsetX = 34;
+        private const int CountBadgeOffsetY = 18;
+        private const float CountBadgeRadius = 23f;
+        private const int CountTextMargin = 4;
+
+        private const int UpgradePillWidth = 156;
+        private const int UpgradePillHeight = 54;
+        private const int UpgradePillOffsetX = 12;
+        private const int UpgradePillOffsetY = -4;
+
+        private const int TextAreaLeft = 180;
+        private const int TextAreaInset = 18;
+        private const int TextAreaRightBesideBuy = 272;
+        private const int TextAreaRightAlone = 28;
+        private const int NameBottomDepth = 50;
+        private const int FlowRowTopDepth = 56;
+        private const int FlowRowBottomDepth = 104;
+        private const int FlowChipSpacing = 6;
+        private const int StatusTopDepth = 106;
+        private const int StatusBottomDepth = 148;
+        private const int MilestoneBottomHeight = 18;
+        private const int MilestoneTopHeight = 50;
+        private const int MilestoneBarHeight = 14;
+        private const float MilestoneBarRadius = 7f;
+
+        private const int BuyWidth = 236;
+        private const int BuyHeight = 168;
+        private const int BuyOffsetX = -20;
+        private const int BuyOffsetY = 3;
+        private const int BuySideInset = 12;
+        private const int CaptionBottomInset = 6;
+        private const int CaptionTopInset = 18;
+        private const int PriceBottomInset = 20;
+        private const int PriceTopInset = 4;
+        private const int PriceIconSize = 42;
+        private const int PriceIconOffsetX = 8;
+        private const int PriceTextLeft = 54;
+        private const int PriceTextRight = 4;
+
+        private const int FlowLabelHeight = 40;
+        private const int EachLabelWidth = 110;
+        private const int ArrowWidth = 34;
+        private const int ChipHeight = 42;
+        private const int ChipIconSpace = 46;
+        private const int ChipCharacterWidth = 16;
+        private const int ChipEndPadding = 14;
+        private const float ChipBackAlpha = 0.6f;
+        private const float ChipRadius = 21f;
+        private const int ChipIconSize = 32;
+        private const int ChipIconOffsetX = 7;
+        private const int ChipTextLeft = 42;
+        private const int ChipTextVerticalInset = 2;
+        private const int ChipTextRight = 8;
+
+        private const int NotForSaleState = 2;
+        private const float TileBackAlpha = 0.22f;
+        private const float LockedAlpha = 0.62f;
+        private const float LockedTileBackAlpha = 0.12f;
+        private const float UpgradePopAmount = 0.08f;
+        private const float TilePopAmount = 0.14f;
+        private const float CountBadgePopAmount = 0.3f;
+        private const float BonusPopAmount = 0.05f;
+        private const int BonusTextRiseY = 40;
+
+        private const double FullEfficiency = 0.999;
+        private const int PercentScale = 100;
+        private const int OneDecimalLimit = 100;
+        private const double WholeNumberTolerance = 0.05;
+        private const double RoundingNudge = 1e-9;
+
+        private const int CreditEarnerMaxNames = 2;
+        private const int MaxNames = 3;
+
         private ColonyEconomy economy;
         private UIShell shell;
         private int index = -1;
@@ -90,40 +174,40 @@ namespace Driftward.UI
         private void Build(RectTransform rowRect)
         {
             group = rowRect.gameObject.AddComponent<CanvasGroup>();
-            UIKit.Card(rowRect, Theme.Card, 34f);
+            UIKit.Card(rowRect, Theme.Card, CardRadius);
 
-            tile = UIKit.Pinned(rowRect, "Tile", new Vector2(0, 0.5f), new Vector2(136, 136), new Vector2(22, 6));
-            tileBack = UIKit.Rounded(tile, Color.white, 30f);
-            tileIcon = UIKit.IconImage(UIKit.Fill(tile, "Icon", 18), Icon.House);
+            tile = UIKit.Pinned(rowRect, "Tile", new Vector2(0, MiddleAnchor), new Vector2(TileSize, TileSize), new Vector2(TileOffsetX, TileOffsetY));
+            tileBack = UIKit.Rounded(tile, Color.white, TileRadius);
+            tileIcon = UIKit.IconImage(UIKit.Fill(tile, "Icon", TileIconMargin), Icon.House);
 
-            countBadge = UIKit.Pinned(rowRect, "Count", new Vector2(0, 0), new Vector2(112, 46), new Vector2(34, 18));
-            UIKit.Rounded(countBadge, Theme.Sun, 23f);
-            countText = UIKit.Label(UIKit.Fill(countBadge, "Text", 4), "x0", Theme.Small, Theme.NightDeep, TextAlignmentOptions.Center,
+            countBadge = UIKit.Pinned(rowRect, "Count", new Vector2(0, 0), new Vector2(CountBadgeWidth, CountBadgeHeight), new Vector2(CountBadgeOffsetX, CountBadgeOffsetY));
+            UIKit.Rounded(countBadge, Theme.Sun, CountBadgeRadius);
+            countText = UIKit.Label(UIKit.Fill(countBadge, "Text", CountTextMargin), "x0", Theme.Small, Theme.NightDeep, TextAlignmentOptions.Center,
                 heading: true, wrap: false);
 
             // Shown once the player owns enough to choose one of its two upgrades.
-            upgradePill = UIKit.Pinned(rowRect, "Upgrade", new Vector2(0, 1), new Vector2(156, 54), new Vector2(12, -4));
+            upgradePill = UIKit.Pinned(rowRect, "Upgrade", new Vector2(0, 1), new Vector2(UpgradePillWidth, UpgradePillHeight), new Vector2(UpgradePillOffsetX, UpgradePillOffsetY));
             UIKit.Button(upgradePill, "Upgrade!", Theme.Small, Theme.Violet, OpenUpgrades);
             upgradePill.gameObject.SetActive(false);
 
-            textArea = UIKit.Anchored(rowRect, "Text", Vector2.zero, Vector2.one, 180, 18, 272, 18);
-            nameText = UIKit.Label(UIKit.Anchored(textArea, "Name", new Vector2(0, 1), new Vector2(1, 1), 0, -50, 0, 0), "", Theme.Heading,
+            textArea = UIKit.Anchored(rowRect, "Text", Vector2.zero, Vector2.one, TextAreaLeft, TextAreaInset, TextAreaRightBesideBuy, TextAreaInset);
+            nameText = UIKit.Label(UIKit.Anchored(textArea, "Name", new Vector2(0, 1), new Vector2(1, 1), 0, -NameBottomDepth, 0, 0), "", Theme.Heading,
                 Theme.Cream, TextAlignmentOptions.MidlineLeft, heading: true, wrap: false);
-            flowRow = UIKit.Anchored(textArea, "Flow", new Vector2(0, 1), new Vector2(1, 1), 0, -104, 0, 56);
-            UIKit.Row(flowRow, 6, null, TextAnchor.MiddleLeft);
-            statusText = UIKit.Label(UIKit.Anchored(textArea, "Status", new Vector2(0, 1), new Vector2(1, 1), 0, -148, 0, 106), "", Theme.Small,
+            flowRow = UIKit.Anchored(textArea, "Flow", new Vector2(0, 1), new Vector2(1, 1), 0, -FlowRowBottomDepth, 0, FlowRowTopDepth);
+            UIKit.Row(flowRow, FlowChipSpacing, null, TextAnchor.MiddleLeft);
+            statusText = UIKit.Label(UIKit.Anchored(textArea, "Status", new Vector2(0, 1), new Vector2(1, 1), 0, -StatusBottomDepth, 0, StatusTopDepth), "", Theme.Small,
                 Theme.SoftText, TextAlignmentOptions.MidlineLeft, wrap: false);
-            milestoneText = UIKit.Label(UIKit.Anchored(textArea, "Milestone", new Vector2(0, 0), new Vector2(1, 0), 0, 18, 0, -50), "", Theme.Small,
+            milestoneText = UIKit.Label(UIKit.Anchored(textArea, "Milestone", new Vector2(0, 0), new Vector2(1, 0), 0, MilestoneBottomHeight, 0, -MilestoneTopHeight), "", Theme.Small,
                 Theme.FaintText, TextAlignmentOptions.BottomLeft, wrap: false);
-            milestoneBar = UIKit.Bar(UIKit.Anchored(textArea, "Bar", new Vector2(0, 0), new Vector2(1, 0), 0, 0, 0, -14), Theme.Sun, null, 7f);
+            milestoneBar = UIKit.Bar(UIKit.Anchored(textArea, "Bar", new Vector2(0, 0), new Vector2(1, 0), 0, 0, 0, -MilestoneBarHeight), Theme.Sun, null, MilestoneBarRadius);
 
-            buyRect = UIKit.Pinned(rowRect, "Buy", new Vector2(1, 0.5f), new Vector2(236, 168), new Vector2(-20, 3));
+            buyRect = UIKit.Pinned(rowRect, "Buy", new Vector2(1, MiddleAnchor), new Vector2(BuyWidth, BuyHeight), new Vector2(BuyOffsetX, BuyOffsetY));
             buyButton = UIKit.Button(buyRect, null, 0, Theme.Coral, OnBuyClicked);
-            buyCaption = UIKit.Label(UIKit.Anchored(buyRect, "Caption", new Vector2(0, 0.5f), new Vector2(1, 1), 12, 6, 12, 18), "Buy",
+            buyCaption = UIKit.Label(UIKit.Anchored(buyRect, "Caption", new Vector2(0, MiddleAnchor), new Vector2(1, 1), BuySideInset, CaptionBottomInset, BuySideInset, CaptionTopInset), "Buy",
                 Theme.Heading, Theme.NightDeep, TextAlignmentOptions.Bottom, heading: true, wrap: false);
-            RectTransform price = UIKit.Anchored(buyRect, "Price", Vector2.zero, new Vector2(1, 0.5f), 12, 20, 12, 4);
-            UIKit.IconImage(UIKit.Pinned(price, "Icon", new Vector2(0, 0.5f), new Vector2(42, 42), new Vector2(8, 0)), Icon.Credits);
-            buyPrice = UIKit.Label(UIKit.Anchored(price, "Text", Vector2.zero, Vector2.one, 54, 0, 4, 0), "", Theme.Heading, Theme.NightDeep,
+            RectTransform price = UIKit.Anchored(buyRect, "Price", Vector2.zero, new Vector2(1, MiddleAnchor), BuySideInset, PriceBottomInset, BuySideInset, PriceTopInset);
+            UIKit.IconImage(UIKit.Pinned(price, "Icon", new Vector2(0, MiddleAnchor), new Vector2(PriceIconSize, PriceIconSize), new Vector2(PriceIconOffsetX, 0)), Icon.Credits);
+            buyPrice = UIKit.Label(UIKit.Anchored(price, "Text", Vector2.zero, Vector2.one, PriceTextLeft, 0, PriceTextRight, 0), "", Theme.Heading, Theme.NightDeep,
                 TextAlignmentOptions.MidlineLeft, heading: true, wrap: false);
             buyButton.GetComponent<ButtonLook>().Refresh();
             buyButton.GetComponent<PressBounce>().OnRefused = OnRefused;
@@ -156,7 +240,7 @@ namespace Driftward.UI
             BuildingDefinition building = model.GetDefinition(index);
             int owned = model.GetOwned(index);
             bool forSale = model.IsPurchasable(index);
-            int state = forSale ? 1 : 2;
+            int state = forSale ? 1 : NotForSaleState;
             BuildingUpgrade upgrade = model.GetChosenUpgrade(index);
             RefreshShownUpgrade(upgrade, state);
             RefreshLook(model, building, upgrade, state);
@@ -182,7 +266,7 @@ namespace Driftward.UI
                 if (shownState == state)
                 {
                     shownState = -1;
-                    Juice.PlayPop(transform, 0.08f);
+                    Juice.PlayPop(transform, UpgradePopAmount);
                 }
             }
         }
@@ -202,12 +286,12 @@ namespace Driftward.UI
                 shownState = state;
                 group.alpha = 1f;
                 Color tint = Icons.BuildingTint(building.id);
-                tileBack.color = Theme.WithAlpha(tint, 0.22f);
+                tileBack.color = Theme.WithAlpha(tint, TileBackAlpha);
                 tileIcon.sprite = Icons.Get(Icons.ForBuilding(building.id));
                 UIKit.TrySetText(nameText, upgrade != null ? upgrade.displayName : building.displayName);
                 BuildFlow(model);
                 buyRect.gameObject.SetActive(forSale);
-                textArea.offsetMax = new Vector2(forSale ? -272 : -28, textArea.offsetMax.y);
+                textArea.offsetMax = new Vector2(forSale ? -TextAreaRightBesideBuy : -TextAreaRightAlone, textArea.offsetMax.y);
                 milestoneBar.gameObject.SetActive(forSale);
                 countBadge.gameObject.SetActive(true);
                 if (wasLocked)
@@ -224,8 +308,8 @@ namespace Driftward.UI
             {
                 if (shownOwned >= 0 && owned > shownOwned)
                 {
-                    Juice.PlayPop(tile, 0.14f);
-                    Juice.PlayPop(countBadge, 0.3f);
+                    Juice.PlayPop(tile, TilePopAmount);
+                    Juice.PlayPop(countBadge, CountBadgePopAmount);
                     shell?.ShowFloatingText(tile.position, $"+{owned - shownOwned}", Theme.Mint);
                 }
 
@@ -241,8 +325,8 @@ namespace Driftward.UI
             double multiplier = model.GetMultiplier(index);
             if (shownMultiplier >= 0 && multiplier > shownMultiplier)
             {
-                shell?.ShowFloatingText(tile.position + new Vector3(0, 40, 0), $"x{multiplier:0} output!", Theme.Sun, Theme.Body);
-                Juice.PlayPop(transform, 0.05f);
+                shell?.ShowFloatingText(tile.position + new Vector3(0, BonusTextRiseY, 0), $"x{multiplier:0} output!", Theme.Sun, Theme.Body);
+                Juice.PlayPop(transform, BonusPopAmount);
             }
 
             shownMultiplier = multiplier;
@@ -348,13 +432,13 @@ namespace Driftward.UI
 
         private static string FormatEfficiencyPart(ColonyEconomyModel model, BuildingDefinition building, double efficiency)
         {
-            if (efficiency >= 0.999)
+            if (efficiency >= FullEfficiency)
             {
                 return $"<color={Theme.Tag(Theme.Mint)}>Running 100%</color>";
             }
 
             string scarce = FindScarcestInput(model, building);
-            return $"<color={Theme.Tag(Theme.Rose)}>{(scarce != null ? $"Short of {scarce}" : "Slowed")} · {efficiency * 100:0}%</color>";
+            return $"<color={Theme.Tag(Theme.Rose)}>{(scarce != null ? $"Short of {scarce}" : "Slowed")} · {efficiency * PercentScale:0}%</color>";
         }
 
         private static string FormatLimitPart(ColonyEconomyModel model, int index, int owned, int limit)
@@ -379,7 +463,7 @@ namespace Driftward.UI
         private static string FindScarcestInput(ColonyEconomyModel model, BuildingDefinition building)
         {
             string worst = null;
-            double lowest = 0.999;
+            double lowest = FullEfficiency;
             int index = -1;
             for (int i = 0; i < model.BuildingCount; i++)
             {
@@ -413,7 +497,7 @@ namespace Driftward.UI
             RemoveFlowChips();
             AddUsedChips(model);
             AddMadeChips(model);
-            RectTransform each = UIKit.Child(flowRow, "Each", 40, 110);
+            RectTransform each = UIKit.Child(flowRow, "Each", FlowLabelHeight, EachLabelWidth);
             UIKit.Label(UIKit.Fill(each, "Text"), "/sec each", Theme.Small, Theme.FaintText, TextAlignmentOptions.MidlineLeft, wrap: false);
         }
 
@@ -437,7 +521,7 @@ namespace Driftward.UI
 
             if (any)
             {
-                RectTransform arrow = UIKit.Child(flowRow, "Arrow", 40, 34);
+                RectTransform arrow = UIKit.Child(flowRow, "Arrow", FlowLabelHeight, ArrowWidth);
                 UIKit.Label(UIKit.Fill(arrow, "Text"), ">", Theme.Body, Theme.FaintText, TextAlignmentOptions.Center, heading: true);
             }
         }
@@ -462,17 +546,17 @@ namespace Driftward.UI
 
         // Upgrades make amounts like 6.4, so keep one decimal under 100.
         public static string FormatAmount(double value) =>
-            value < 100 && System.Math.Abs(value - System.Math.Round(value)) > 0.05
+            value < OneDecimalLimit && System.Math.Abs(value - System.Math.Round(value)) > WholeNumberTolerance
                 ? value.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)
-                : ColonyHUD.FormatNumber(value + 1e-9);
+                : ColonyHUD.FormatNumber(value + RoundingNudge);
 
         private void AddFlowChip(Icon icon, string amount, Color color)
         {
-            float width = 46 + 16 * amount.Length + 14;
-            RectTransform chip = UIKit.Child(flowRow, "Chip", 42, width);
-            UIKit.Rounded(chip, Theme.WithAlpha(Theme.NightDeep, 0.6f), 21f);
-            UIKit.IconImage(UIKit.Pinned(chip, "Icon", new Vector2(0, 0.5f), new Vector2(32, 32), new Vector2(7, 0)), icon);
-            UIKit.Label(UIKit.Anchored(chip, "Amount", Vector2.zero, Vector2.one, 42, 2, 8, 2), amount, Theme.Small, color,
+            float width = ChipIconSpace + ChipCharacterWidth * amount.Length + ChipEndPadding;
+            RectTransform chip = UIKit.Child(flowRow, "Chip", ChipHeight, width);
+            UIKit.Rounded(chip, Theme.WithAlpha(Theme.NightDeep, ChipBackAlpha), ChipRadius);
+            UIKit.IconImage(UIKit.Pinned(chip, "Icon", new Vector2(0, MiddleAnchor), new Vector2(ChipIconSize, ChipIconSize), new Vector2(ChipIconOffsetX, 0)), icon);
+            UIKit.Label(UIKit.Anchored(chip, "Amount", Vector2.zero, Vector2.one, ChipTextLeft, ChipTextVerticalInset, ChipTextRight, ChipTextVerticalInset), amount, Theme.Small, color,
                 TextAlignmentOptions.MidlineLeft, heading: true, wrap: false);
         }
 
@@ -481,8 +565,8 @@ namespace Driftward.UI
             if (shownState != 0)
             {
                 shownState = 0;
-                group.alpha = 0.62f;
-                tileBack.color = Theme.WithAlpha(Theme.SoftText, 0.12f);
+                group.alpha = LockedAlpha;
+                tileBack.color = Theme.WithAlpha(Theme.SoftText, LockedTileBackAlpha);
                 tileIcon.sprite = Icons.Get(Icon.Lock);
                 UIKit.TrySetText(nameText, "???");
                 for (int i = flowRow.childCount - 1; i >= 0; i--)
@@ -493,7 +577,7 @@ namespace Driftward.UI
                 milestoneBar.gameObject.SetActive(false);
                 countBadge.gameObject.SetActive(false);
                 buyRect.gameObject.SetActive(true);
-                textArea.offsetMax = new Vector2(-272, textArea.offsetMax.y);
+                textArea.offsetMax = new Vector2(-TextAreaRightBesideBuy, textArea.offsetMax.y);
                 UIKit.TrySetText(milestoneText, "");
                 shownOwned = -1;
             }
@@ -601,7 +685,7 @@ namespace Driftward.UI
             List<string> shown = new System.Collections.Generic.List<string>();
             int hidden = 0;
             // Credit earners start with "Earns credits.", so they list one name fewer to fit the row.
-            int maxShown = building.creditsPerSecond > 0 ? 2 : 3;
+            int maxShown = building.creditsPerSecond > 0 ? CreditEarnerMaxNames : MaxNames;
             for (int i = 0; i < model.BuildingCount; i++)
             {
                 if (i == index || !IsUsingAny(model.GetDefinition(i), building.makes))

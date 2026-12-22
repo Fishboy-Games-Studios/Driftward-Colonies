@@ -29,6 +29,18 @@ namespace Driftward.Economy
     */
     public static class ColonyGoals
     {
+        public const double PatienceSeconds = 120;
+
+        public const double SlowProjectSeconds = 180;
+
+        public const double UnlockLookaheadSeconds = 600;
+
+        private const double ShortageSatisfaction = 0.999;
+        private const double PopulationRoundingTolerance = 1e-6;
+        private const int PercentPerWhole = 100;
+        private const int NearMilestoneBuildings = 5;
+        private const int PluralFormCount = 2;
+
         private static readonly ResourceType[] AllResources = (ResourceType[])Enum.GetValues(typeof(ResourceType));
 
         // check:allow one-thing ordered priority list; each step lives in its own method
@@ -126,7 +138,7 @@ namespace Driftward.Economy
         private static ResourceType? FindScarcestResource(ColonyEconomyModel model)
         {
             ResourceType? worst = null;
-            double lowest = 0.999;
+            double lowest = ShortageSatisfaction;
             foreach (ResourceType resource in AllResources)
             {
                 if (model.GetDemand(resource) > 0 && model.GetSatisfaction(resource) < lowest)
@@ -170,7 +182,7 @@ namespace Driftward.Economy
                     {
                         string name = model.GetDefinition(i).displayName;
                         return new ColonyGoal(GoalKind.ChooseUpgrade, i,
-                            $"Goal: choose an upgrade for your {FormatPlural(name, 2)}. Tap Upgrade on its card.");
+                            $"Goal: choose an upgrade for your {FormatPlural(name, PluralFormCount)}. Tap Upgrade on its card.");
                     }
                 }
             }
@@ -204,7 +216,7 @@ namespace Driftward.Economy
                 GetTotalAmount(model.GetDefinition(earn.BuildingIndex).makes, ResourceType.Colonists) > 0)
             {
                 return new ColonyGoal(GoalKind.LevelUp, earn.BuildingIndex,
-                    $"Goal: grow to {next.population:0} colonists to become {GetArticle(next.displayName)} {next.displayName} ({Math.Floor(model.Population + 1e-6):0}/{next.population:0}). Build {GetArticle(model.GetDefinition(earn.BuildingIndex).displayName)} {model.GetDefinition(earn.BuildingIndex).displayName}.");
+                    $"Goal: grow to {next.population:0} colonists to become {GetArticle(next.displayName)} {next.displayName} ({Math.Floor(model.Population + PopulationRoundingTolerance):0}/{next.population:0}). Build {GetArticle(model.GetDefinition(earn.BuildingIndex).displayName)} {model.GetDefinition(earn.BuildingIndex).displayName}.");
             }
 
             return earn;
@@ -245,14 +257,8 @@ namespace Driftward.Economy
 
             string name = model.GetDefinition(best).displayName;
             return new ColonyGoal(GoalKind.LevelUp, best,
-                $"Goal: raise Happiness to {next.happiness * 100:0}% to become {GetArticle(next.displayName)} {next.displayName}. Build {GetArticle(name)} {name}.");
+                $"Goal: raise Happiness to {next.happiness * PercentPerWhole:0}% to become {GetArticle(next.displayName)} {next.displayName}. Build {GetArticle(name)} {name}.");
         }
-
-        public const double PatienceSeconds = 120;
-
-        public const double SlowProjectSeconds = 180;
-
-        public const double UnlockLookaheadSeconds = 600;
 
         // Building more of what feeds the running project, when terraforming
         // is all the next level is waiting for and it would take a while.
@@ -273,7 +279,7 @@ namespace Driftward.Economy
             string name = model.GetDefinition(best).displayName;
             ResourceType fed = GetMainFeed(model, project, best);
             return new ColonyGoal(GoalKind.FeedProject, best,
-                $"Goal: build {GetArticle(name)} {name}. Spare {fed} speeds up {project.displayName} ({model.ProjectFraction * 100:0}%).");
+                $"Goal: build {GetArticle(name)} {name}. Spare {fed} speeds up {project.displayName} ({model.ProjectFraction * PercentPerWhole:0}%).");
         }
 
         /*
@@ -538,7 +544,7 @@ namespace Driftward.Economy
                     $"Goal: build {(owned == 0 ? GetArticle(name) : "another")} {name} to cheer up your colonists.");
             }
 
-            if (next > 0 && next - owned <= 5)
+            if (next > 0 && next - owned <= NearMilestoneBuildings)
             {
                 return new ColonyGoal(GoalKind.Milestone, best,
                     $"Goal: get to {next} {FormatPlural(name, next)} to double their output ({owned}/{next}).");
@@ -618,7 +624,7 @@ namespace Driftward.Economy
         public static string GetArticle(string name) =>
             !string.IsNullOrEmpty(name) && "AEIOUaeiou".IndexOf(name[0]) >= 0 ? "an" : "a";
 
-        static string FormatCapitalized(string word) =>
+        private static string FormatCapitalized(string word) =>
             string.IsNullOrEmpty(word) ? word : char.ToUpperInvariant(word[0]) + word.Substring(1);
     }
 }

@@ -29,13 +29,18 @@ namespace Driftward.Minigames
 
         public const float ZoneHalfWidth = 0.18f;
 
+        private const float FirstSwingSeconds = 1.8f;
+        private const float SwingSpeedUpPerTry = 0.3f;
+        private const float PiPerSwing = 2f;
+        private const float EdgeScoreDrop = 0.5f;
+
         /*
         ┌─ SolarFlareRules ───────────────────────────────
         │  seconds for one full swing, quicker each try
         ├─ example ───────────────────────────────────────
         │      try 0  →  1.8; try 2  →  1.2
         */
-        public static float GetSwingSeconds(int tryIndex) => 1.8f - 0.3f * Mathf.Clamp(tryIndex, 0, Tries - 1);
+        public static float GetSwingSeconds(int tryIndex) => FirstSwingSeconds - SwingSpeedUpPerTry * Mathf.Clamp(tryIndex, 0, Tries - 1);
 
         /*
         ┌─ SolarFlareRules ───────────────────────────────
@@ -44,7 +49,7 @@ namespace Driftward.Minigames
         │      0 s  →  0; a quarter swing  →  1
         */
         public static float GetMarkerPosition(float seconds, float swingSeconds) =>
-            Mathf.Sin(seconds * 2f * Mathf.PI / swingSeconds);
+            Mathf.Sin(seconds * PiPerSwing * Mathf.PI / swingSeconds);
 
         /*
         ┌─ SolarFlareRules ───────────────────────────────
@@ -55,7 +60,7 @@ namespace Driftward.Minigames
         public static float ScoreTap(float marker, float zoneCenter, float zoneHalfWidth = ZoneHalfWidth)
         {
             float off = Mathf.Abs(marker - zoneCenter);
-            return off > zoneHalfWidth ? 0f : 1f - 0.5f * off / zoneHalfWidth;
+            return off > zoneHalfWidth ? 0f : 1f - EdgeScoreDrop * off / zoneHalfWidth;
         }
 
         /*

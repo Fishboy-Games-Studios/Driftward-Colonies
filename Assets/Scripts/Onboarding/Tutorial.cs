@@ -61,6 +61,9 @@ namespace Driftward.Onboarding
 
         public const int StepCount = 4;
 
+        private const int FirstVersionWithTutorial = 8;
+        private const string GoalPrefix = "Goal: ";
+
         public TutorialStep Step { get; private set; } = TutorialStep.Welcome;
 
         public bool IsDone { get; private set; }
@@ -150,8 +153,7 @@ namespace Driftward.Onboarding
                 return "";
             }
 
-            const string prefix = "Goal: ";
-            return goalLine.StartsWith(prefix, StringComparison.Ordinal) ? goalLine.Substring(prefix.Length) : goalLine;
+            return goalLine.StartsWith(GoalPrefix, StringComparison.Ordinal) ? goalLine.Substring(GoalPrefix.Length) : goalLine;
         }
 
         public string GetText(string goalLine)
@@ -201,7 +203,7 @@ namespace Driftward.Onboarding
                 return;
             }
 
-            if (data.version < 8)
+            if (data.version < FirstVersionWithTutorial)
             {
                 Step = TutorialStep.WrapUp;
                 IsDone = true;

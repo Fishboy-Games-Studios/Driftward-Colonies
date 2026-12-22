@@ -36,6 +36,74 @@ namespace Driftward.UI
     */
     public sealed class DailyPanel : MonoBehaviour
     {
+        private const float CenterAnchor = 0.5f;
+        private const float LargeCardRadius = 36f;
+
+        private const int GiftDoneHeight = 104;
+        private const float GiftDoneRadius = 52f;
+        private const float GiftDoneBorderAlpha = 0.4f;
+        private const int GiftDoneIconSize = 64;
+        private const int GiftDoneIconLeft = 24;
+        private const int GiftDoneTextLeft = 108;
+        private const int GiftDoneTextRight = 30;
+        private const int GiftDoneTextVerticalMargin = 10;
+
+        private const int MissionsHeaderHeight = 72;
+        private const int MissionsHeaderSideInset = 4;
+        private const int MissionsCountWidth = 200;
+        private const float MissionSpacing = 14f;
+
+        private const int AllDoneHeight = 300;
+        private const float AllDoneBorderAlpha = 0.6f;
+        private const int AllDoneIconSize = 110;
+        private const int AllDoneIconTop = 32;
+        private const int AllDoneTitleSideMargin = 30;
+        private const int AllDoneTitleTop = 150;
+        private const int AllDoneTitleBottom = 210;
+        private const int AllDoneTextSideMargin = 40;
+        private const int AllDoneTextBottom = 28;
+        private const int AllDoneTextTop = 214;
+
+        private const int GiftCardHeight = 430;
+        private const float GiftBorderAlpha = 0.8f;
+        private const int GiftCardPadding = 28;
+        private const int GiftTileSize = 104;
+        private const int GiftTileTop = 26;
+        private const float GiftTileRadius = 30f;
+        private const float GiftTileInset = 16f;
+        private const float WiggleSeconds = 1.2f;
+        private const int WiggleSwings = 4;
+        private const float WiggleDegrees = 6f;
+        private const int GiftTextLeft = 156;
+        private const int GiftTextRight = 30;
+        private const int GiftTitleTop = 28;
+        private const int GiftTitleBottom = 84;
+        private const int GiftDayTop = 86;
+        private const int GiftDayBottom = 130;
+        private const float GiftSlideOutSeconds = 0.4f;
+
+        private const int WeekBottom = 156;
+        private const int WeekTop = 280;
+        private const int WeekSpacing = 10;
+        private const float PastDayAlpha = 0.3f;
+        private const float FutureDayAlpha = 0.7f;
+        private const float DayCellRadius = 26f;
+        private const float DayLabelSplit = 0.6f;
+        private const int DayLabelSideMargin = 2;
+        private const int DayLabelTop = 6;
+        private const int CheckSideOverhang = 24;
+        private const int CheckBottom = 12;
+        private const int CheckSplitGap = 6;
+        private const int CrystalIconSize = 30;
+        private const int CrystalIconLeft = 18;
+        private const int CrystalIconBottom = 14;
+        private const int AmountBottom = 8;
+        private const int AmountRight = 4;
+
+        private const int ClaimBottom = 26;
+        private const int ClaimTop = 130;
+        private const int ClaimIconSize = 60;
+
         [SerializeField] private ColonyEconomy economy;
 
         [Tooltip("The canvas the game's UI is built on.")]
@@ -86,21 +154,21 @@ namespace Driftward.UI
                 BuildGift(daily);
             }
 
-            giftDone = UIKit.Child(section, "GiftClaimed", 104);
-            UIKit.Card(giftDone, Theme.Card, 52f, Theme.WithAlpha(Theme.Mint, 0.4f));
-            UIKit.IconImage(UIKit.Pinned(giftDone, "Icon", new Vector2(0, 0.5f), new Vector2(64, 64), new Vector2(24, 0)), Icon.Check);
-            giftDoneText = UIKit.Label(UIKit.Anchored(giftDone, "Text", Vector2.zero, Vector2.one, 108, 10, 30, 10), "", Theme.Body,
+            giftDone = UIKit.Child(section, "GiftClaimed", GiftDoneHeight);
+            UIKit.Card(giftDone, Theme.Card, GiftDoneRadius, Theme.WithAlpha(Theme.Mint, GiftDoneBorderAlpha));
+            UIKit.IconImage(UIKit.Pinned(giftDone, "Icon", new Vector2(0, CenterAnchor), new Vector2(GiftDoneIconSize, GiftDoneIconSize), new Vector2(GiftDoneIconLeft, 0)), Icon.Check);
+            giftDoneText = UIKit.Label(UIKit.Anchored(giftDone, "Text", Vector2.zero, Vector2.one, GiftDoneTextLeft, GiftDoneTextVerticalMargin, GiftDoneTextRight, GiftDoneTextVerticalMargin), "", Theme.Body,
                 Theme.SoftText, TextAlignmentOptions.MidlineLeft);
             giftDone.gameObject.SetActive(!daily.IsGiftReady);
 
-            missionsHeader = UIKit.Child(section, "MissionsTitle", 72);
-            UIKit.Label(UIKit.Anchored(missionsHeader, "Title", Vector2.zero, Vector2.one, 4, 0, 200, 0), "Today's missions", Theme.Heading,
+            missionsHeader = UIKit.Child(section, "MissionsTitle", MissionsHeaderHeight);
+            UIKit.Label(UIKit.Anchored(missionsHeader, "Title", Vector2.zero, Vector2.one, MissionsHeaderSideInset, 0, MissionsCountWidth, 0), "Today's missions", Theme.Heading,
                 Theme.Cream, TextAlignmentOptions.BottomLeft, heading: true, wrap: false);
-            missionsCount = UIKit.Label(UIKit.Anchored(missionsHeader, "Count", new Vector2(1, 0), new Vector2(1, 1), -200, 0, 4, 0), "",
+            missionsCount = UIKit.Label(UIKit.Anchored(missionsHeader, "Count", new Vector2(1, 0), new Vector2(1, 1), -MissionsCountWidth, 0, MissionsHeaderSideInset, 0), "",
                 Theme.Small, Theme.FaintText, TextAlignmentOptions.BottomRight, heading: true, wrap: false);
 
             missionList = UIKit.Child(section, "Missions");
-            UIKit.Column(missionList, 14f, null, fitHeight: false);
+            UIKit.Column(missionList, MissionSpacing, null, fitHeight: false);
             for (int i = 0; i < daily.Missions.Count; i++)
             {
                 if (!daily.Missions[i].IsClaimed)
@@ -109,32 +177,32 @@ namespace Driftward.UI
                 }
             }
 
-            allDone = UIKit.Child(section, "AllDone", 300);
-            UIKit.Card(allDone, Theme.CardRaised, 36f, Theme.WithAlpha(Theme.Sun, 0.6f));
-            UIKit.IconImage(UIKit.Pinned(allDone, "Icon", new Vector2(0.5f, 1), new Vector2(110, 110), new Vector2(0, -32)), Icon.Sparkle);
-            UIKit.Label(UIKit.Anchored(allDone, "Title", new Vector2(0, 1), new Vector2(1, 1), 30, -210, 30, 150), "All done for today!",
+            allDone = UIKit.Child(section, "AllDone", AllDoneHeight);
+            UIKit.Card(allDone, Theme.CardRaised, LargeCardRadius, Theme.WithAlpha(Theme.Sun, AllDoneBorderAlpha));
+            UIKit.IconImage(UIKit.Pinned(allDone, "Icon", new Vector2(CenterAnchor, 1), new Vector2(AllDoneIconSize, AllDoneIconSize), new Vector2(0, -AllDoneIconTop)), Icon.Sparkle);
+            UIKit.Label(UIKit.Anchored(allDone, "Title", new Vector2(0, 1), new Vector2(1, 1), AllDoneTitleSideMargin, -AllDoneTitleBottom, AllDoneTitleSideMargin, AllDoneTitleTop), "All done for today!",
                 Theme.Heading, Theme.Sun, TextAlignmentOptions.Center, heading: true);
-            allDoneText = UIKit.Label(UIKit.Anchored(allDone, "Text", Vector2.zero, new Vector2(1, 1), 40, 28, 40, 214), "", Theme.Body,
+            allDoneText = UIKit.Label(UIKit.Anchored(allDone, "Text", Vector2.zero, new Vector2(1, 1), AllDoneTextSideMargin, AllDoneTextBottom, AllDoneTextSideMargin, AllDoneTextTop), "", Theme.Body,
                 Theme.SoftText, TextAlignmentOptions.Center);
             allDone.gameObject.SetActive(missionCards.Count == 0);
         }
 
         private void BuildGift(DailyRewards daily)
         {
-            giftCard = UIKit.Child(section, "Gift", 430);
-            UIKit.Card(giftCard, Theme.CardRaised, 36f, Theme.WithAlpha(Theme.Coral, 0.8f));
-            RectTransform tile = UIKit.Pinned(giftCard, "Tile", new Vector2(0, 1), new Vector2(104, 104), new Vector2(28, -26));
-            UIKit.IconTile(tile, Icon.Gift, Theme.Coral, 30f, 16f);
-            Tween.Run(tile, "wiggle", 1.2f, k => tile.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(k * Mathf.PI * 4) * 6f * (1 - k)), Ease.ApplyLinear);
-            UIKit.Label(UIKit.Anchored(giftCard, "Title", new Vector2(0, 1), new Vector2(1, 1), 156, -84, 30, 28), "Login gift", Theme.Heading,
+            giftCard = UIKit.Child(section, "Gift", GiftCardHeight);
+            UIKit.Card(giftCard, Theme.CardRaised, LargeCardRadius, Theme.WithAlpha(Theme.Coral, GiftBorderAlpha));
+            RectTransform tile = UIKit.Pinned(giftCard, "Tile", new Vector2(0, 1), new Vector2(GiftTileSize, GiftTileSize), new Vector2(GiftCardPadding, -GiftTileTop));
+            UIKit.IconTile(tile, Icon.Gift, Theme.Coral, GiftTileRadius, GiftTileInset);
+            Tween.Run(tile, "wiggle", WiggleSeconds, k => tile.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(k * Mathf.PI * WiggleSwings) * WiggleDegrees * (1 - k)), Ease.ApplyLinear);
+            UIKit.Label(UIKit.Anchored(giftCard, "Title", new Vector2(0, 1), new Vector2(1, 1), GiftTextLeft, -GiftTitleBottom, GiftTextRight, GiftTitleTop), "Login gift", Theme.Heading,
                 Theme.Cream, TextAlignmentOptions.MidlineLeft, heading: true);
-            UIKit.Label(UIKit.Anchored(giftCard, "Day", new Vector2(0, 1), new Vector2(1, 1), 156, -130, 30, 86),
+            UIKit.Label(UIKit.Anchored(giftCard, "Day", new Vector2(0, 1), new Vector2(1, 1), GiftTextLeft, -GiftDayBottom, GiftTextRight, GiftDayTop),
                 $"Day {daily.NextStreakDay} of {daily.Settings.GiftByDay.Count}: come back each day for bigger gifts", Theme.Small, Theme.SoftText,
                 TextAlignmentOptions.MidlineLeft);
 
             // The week: one bubble per day with its Crystals.
-            RectTransform week = UIKit.Anchored(giftCard, "Week", new Vector2(0, 0), new Vector2(1, 0), 28, 156, 28, -280);
-            HorizontalLayoutGroup row = UIKit.Row(week, 10, null, TextAnchor.MiddleCenter);
+            RectTransform week = UIKit.Anchored(giftCard, "Week", new Vector2(0, 0), new Vector2(1, 0), GiftCardPadding, WeekBottom, GiftCardPadding, -WeekTop);
+            HorizontalLayoutGroup row = UIKit.Row(week, WeekSpacing, null, TextAnchor.MiddleCenter);
             row.childForceExpandWidth = true;
             row.childForceExpandHeight = true;
             int today = daily.NextStreakDay;
@@ -142,24 +210,24 @@ namespace Driftward.UI
             {
                 RectTransform cell = UIKit.Child(week, $"Day{day}");
                 bool past = day < today, now = day == today;
-                UIKit.Rounded(cell, now ? Theme.Coral : past ? Theme.WithAlpha(Theme.Mint, 0.3f) : Theme.WithAlpha(Theme.NightDeep, 0.7f), 26f);
-                UIKit.Label(UIKit.Anchored(cell, "Day", new Vector2(0, 0.6f), Vector2.one, 2, 0, 2, 6), $"Day {day}", Theme.Small,
+                UIKit.Rounded(cell, now ? Theme.Coral : past ? Theme.WithAlpha(Theme.Mint, PastDayAlpha) : Theme.WithAlpha(Theme.NightDeep, FutureDayAlpha), DayCellRadius);
+                UIKit.Label(UIKit.Anchored(cell, "Day", new Vector2(0, DayLabelSplit), Vector2.one, DayLabelSideMargin, 0, DayLabelSideMargin, DayLabelTop), $"Day {day}", Theme.Small,
                     now ? Theme.NightDeep : Theme.SoftText, TextAlignmentOptions.Center, heading: true, wrap: false);
                 if (past)
                 {
-                    UIKit.IconImage(UIKit.Anchored(cell, "Icon", new Vector2(0.5f, 0), new Vector2(0.5f, 0.6f), -24, 12, -24, 6), Icon.Check);
+                    UIKit.IconImage(UIKit.Anchored(cell, "Icon", new Vector2(CenterAnchor, 0), new Vector2(CenterAnchor, DayLabelSplit), -CheckSideOverhang, CheckBottom, -CheckSideOverhang, CheckSplitGap), Icon.Check);
                 }
                 else
                 {
-                    UIKit.IconImage(UIKit.Pinned(cell, "Icon", new Vector2(0.5f, 0), new Vector2(30, 30), new Vector2(-18, 14)), Icon.Crystal);
-                    UIKit.Label(UIKit.Anchored(cell, "Amount", new Vector2(0.5f, 0), new Vector2(1, 0.6f), 0, 8, 4, 0), daily.Settings.GetGift(day).ToString(),
+                    UIKit.IconImage(UIKit.Pinned(cell, "Icon", new Vector2(CenterAnchor, 0), new Vector2(CrystalIconSize, CrystalIconSize), new Vector2(-CrystalIconLeft, CrystalIconBottom)), Icon.Crystal);
+                    UIKit.Label(UIKit.Anchored(cell, "Amount", new Vector2(CenterAnchor, 0), new Vector2(1, DayLabelSplit), 0, AmountBottom, AmountRight, 0), daily.Settings.GetGift(day).ToString(),
                         Theme.Small, now ? Theme.NightDeep : Theme.Cream, TextAlignmentOptions.MidlineLeft, heading: true, wrap: false);
                 }
             }
 
-            RectTransform claim = UIKit.Anchored(giftCard, "Claim", new Vector2(0, 0), new Vector2(1, 0), 28, 26, 28, -130);
+            RectTransform claim = UIKit.Anchored(giftCard, "Claim", new Vector2(0, 0), new Vector2(1, 0), GiftCardPadding, ClaimBottom, GiftCardPadding, -ClaimTop);
             UIKit.Primary(claim, $"Claim {daily.NextGift} Crystals", () => ClaimGift(claim));
-            UIKit.IconImage(UIKit.Pinned(claim, "Icon", new Vector2(0, 0.5f), new Vector2(60, 60), new Vector2(28, 0)), Icon.Crystal);
+            UIKit.IconImage(UIKit.Pinned(claim, "Icon", new Vector2(0, CenterAnchor), new Vector2(ClaimIconSize, ClaimIconSize), new Vector2(GiftCardPadding, 0)), Icon.Crystal);
         }
 
         private void ClaimGift(RectTransform from)
@@ -173,7 +241,7 @@ namespace Driftward.UI
             shell.ShowFloatingText(from.position, $"+{crystals} Crystals", Theme.Sky, Theme.Title);
             RectTransform card = giftCard;
             giftCard = null;
-            Juice.PlaySlideOut(card, 0.4f, () =>
+            Juice.PlaySlideOut(card, GiftSlideOutSeconds, () =>
             {
                 if (card != null)
                 {
@@ -271,6 +339,41 @@ namespace Driftward.UI
         */
         private sealed class MissionCard
         {
+            private const int CardHeight = 168;
+            private const float CardRadius = 32f;
+            private const int TileSize = 104;
+            private const int TileLeft = 22;
+            private const float TileRadius = 26f;
+            private const float TileInset = 18f;
+
+            private const float TextBottomAnchor = 0.42f;
+            private const int TextLeft = 146;
+            private const int TextRight = 250;
+            private const int TextTop = 16;
+            private const int BarBottom = 30;
+            private const int BarTop = 48;
+            private const float BarRadius = 9f;
+            private const int ProgressBottom = 50;
+            private const int ProgressTop = 88;
+
+            private const int RewardWidth = 200;
+            private const int RewardHeight = 84;
+            private const int RewardRight = 24;
+            private const float RewardAlpha = 0.16f;
+            private const float RewardRadius = 42f;
+            private const int RewardIconSize = 48;
+            private const int RewardIconLeft = 20;
+            private const int RewardTextLeft = 78;
+            private const int RewardTextRight = 16;
+            private const int RewardTextVerticalMargin = 6;
+
+            private const int ClaimWidth = 214;
+            private const int ClaimHeight = 112;
+            private const int ClaimRight = 22;
+
+            private const float SlideOutSeconds = 0.32f;
+            private const float CollapseSeconds = 0.22f;
+
             private readonly Mission mission;
             private readonly RectTransform cardRect;
             private readonly Image border;
@@ -283,25 +386,25 @@ namespace Driftward.UI
             public MissionCard(RectTransform parent, Mission mission, int index, DailyPanel panel)
             {
                 this.mission = mission;
-                cardRect = UIKit.Child(parent, $"Mission{index}", 168);
+                cardRect = UIKit.Child(parent, $"Mission{index}", CardHeight);
                 RectTransform body = UIKit.Fill(cardRect, "Body");
-                UIKit.Card(body, Theme.Card, 32f);
+                UIKit.Card(body, Theme.Card, CardRadius);
                 border = body.Find("Border").GetComponent<Image>();
-                UIKit.IconTile(UIKit.Pinned(body, "Tile", new Vector2(0, 0.5f), new Vector2(104, 104), new Vector2(22, 0)),
-                    GetMissionIcon(mission.Definition.kind), Theme.Sky, 26f, 18f);
-                UIKit.Label(UIKit.Anchored(body, "Text", new Vector2(0, 0.42f), Vector2.one, 146, 0, 250, 16), mission.Definition.Describe(),
+                UIKit.IconTile(UIKit.Pinned(body, "Tile", new Vector2(0, CenterAnchor), new Vector2(TileSize, TileSize), new Vector2(TileLeft, 0)),
+                    GetMissionIcon(mission.Definition.kind), Theme.Sky, TileRadius, TileInset);
+                UIKit.Label(UIKit.Anchored(body, "Text", new Vector2(0, TextBottomAnchor), Vector2.one, TextLeft, 0, TextRight, TextTop), mission.Definition.Describe(),
                     Theme.Body, Theme.Cream, TextAlignmentOptions.MidlineLeft, heading: true);
-                bar = UIKit.Bar(UIKit.Anchored(body, "Bar", new Vector2(0, 0), new Vector2(1, 0), 146, 30, 250, -48), Theme.Sky, null, 9f);
-                progress = UIKit.Label(UIKit.Anchored(body, "Progress", new Vector2(0, 0), new Vector2(1, 0), 146, 50, 250, -88), "",
+                bar = UIKit.Bar(UIKit.Anchored(body, "Bar", new Vector2(0, 0), new Vector2(1, 0), TextLeft, BarBottom, TextRight, -BarTop), Theme.Sky, null, BarRadius);
+                progress = UIKit.Label(UIKit.Anchored(body, "Progress", new Vector2(0, 0), new Vector2(1, 0), TextLeft, ProgressBottom, TextRight, -ProgressTop), "",
                     Theme.Small, Theme.FaintText, TextAlignmentOptions.MidlineLeft, heading: true, wrap: false);
 
-                reward = UIKit.Pinned(body, "Reward", new Vector2(1, 0.5f), new Vector2(200, 84), new Vector2(-24, 0));
-                UIKit.Rounded(reward, Theme.WithAlpha(Theme.Sky, 0.16f), 42f);
-                UIKit.IconImage(UIKit.Pinned(reward, "Icon", new Vector2(0, 0.5f), new Vector2(48, 48), new Vector2(20, 0)), Icon.Crystal);
-                UIKit.Label(UIKit.Anchored(reward, "Text", Vector2.zero, Vector2.one, 78, 6, 16, 6), $"+{mission.Definition.crystals}",
+                reward = UIKit.Pinned(body, "Reward", new Vector2(1, CenterAnchor), new Vector2(RewardWidth, RewardHeight), new Vector2(-RewardRight, 0));
+                UIKit.Rounded(reward, Theme.WithAlpha(Theme.Sky, RewardAlpha), RewardRadius);
+                UIKit.IconImage(UIKit.Pinned(reward, "Icon", new Vector2(0, CenterAnchor), new Vector2(RewardIconSize, RewardIconSize), new Vector2(RewardIconLeft, 0)), Icon.Crystal);
+                UIKit.Label(UIKit.Anchored(reward, "Text", Vector2.zero, Vector2.one, RewardTextLeft, RewardTextVerticalMargin, RewardTextRight, RewardTextVerticalMargin), $"+{mission.Definition.crystals}",
                     Theme.Heading, Theme.Sky, TextAlignmentOptions.MidlineLeft, heading: true, wrap: false);
 
-                claim = UIKit.Pinned(body, "Claim", new Vector2(1, 0.5f), new Vector2(214, 112), new Vector2(-22, 0));
+                claim = UIKit.Pinned(body, "Claim", new Vector2(1, CenterAnchor), new Vector2(ClaimWidth, ClaimHeight), new Vector2(-ClaimRight, 0));
                 RectTransform claimRect = claim;
                 UIKit.Primary(claim, $"Claim +{mission.Definition.crystals}", () => panel.ClaimMission(index, claimRect), Theme.Body);
                 Refresh();
@@ -330,9 +433,9 @@ namespace Driftward.UI
             {
                 LayoutElement le = cardRect.GetComponent<LayoutElement>();
                 float startHeight = le.preferredHeight;
-                Juice.PlaySlideOut(cardRect, 0.32f, () =>
+                Juice.PlaySlideOut(cardRect, SlideOutSeconds, () =>
                 {
-                    Tween.Run(cardRect, "collapse", 0.22f, k =>
+                    Tween.Run(cardRect, "collapse", CollapseSeconds, k =>
                     {
                         le.preferredHeight = le.minHeight = Mathf.Lerp(startHeight, 0, k);
                     }, Ease.ApplyOutCubic, () =>

@@ -37,6 +37,8 @@ namespace Driftward.Drift
     [Serializable]
     public class CouncilSettings
     {
+        private const double SecondsPerHour = 3600.0;
+
         public int startingSeats = 3;
 
         public int maxSeats = 5;
@@ -86,7 +88,7 @@ namespace Driftward.Drift
         */
         public double GetProgressPoints(int levelReached, double secondsPlayed)
         {
-            double time = hoursPerPoint > 0 ? secondsPlayed / 3600.0 / hoursPerPoint : 0;
+            double time = hoursPerPoint > 0 ? secondsPlayed / SecondsPerHour / hoursPerPoint : 0;
             return Math.Max(0, levelReached) + Math.Max(0, Math.Min(maxTimePoints, time));
         }
 

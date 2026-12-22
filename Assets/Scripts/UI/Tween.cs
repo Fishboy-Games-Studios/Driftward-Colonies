@@ -28,6 +28,8 @@ namespace Driftward.UI
     */
     public sealed class Tween : MonoBehaviour
     {
+        private const float MinimumDurationSeconds = 0.0001f;
+
         /*
         ┏━ Running ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
         ┃  holds one running tween
@@ -84,7 +86,7 @@ namespace Driftward.UI
             activeRunner.Stop(target, channel);
             activeRunner.running.Add(new Running
             {
-                Target = target, Channel = channel, Delay = delay, Duration = Mathf.Max(0.0001f, duration),
+                Target = target, Channel = channel, Delay = delay, Duration = Mathf.Max(MinimumDurationSeconds, duration),
                 Ease = ease ?? Ease.ApplyOutCubic, Step = step, Done = done,
             });
         }

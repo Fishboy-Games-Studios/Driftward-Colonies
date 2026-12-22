@@ -57,6 +57,10 @@ namespace Driftward.Economy
     */
     public class ColonyEconomy : MonoBehaviour, ICrystalWallet
     {
+        private const string PlaytestClockKey = "Driftward.PlaytestClockOffsetTicks";
+
+        private const double SecondsPerHour = 3600.0;
+
         // [SerializeField] makes a private field show up in the Inspector,
         // so the numbers can be tuned in Unity without editing code.
         [SerializeField] private EconomySettings settings = new EconomySettings();
@@ -165,7 +169,7 @@ namespace Driftward.Economy
         // Colonists keep studying while away, up to the same limit as earnings.
         private void TickStudyWhileAway(TimeSpan away)
         {
-            double studySeconds = Math.Min(Math.Max(0, away.TotalSeconds), model.MaxOfflineHours * 3600.0);
+            double studySeconds = Math.Min(Math.Max(0, away.TotalSeconds), model.MaxOfflineHours * SecondsPerHour);
             if (research?.TickStudy(studySeconds, model.Modifiers.ResearchSpeedMultiplier) != null)
             {
                 RefreshResearchModifiers();
@@ -374,8 +378,6 @@ namespace Driftward.Economy
         // Skipping time moves this clock forward instead of the device's. With a
         // save file it's kept between launches, so daily rewards don't see the
         // clock jump back. Only the editor and development builds ever read it.
-        private const string PlaytestClockKey = "Driftward.PlaytestClockOffsetTicks";
-
         private TimeSpan playtestClockOffset;
 
         public DateTime Now => DateTime.UtcNow + playtestClockOffset;

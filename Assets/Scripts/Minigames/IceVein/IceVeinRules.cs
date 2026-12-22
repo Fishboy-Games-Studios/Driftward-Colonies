@@ -25,13 +25,18 @@ namespace Driftward.Minigames
     {
         public const int Blocks = 8;
 
+        private const int RhythmLength = 3;
+        private const int HardBlockInRhythm = 2;
+        private const int HardBlockHits = 3;
+        private const int NormalBlockHits = 2;
+
         /*
         ┌─ IceVeinRules ──────────────────────────────────
         │  taps to crack a block, varying the rhythm
         ├─ example ───────────────────────────────────────
         │      block 0  →  2; block 2  →  3
         */
-        public static int GetHitsFor(int i) => i % 3 == 2 ? 3 : 2;
+        public static int GetHitsFor(int i) => i % RhythmLength == HardBlockInRhythm ? HardBlockHits : NormalBlockHits;
 
         public static int GetTotalHits()
         {

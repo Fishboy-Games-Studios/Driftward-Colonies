@@ -36,6 +36,11 @@ namespace Driftward.Daily
     */
     public sealed class DailyRewards
     {
+        private const int FirstVersionWithDailyRewards = 7;
+
+        private const int MissionSeedMultiplier = 7919;
+        private const int MissionSeedOffset = 17;
+
         private readonly DailySettings settings;
         private readonly List<Mission> missions = new List<Mission>();
 
@@ -159,7 +164,7 @@ namespace Driftward.Daily
         {
             missions.Clear();
             MissionDay = day;
-            Random random = new Random(day * 7919 + 17);
+            Random random = new Random(day * MissionSeedMultiplier + MissionSeedOffset);
             List<MissionDefinition> pool = settings.MissionPool.Where(m => m != null).OrderBy(_ => random.Next()).ToList();
             HashSet<MissionKind> kinds = new HashSet<MissionKind>();
             foreach (MissionDefinition definition in pool)
@@ -213,7 +218,7 @@ namespace Driftward.Daily
             GiftClaimedDay = -1;
             Streak = 0;
             MissionDay = -1;
-            if (data == null || data.version < 7)
+            if (data == null || data.version < FirstVersionWithDailyRewards)
             {
                 return;
             }

@@ -31,6 +31,9 @@ namespace Driftward.UI
     */
     public class TerraformSky : MonoBehaviour
     {
+        private const float BareGroundShade = 0.7f;
+        private const float NightFadePerSecond = 0.5f;
+
         [SerializeField] private ColonyEconomy economy;
 
         // Unity's procedural sky works backwards from what you'd expect: the
@@ -111,11 +114,11 @@ namespace Driftward.UI
 
             // Each kind of planet starts from its own sky and bare ground.
             dustySky = economy.Model.Planet.skyColor;
-            dustyGround = economy.Model.Planet.groundColor * 0.7f;
+            dustyGround = economy.Model.Planet.groundColor * BareGroundShade;
             Apply(sky, shownAir, shownSoil);
 
             // Dusk and dawn take a couple of seconds.
-            shownNight = Mathf.MoveTowards(shownNight, economy.Model.IsNight ? 1f : 0f, Time.unscaledDeltaTime * 0.5f);
+            shownNight = Mathf.MoveTowards(shownNight, economy.Model.IsNight ? 1f : 0f, Time.unscaledDeltaTime * NightFadePerSecond);
             float light = Mathf.Lerp(1f, nightBrightness, shownNight);
             if (sky.HasProperty(ExposureID))
             {

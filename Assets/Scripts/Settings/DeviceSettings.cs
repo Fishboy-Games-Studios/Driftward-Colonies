@@ -38,6 +38,7 @@ namespace Driftward.Settings
         public const float DefaultSound = 1f;
 
         public const float Step = 0.1f;
+        private const float StepsPerWhole = 10f;
 
         private static DeviceSettings current;
 
@@ -93,7 +94,7 @@ namespace Driftward.Settings
         │      Music 0.75, +1  →  0.9
         */
         public void AddVolumeSteps(AudioChannel channel, int steps) =>
-            SetVolume(channel, Mathf.Round((GetVolume(channel) + steps * Step) * 10f) / 10f);
+            SetVolume(channel, Mathf.Round((GetVolume(channel) + steps * Step) * StepsPerWhole) / StepsPerWhole);
 
         private static float Clamp(float volume) => float.IsNaN(volume) ? 0 : Mathf.Clamp01(volume);
     }

@@ -26,6 +26,7 @@ namespace Driftward.EditorTools
     public static class WebBuild
     {
         private const string ScenePath = "Assets/Scenes/Sandbox/FullGame.unity";
+        private const int BytesPerKilobyte = 1024;
 
         public static void Run()
         {
@@ -60,7 +61,7 @@ namespace Driftward.EditorTools
 
                 // Unity names the build files after the output folder.
                 File.WriteAllText(Path.Combine(outDir, "index.html"), MakeIndexPage(Path.GetFileName(outDir)));
-                Debug.Log($"WebBuild: done, {report.summary.totalSize / (1024 * 1024)} MB in {outDir}");
+                Debug.Log($"WebBuild: done, {report.summary.totalSize / (BytesPerKilobyte * BytesPerKilobyte)} MB in {outDir}");
             }
             catch (Exception exception)
             {

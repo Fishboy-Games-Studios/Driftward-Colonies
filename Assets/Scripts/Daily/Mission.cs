@@ -21,6 +21,9 @@ namespace Driftward.Daily
     */
     public sealed class Mission
     {
+        private const double CompletionTolerance = 1e-9;
+        private const double SmallestTarget = 1e-9;
+
         public Mission(MissionDefinition definition, double progress = 0, bool claimed = false)
         {
             Definition = definition ?? throw new ArgumentNullException(nameof(definition));
@@ -31,8 +34,8 @@ namespace Driftward.Daily
         public MissionDefinition Definition { get; }
         public double Progress { get; internal set; }
         public bool IsClaimed { get; internal set; }
-        public bool IsComplete => Progress >= Definition.target - 1e-9;
+        public bool IsComplete => Progress >= Definition.target - CompletionTolerance;
         public bool CanClaim => IsComplete && !IsClaimed;
-        public double Fraction => Math.Min(1, Progress / Math.Max(1e-9, Definition.target));
+        public double Fraction => Math.Min(1, Progress / Math.Max(SmallestTarget, Definition.target));
     }
 }

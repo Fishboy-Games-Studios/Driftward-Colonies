@@ -37,6 +37,8 @@ namespace Driftward.Economy
     [Serializable]
     public class PlanetRules
     {
+        private const double SecondsPerMinute = 60.0;
+
         public string id;
 
         public string displayName;
@@ -91,8 +93,8 @@ namespace Driftward.Economy
 
         public bool HasNight => dayMinutes > 0 && nightMinutes > 0 && nightSunlight < 1f;
 
-        public double DaySeconds => Math.Max(0, dayMinutes) * 60.0;
-        public double NightSeconds => Math.Max(0, nightMinutes) * 60.0;
+        public double DaySeconds => Math.Max(0, dayMinutes) * SecondsPerMinute;
+        public double NightSeconds => Math.Max(0, nightMinutes) * SecondsPerMinute;
 
         public bool IsNightAt(double seconds)
         {
@@ -135,6 +137,7 @@ namespace Driftward.Economy
             return null;
         }
 
+        // check:allow named-numbers default planet types; each number is assigned to a named field
         /*
         ┌─ PlanetRules ───────────────────────────────────
         │  makes the seed planet types in their order

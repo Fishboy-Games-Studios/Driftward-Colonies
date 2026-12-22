@@ -21,6 +21,8 @@ namespace Driftward.Minigames
     */
     public static class MinigameReward
     {
+        private const int AdRewardMultiplier = 2;
+
         /*
         ┌─ MinigameReward ────────────────────────────────
         │  Crystals for a score, from min to max
@@ -36,6 +38,6 @@ namespace Driftward.Minigames
         public static int GetBaseReward(MinigameDefinition definition, float score) =>
             GetBaseReward(definition.minReward, definition.maxReward, score);
 
-        public static int GetDoubledReward(int baseReward) => baseReward * 2;
+        public static int GetDoubledReward(int baseReward) => baseReward * AdRewardMultiplier;
     }
 }

@@ -31,6 +31,29 @@ namespace Driftward.UI
     */
     public sealed class StoryIntroPanel : MonoBehaviour
     {
+        private const float MiddleAnchor = 0.5f;
+
+        private const float FirstFadeSeconds = 0.6f;
+        private const float LineFadeOutSeconds = 0.15f;
+        private const float LineFadeInSeconds = 0.35f;
+        private const float CloseFadeSeconds = 0.4f;
+
+        private const float LineBottomAnchor = 0.3f;
+        private const float LineTopAnchor = 0.78f;
+        private const int LineSideMargin = 96;
+
+        private const float DotSlotWidth = 40f;
+        private const int DotSpacing = 40;
+        private const int DotSize = 20;
+        private const int DotCentreOffset = 10;
+        private const int DotsRise = 340;
+
+        private const int NextButtonWidth = 420;
+        private const int NextButtonRise = 180;
+        private const int SkipButtonWidth = 200;
+        private const int SkipButtonHeight = 96;
+        private const int SkipButtonInset = 32;
+
         private ColonyEconomy economy;
         private RectTransform canvas;
         private RectTransform root;
@@ -91,7 +114,7 @@ namespace Driftward.UI
             BuildButtons(safe, intro);
             ShowDots(intro.Index);
             textGroup.alpha = 0;
-            Juice.PlayFade(textGroup, 1f, 0.6f);
+            Juice.PlayFade(textGroup, 1f, FirstFadeSeconds);
         }
 
         private void BuildBackdrop()
@@ -108,7 +131,7 @@ namespace Driftward.UI
 
         private void BuildLine(RectTransform safe, StoryIntro intro)
         {
-            RectTransform textRect = UIKit.Anchored(safe, "Line", new Vector2(0, 0.3f), new Vector2(1, 0.78f), 96, 0, 96, 0);
+            RectTransform textRect = UIKit.Anchored(safe, "Line", new Vector2(0, LineBottomAnchor), new Vector2(1, LineTopAnchor), LineSideMargin, 0, LineSideMargin, 0);
             textGroup = textRect.gameObject.AddComponent<CanvasGroup>();
             textGroup.blocksRaycasts = false;
             text = UIKit.Label(textRect, intro.Line, Theme.Title, Theme.Cream, TextAlignmentOptions.Center, heading: true);
@@ -117,20 +140,20 @@ namespace Driftward.UI
         // One dot per line, the current one lit.
         private void BuildDots(RectTransform safe)
         {
-            RectTransform dotRow = UIKit.Pinned(safe, "Dots", new Vector2(0.5f, 0), new Vector2(StoryIntro.Lines.Length * 40f, 20), new Vector2(0, 340));
+            RectTransform dotRow = UIKit.Pinned(safe, "Dots", new Vector2(MiddleAnchor, 0), new Vector2(StoryIntro.Lines.Length * DotSlotWidth, DotSize), new Vector2(0, DotsRise));
             dots = new Image[StoryIntro.Lines.Length];
             for (int i = 0; i < dots.Length; i++)
             {
-                dots[i] = UIKit.Dot(UIKit.Pinned(dotRow, "Dot" + i, new Vector2(0, 0.5f), new Vector2(20, 20), new Vector2(10 + i * 40, 0)), Theme.Line);
+                dots[i] = UIKit.Dot(UIKit.Pinned(dotRow, "Dot" + i, new Vector2(0, MiddleAnchor), new Vector2(DotSize, DotSize), new Vector2(DotCentreOffset + i * DotSpacing, 0)), Theme.Line);
             }
         }
 
         private void BuildButtons(RectTransform safe, StoryIntro intro)
         {
-            RectTransform nextRect = UIKit.Pinned(safe, "Next", new Vector2(0.5f, 0), new Vector2(420, Theme.ButtonHeight), new Vector2(0, 180));
+            RectTransform nextRect = UIKit.Pinned(safe, "Next", new Vector2(MiddleAnchor, 0), new Vector2(NextButtonWidth, Theme.ButtonHeight), new Vector2(0, NextButtonRise));
             next = UIKit.Primary(nextRect, intro.ButtonText, ShowNextLine);
 
-            RectTransform skip = UIKit.Pinned(safe, "Skip", new Vector2(1, 1), new Vector2(200, 96), new Vector2(-32, -32));
+            RectTransform skip = UIKit.Pinned(safe, "Skip", new Vector2(1, 1), new Vector2(SkipButtonWidth, SkipButtonHeight), new Vector2(-SkipButtonInset, -SkipButtonInset));
             UIKit.Button(skip, "Skip", Theme.Body, new Color(0, 0, 0, 0), Skip).GetComponentInChildren<TextMeshProUGUI>().color = Theme.SoftText;
         }
 
@@ -151,12 +174,12 @@ namespace Driftward.UI
 
             ShowDots(intro.Index);
             UIKit.SetLabel(next, intro.ButtonText);
-            Juice.PlayFade(textGroup, 0f, 0.15f, () =>
+            Juice.PlayFade(textGroup, 0f, LineFadeOutSeconds, () =>
             {
                 if (text != null)
                 {
                     text.text = economy.Intro.Line;
-                    Juice.PlayFade(textGroup, 1f, 0.35f);
+                    Juice.PlayFade(textGroup, 1f, LineFadeInSeconds);
                 }
             });
         }
@@ -185,7 +208,7 @@ namespace Driftward.UI
         {
             isClosing = true;
             GameObject going = root.gameObject;
-            Juice.PlayFade(going.GetComponent<CanvasGroup>(), 0f, 0.4f, () =>
+            Juice.PlayFade(going.GetComponent<CanvasGroup>(), 0f, CloseFadeSeconds, () =>
             {
                 Destroy(going);
                 root = null;

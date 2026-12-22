@@ -32,6 +32,7 @@ namespace Driftward.Tests
     {
         private const BindingFlags Private = BindingFlags.NonPublic | BindingFlags.Instance;
         private const double SavedCredits = 1000;
+        private const string DamagedSave = "{\"version\":10,\"credits\":12";
 
         private readonly List<GameObject> colonies = new List<GameObject>();
         private string backupFolder;
@@ -307,8 +308,7 @@ namespace Driftward.Tests
         [Test]
         public void A_damaged_save_starts_fresh_and_later_saves_leave_its_copy_alone()
         {
-            const string damaged = "{\"version\":10,\"credits\":12";
-            File.WriteAllText(SaveSystem.DefaultPath, damaged);
+            File.WriteAllText(SaveSystem.DefaultPath, DamagedSave);
 
             ColonyEconomy economy = OpenGame();
             economy.SendMessage("OnApplicationQuit");
@@ -316,7 +316,7 @@ namespace Driftward.Tests
             OpenGame();
 
             Assert.That(LoadSave(), Is.Not.Null, "the fresh colony saves normally");
-            Assert.That(File.ReadAllText(SaveSystem.DefaultPath + SaveSystem.UnreadableSuffix), Is.EqualTo(damaged));
+            Assert.That(File.ReadAllText(SaveSystem.DefaultPath + SaveSystem.UnreadableSuffix), Is.EqualTo(DamagedSave));
         }
 
         [Test]

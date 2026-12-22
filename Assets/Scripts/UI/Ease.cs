@@ -24,15 +24,25 @@ namespace Driftward.UI
     */
     public static class Ease
     {
+        private const float CubicPower = 3f;
+        private const float SquarePower = 2f;
+        private const float SineHalfDivisor = 2f;
+        private const float BackOvershoot = 1.70158f, BackOvershootPlusOne = BackOvershoot + 1f;
+        private const float ElasticBase = 2f;
+        private const float ElasticDecayRate = 10f;
+        private const float ElasticWaveRate = 10f;
+        private const float ElasticPhaseShift = 0.75f;
+        private const float ElasticFullTurn = 2f;
+        private const float ElasticPeriodDivisor = 3f;
+
         public static float ApplyLinear(float progress) => progress;
-        public static float ApplyOutCubic(float progress) => 1f - Mathf.Pow(1f - progress, 3f);
+        public static float ApplyOutCubic(float progress) => 1f - Mathf.Pow(1f - progress, CubicPower);
         public static float ApplyInCubic(float progress) => progress * progress * progress;
-        public static float ApplyInOutSine(float progress) => -(Mathf.Cos(Mathf.PI * progress) - 1f) / 2f;
+        public static float ApplyInOutSine(float progress) => -(Mathf.Cos(Mathf.PI * progress) - 1f) / SineHalfDivisor;
 
         public static float ApplyOutBack(float progress)
         {
-            const float c1 = 1.70158f, c3 = c1 + 1f;
-            return 1f + c3 * Mathf.Pow(progress - 1f, 3f) + c1 * Mathf.Pow(progress - 1f, 2f);
+            return 1f + BackOvershootPlusOne * Mathf.Pow(progress - 1f, CubicPower) + BackOvershoot * Mathf.Pow(progress - 1f, SquarePower);
         }
 
         public static float ApplyOutElastic(float progress)
@@ -42,7 +52,7 @@ namespace Driftward.UI
                 return progress;
             }
 
-            return Mathf.Pow(2f, -10f * progress) * Mathf.Sin((progress * 10f - 0.75f) * (2f * Mathf.PI / 3f)) + 1f;
+            return Mathf.Pow(ElasticBase, -ElasticDecayRate * progress) * Mathf.Sin((progress * ElasticWaveRate - ElasticPhaseShift) * (ElasticFullTurn * Mathf.PI / ElasticPeriodDivisor)) + 1f;
         }
     }
 }

@@ -26,6 +26,20 @@ namespace Driftward.Minigames
     public sealed class StargazingMinigame : MinigameBase
     {
         private const float StarSize = 120f;
+        private const float DecoyScale = 0.8f;
+        private const float MissedAlpha = 0.5f;
+        private const float PulseBase = 0.75f;
+        private const float PulseDepth = 0.25f;
+        private const float PulseSpeed = 8f;
+
+        private const int GridColumns = 3, GridRows = 4;
+        private const int CenterDivisor = 2;
+        private const int GridVerticalMargin = 40;
+        private const int GridTopMargin = 20;
+        private const float CellCenter = 0.5f;
+        private const float JitterCenter = 0.5f;
+        private const float JitterShare = 0.6f;
+
         private static readonly Color Gold = Theme.Sun;
         private static readonly Color Pale = Theme.WithAlpha(Theme.Hex("#dbe6ff"), 0.85f);
 
@@ -48,7 +62,7 @@ namespace Driftward.Minigames
         protected override void OnTick(float secondsLeft)
         {
             // Constellation stars pulse so they stand out from the plain ones.
-            float pulse = 0.75f + 0.25f * Mathf.Sin(Elapsed * 8f);
+            float pulse = PulseBase + PulseDepth * Mathf.Sin(Elapsed * PulseSpeed);
             foreach (Image image in twinkling)
             {
                 if (image != null)
@@ -82,7 +96,7 @@ namespace Driftward.Minigames
                 Vector2 at = cells[pick];
                 cells.RemoveAt(pick);
                 bool real = i < StargazingRules.StarsEach;
-                RectTransform star = UIKit.Box(Area, real ? "Star" : "Decoy", Vector2.one * (real ? StarSize : StarSize * 0.8f), at);
+                RectTransform star = UIKit.Box(Area, real ? "Star" : "Decoy", Vector2.one * (real ? StarSize : StarSize * DecoyScale), at);
                 Button button = UIKit.Button(star, null, 0, real ? Gold : Pale, null);
                 Image look = (Image)button.targetGraphic;
                 look.sprite = Icons.Get(Icon.Star, true);
@@ -102,15 +116,14 @@ namespace Driftward.Minigames
         private List<Vector2> BuildStarCells()
         {
             List<Vector2> cells = new List<Vector2>();
-            const int cols = 3, rows = 4;
-            float cw = Area.rect.width / cols, ch = (Area.rect.height - 40) / rows;
-            for (int row = 0; row < rows; row++)
+            float cw = Area.rect.width / GridColumns, ch = (Area.rect.height - GridVerticalMargin) / GridRows;
+            for (int row = 0; row < GridRows; row++)
             {
-                for (int column = 0; column < cols; column++)
+                for (int column = 0; column < GridColumns; column++)
                 {
-                    float jx = ((float)Random.NextDouble() - 0.5f) * (cw - StarSize) * 0.6f;
-                    float jy = ((float)Random.NextDouble() - 0.5f) * (ch - StarSize) * 0.6f;
-                    cells.Add(new Vector2(-Area.rect.width / 2 + cw * (column + 0.5f) + jx, Area.rect.height / 2 - 20 - ch * (row + 0.5f) + jy));
+                    float jx = ((float)Random.NextDouble() - JitterCenter) * (cw - StarSize) * JitterShare;
+                    float jy = ((float)Random.NextDouble() - JitterCenter) * (ch - StarSize) * JitterShare;
+                    cells.Add(new Vector2(-Area.rect.width / CenterDivisor + cw * (column + CellCenter) + jx, Area.rect.height / CenterDivisor - GridTopMargin - ch * (row + CellCenter) + jy));
                 }
             }
 
@@ -125,7 +138,7 @@ namespace Driftward.Minigames
             }
 
             misses++;
-            star.GetComponent<Image>().color = Theme.WithAlpha(Theme.Rose, 0.5f);
+            star.GetComponent<Image>().color = Theme.WithAlpha(Theme.Rose, MissedAlpha);
             star.GetComponent<Button>().interactable = false;
         }
 

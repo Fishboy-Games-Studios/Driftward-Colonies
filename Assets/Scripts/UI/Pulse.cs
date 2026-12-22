@@ -20,6 +20,9 @@ namespace Driftward.UI
     */
     public sealed class Pulse : UnityEngine.MonoBehaviour
     {
+        private const float AlphaMidpoint = 0.55f;
+        private const float AlphaSwing = 0.45f;
+
         public UnityEngine.UI.Image Target;
         public float Speed = 2.2f;
         private float baseAlpha = -1f;
@@ -37,7 +40,7 @@ namespace Driftward.UI
             }
 
             UnityEngine.Color color = Target.color;
-            color.a = baseAlpha * (0.55f + 0.45f * UnityEngine.Mathf.Sin(UnityEngine.Time.unscaledTime * Speed));
+            color.a = baseAlpha * (AlphaMidpoint + AlphaSwing * UnityEngine.Mathf.Sin(UnityEngine.Time.unscaledTime * Speed));
             Target.color = color;
         }
     }

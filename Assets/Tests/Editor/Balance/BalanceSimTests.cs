@@ -39,6 +39,7 @@ namespace Driftward.Tests.Balance
         private const string CatalogPath = "Assets/Data/BuildingCatalog.asset";
 
         private const float AssumedScore = 0.6f;
+        private const int DriftAfterHours = 3;
 
         // Crystals an average round pays, averaged over every minigame asset.
         private static double GetAverageCrystals()
@@ -118,7 +119,6 @@ namespace Driftward.Tests.Balance
 
         private static void RunDriftChain(bool withResearch, StringBuilder report, bool wholeLoop = false)
         {
-            const int DriftAfterHours = 3;
             BuildingCatalog catalog = AssetDatabase.LoadAssetAtPath<BuildingCatalog>(CatalogPath);
             DriftSettings driftSettings = AssetDatabase.LoadAssetAtPath<DriftSettings>("Assets/Data/DriftSettings.asset");
             ResearchSettings researchSettings = AssetDatabase.LoadAssetAtPath<ResearchSettings>("Assets/Data/ResearchSettings.asset");

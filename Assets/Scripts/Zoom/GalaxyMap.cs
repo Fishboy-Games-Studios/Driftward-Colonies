@@ -44,6 +44,17 @@ namespace Driftward.Zoom
 
         public const int MaxPastShown = 6;
 
+        private const int CenterDivisor = 2;
+        private const float PathWaveRadiansPerStop = 1.3f;
+        private const float PathWaveWidthFraction = 0.32f;
+
+        private const float EarlyStageEnd = 0.34f;
+        private const float MiddleStageEnd = 0.67f;
+        private const float LaterStageWidth = 0.33f;
+
+        private const int SecondsPerMinute = 60;
+        private const int MinutesPerHour = 60;
+
         public static ZoomLevel GetOuterLevel(ZoomLevel level) => level == ZoomLevel.Galaxy ? ZoomLevel.Galaxy : level + 1;
 
         public static ZoomLevel GetInnerLevel(ZoomLevel level) => level == ZoomLevel.Colony ? ZoomLevel.Colony : level - 1;
@@ -107,8 +118,8 @@ namespace Driftward.Zoom
             float step = count == 1 ? 0 : size.y / (count - 1);
             for (int i = 0; i < count; i++)
             {
-                float y = count == 1 ? 0 : -size.y / 2 + i * step;
-                float x = Mathf.Sin(i * 1.3f) * size.x * 0.32f;
+                float y = count == 1 ? 0 : -size.y / CenterDivisor + i * step;
+                float x = Mathf.Sin(i * PathWaveRadiansPerStop) * size.x * PathWaveWidthFraction;
                 points.Add(new Vector2(x, y));
             }
 
@@ -134,7 +145,7 @@ namespace Driftward.Zoom
             }
 
             float fraction = (float)projectsDone / projectCount;
-            return fraction < 0.34f ? "First breaths" : fraction < 0.67f ? "Turning green" : "Nearly alive";
+            return fraction < EarlyStageEnd ? "First breaths" : fraction < MiddleStageEnd ? "Turning green" : "Nearly alive";
         }
 
         private static readonly Color Dust = new Color(0.72f, 0.48f, 0.33f);
@@ -151,17 +162,17 @@ namespace Driftward.Zoom
         public static Color GetPlanetColor(float terraformed)
         {
             terraformed = Mathf.Clamp01(terraformed);
-            if (terraformed < 0.34f)
+            if (terraformed < EarlyStageEnd)
             {
-                return Color.Lerp(Dust, Soil, terraformed / 0.34f);
+                return Color.Lerp(Dust, Soil, terraformed / EarlyStageEnd);
             }
 
-            if (terraformed < 0.67f)
+            if (terraformed < MiddleStageEnd)
             {
-                return Color.Lerp(Soil, Green, (terraformed - 0.34f) / 0.33f);
+                return Color.Lerp(Soil, Green, (terraformed - EarlyStageEnd) / LaterStageWidth);
             }
 
-            return Color.Lerp(Green, Ocean, (terraformed - 0.67f) / 0.33f);
+            return Color.Lerp(Green, Ocean, (terraformed - MiddleStageEnd) / LaterStageWidth);
         }
 
         /*
@@ -203,8 +214,8 @@ namespace Driftward.Zoom
 
         private static string FormatMinutes(double seconds)
         {
-            int minutes = (int)Math.Round(seconds / 60);
-            return minutes < 60 ? $"{minutes}m" : minutes % 60 == 0 ? $"{minutes / 60}h" : $"{minutes / 60}h {minutes % 60}m";
+            int minutes = (int)Math.Round(seconds / SecondsPerMinute);
+            return minutes < MinutesPerHour ? $"{minutes}m" : minutes % MinutesPerHour == 0 ? $"{minutes / MinutesPerHour}h" : $"{minutes / MinutesPerHour}h {minutes % MinutesPerHour}m";
         }
 
         private static string GetLevelName(ColonyEconomyModel model, int level) => model != null ? model.GetLevel(level).displayName : $"Level {level + 1}";

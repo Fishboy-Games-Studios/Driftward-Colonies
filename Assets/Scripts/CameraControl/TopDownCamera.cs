@@ -39,6 +39,10 @@ namespace Driftward.CameraControl
     [DisallowMultipleComponent]
     public class TopDownCamera : MonoBehaviour
     {
+        private const int PinchTouchCount = 2;
+        private const float ScrollDeadZone = 0.01f;
+        private const float ZoomLimitTolerance = 0.001f;
+
         [SerializeField] private Camera targetCamera;
 
         [Header("Angle")]
@@ -122,7 +126,7 @@ namespace Driftward.CameraControl
         {
             UnityEngine.InputSystem.Utilities.ReadOnlyArray<Touch> touches = Touch.activeTouches;
 
-            if (touches.Count >= 2)
+            if (touches.Count >= PinchTouchCount)
             {
                 // Pinch to zoom: fingers apart = zoom in.
                 isDragging = false;
@@ -160,7 +164,7 @@ namespace Driftward.CameraControl
             }
 
             float scroll = mouse.scroll.ReadValue().y;
-            if (Mathf.Abs(scroll) > 0.01f && !IsOverUI(-1))
+            if (Mathf.Abs(scroll) > ScrollDeadZone && !IsOverUI(-1))
             {
                 SetZoom(zoom - scroll * mouseWheelZoomSpeed * zoom);
             }
@@ -247,7 +251,7 @@ namespace Driftward.CameraControl
         */
         public static bool IsPushingPastFurthest(float current, float wanted, float max)
         {
-            return current >= max - 0.001f && wanted > max + 0.001f;
+            return current >= max - ZoomLimitTolerance && wanted > max + ZoomLimitTolerance;
         }
 
         public static float ClampZoom(float value, float min, float max)

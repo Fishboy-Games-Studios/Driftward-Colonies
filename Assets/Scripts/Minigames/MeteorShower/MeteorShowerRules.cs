@@ -27,7 +27,10 @@ namespace Driftward.Minigames
 
         public const float FallSeconds = 2.4f;
 
-        public static float GetSpawnTime(int i) => 0.3f + i * 0.6f;
+        private const float FirstSpawnSeconds = 0.3f;
+        private const float SecondsBetweenSpawns = 0.6f;
+
+        public static float GetSpawnTime(int i) => FirstSpawnSeconds + i * SecondsBetweenSpawns;
 
         public static float Score(int caught) => Mathf.Clamp01(caught / (float)Meteors);
     }

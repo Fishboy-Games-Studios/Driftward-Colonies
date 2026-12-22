@@ -28,6 +28,7 @@ namespace Driftward.Economy
     {
         // A new copy each time rather than a stored static, so Unity's
         // fast-enter-Play-mode check has no leftover state to warn about.
+        // check:allow named-numbers default unlock count and milestone building counts
         public static BuildingRules Default => new BuildingRules(3, new[] { 25, 50, 100, 200 });
 
         public BuildingRules(int unlockAtPreviousCount, int[] milestones, HappinessSettings happiness = null,

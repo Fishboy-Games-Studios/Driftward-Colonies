@@ -25,6 +25,33 @@ namespace Driftward.UI
     */
     public static class UpgradePopup
     {
+        private const float PopupWidth = 960f;
+        private const float MiddleAnchor = 0.5f;
+
+        private const int HeadHeight = 130;
+        private const int TileSize = 120;
+        private const int TitleLeft = 140;
+        private const int PluralCount = 2;
+        private const int IntroHeight = 110;
+
+        private const int OptionHeight = 300;
+        private const float OptionRadius = 34f;
+        private const float OptionBorderAlpha = 0.5f;
+        private const int OptionInset = 28;
+        private const int BottomInset = 22;
+        private const int NameBottom = 74;
+        private const int NameTop = 20;
+        private const int DescriptionBottom = 158;
+        private const int DescriptionTop = 78;
+        private const int EffectRight = 330;
+        private const int EffectTop = 110;
+        private const int ChooseWidth = 290;
+        private const int ChooseHeight = 96;
+        private const int ChooseRightInset = 24;
+
+        private const double MultiplierTolerance = 1e-6;
+        private const int PercentScale = 100;
+
         public static void Open(UIShell shell, ColonyEconomy economy, int index)
         {
             ColonyEconomyModel model = economy.Model;
@@ -34,15 +61,15 @@ namespace Driftward.UI
             }
 
             BuildingDefinition building = model.GetDefinition(index);
-            (RectTransform root, RectTransform card) = shell.OpenPopup("UpgradePopup", 960f);
+            (RectTransform root, RectTransform card) = shell.OpenPopup("UpgradePopup", PopupWidth);
 
-            RectTransform head = UIKit.Child(card, "Head", 130);
-            UIKit.IconTile(UIKit.Pinned(head, "Tile", new Vector2(0, 0.5f), new Vector2(120, 120), Vector2.zero),
+            RectTransform head = UIKit.Child(card, "Head", HeadHeight);
+            UIKit.IconTile(UIKit.Pinned(head, "Tile", new Vector2(0, MiddleAnchor), new Vector2(TileSize, TileSize), Vector2.zero),
                 Icons.ForBuilding(building.id), Icons.BuildingTint(building.id));
-            UIKit.Label(UIKit.Anchored(head, "Title", Vector2.zero, Vector2.one, 140, 0, 0, 0),
-                $"Upgrade your {ColonyGoals.FormatPlural(building.displayName, 2)}", Theme.Title, Theme.Cream, TextAlignmentOptions.MidlineLeft, heading: true);
+            UIKit.Label(UIKit.Anchored(head, "Title", Vector2.zero, Vector2.one, TitleLeft, 0, 0, 0),
+                $"Upgrade your {ColonyGoals.FormatPlural(building.displayName, PluralCount)}", Theme.Title, Theme.Cream, TextAlignmentOptions.MidlineLeft, heading: true);
 
-            UIKit.Label(UIKit.Child(card, "Intro", 110),
+            UIKit.Label(UIKit.Child(card, "Intro", IntroHeight),
                 $"Pick one for this colony. It changes all {model.GetOwned(index)} of them, and can't be swapped. Your next colony picks again.",
                 Theme.Body, Theme.SoftText, TextAlignmentOptions.Center);
 
@@ -59,17 +86,17 @@ namespace Driftward.UI
         {
             ColonyEconomyModel model = economy.Model;
             BuildingUpgrade upgrade = model.GetUpgrade(index, choice);
-            RectTransform box = UIKit.Child(card, $"Option{choice}", 300);
-            UIKit.Card(box, Theme.CardRaised, 34f, Theme.WithAlpha(Theme.Violet, 0.5f));
-            UIKit.Label(UIKit.Anchored(box, "Name", new Vector2(0, 1), new Vector2(1, 1), 28, -74, 28, 20), upgrade.displayName, Theme.Heading,
+            RectTransform box = UIKit.Child(card, $"Option{choice}", OptionHeight);
+            UIKit.Card(box, Theme.CardRaised, OptionRadius, Theme.WithAlpha(Theme.Violet, OptionBorderAlpha));
+            UIKit.Label(UIKit.Anchored(box, "Name", new Vector2(0, 1), new Vector2(1, 1), OptionInset, -NameBottom, OptionInset, NameTop), upgrade.displayName, Theme.Heading,
                 Theme.Cream, TextAlignmentOptions.MidlineLeft, heading: true, wrap: false);
-            UIKit.Label(UIKit.Anchored(box, "Description", new Vector2(0, 1), new Vector2(1, 1), 28, -158, 28, 78), upgrade.description, Theme.Body,
+            UIKit.Label(UIKit.Anchored(box, "Description", new Vector2(0, 1), new Vector2(1, 1), OptionInset, -DescriptionBottom, OptionInset, DescriptionTop), upgrade.description, Theme.Body,
                 Theme.SoftText, TextAlignmentOptions.TopLeft);
-            UIKit.Label(UIKit.Anchored(box, "Effect", new Vector2(0, 0), new Vector2(1, 0), 28, 22, 330, -110), FormatSummary(upgrade), Theme.Small,
+            UIKit.Label(UIKit.Anchored(box, "Effect", new Vector2(0, 0), new Vector2(1, 0), OptionInset, BottomInset, EffectRight, -EffectTop), FormatSummary(upgrade), Theme.Small,
                 Theme.Mint, TextAlignmentOptions.MidlineLeft);
 
             double cost = model.GetUpgradeCost(index, choice);
-            RectTransform buttonRect = UIKit.Pinned(box, "Choose", new Vector2(1, 0), new Vector2(290, 96), new Vector2(-24, 22));
+            RectTransform buttonRect = UIKit.Pinned(box, "Choose", new Vector2(1, 0), new Vector2(ChooseWidth, ChooseHeight), new Vector2(-ChooseRightInset, BottomInset));
             Button button = UIKit.Primary(buttonRect, $"Choose  {ColonyHUD.FormatNumber(cost)}", () =>
             {
                 if (economy.TryChooseUpgrade(index, choice))
@@ -109,21 +136,21 @@ namespace Driftward.UI
 
         private static void AddMultiplierParts(List<string> parts, BuildingUpgrade upgrade)
         {
-            if (System.Math.Abs(upgrade.outputMultiplier - 1) > 1e-6)
+            if (System.Math.Abs(upgrade.outputMultiplier - 1) > MultiplierTolerance)
             {
                 parts.Add($"{FormatPercent(upgrade.outputMultiplier)} output");
             }
 
-            if (upgrade.useMultiplier <= 1e-6)
+            if (upgrade.useMultiplier <= MultiplierTolerance)
             {
                 parts.Add("needs nothing to run");
             }
-            else if (System.Math.Abs(upgrade.useMultiplier - 1) > 1e-6)
+            else if (System.Math.Abs(upgrade.useMultiplier - 1) > MultiplierTolerance)
             {
                 parts.Add($"{FormatPercent(upgrade.useMultiplier)} inputs");
             }
 
-            if (System.Math.Abs(upgrade.cheersMultiplier - 1) > 1e-6)
+            if (System.Math.Abs(upgrade.cheersMultiplier - 1) > MultiplierTolerance)
             {
                 parts.Add($"{FormatPercent(upgrade.cheersMultiplier)} cheer");
             }
@@ -160,7 +187,7 @@ namespace Driftward.UI
 
         private static string FormatPercent(double multiplier)
         {
-            double percent = (multiplier - 1) * 100;
+            double percent = (multiplier - 1) * PercentScale;
             return (percent >= 0 ? "+" : "-") + System.Math.Abs(percent).ToString("0", CultureInfo.InvariantCulture) + "%";
         }
 

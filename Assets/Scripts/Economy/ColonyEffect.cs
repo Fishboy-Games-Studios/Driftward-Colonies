@@ -26,6 +26,8 @@ namespace Driftward.Economy
     [Serializable]
     public class ColonyEffect
     {
+        private const int PercentPerWhole = 100;
+
         public EffectKind kind;
         public ResourceType resource;
         public double amount;
@@ -52,7 +54,7 @@ namespace Driftward.Economy
         {
             string sign = amount >= 0 ? "+" : "-";
             double magnitude = Math.Abs(amount);
-            string pct = (magnitude * 100).ToString("0.#", CultureInfo.InvariantCulture);
+            string pct = (magnitude * PercentPerWhole).ToString("0.#", CultureInfo.InvariantCulture);
             switch (kind)
             {
                 case EffectKind.Credits: return $"{sign}{pct}% credits";

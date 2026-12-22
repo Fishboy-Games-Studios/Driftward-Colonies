@@ -30,6 +30,8 @@ namespace Driftward.Research
     [Serializable]
     public class ResearchItem
     {
+        private const double SecondsPerMinute = 60.0;
+
         public string id;
         public string displayName;
         [TextArea] public string description;
@@ -61,6 +63,6 @@ namespace Driftward.Research
             this.unlock = unlock ?? "";
         }
 
-        public double StudySeconds => Math.Max(1, studyMinutes * 60.0);
+        public double StudySeconds => Math.Max(1, studyMinutes * SecondsPerMinute);
     }
 }

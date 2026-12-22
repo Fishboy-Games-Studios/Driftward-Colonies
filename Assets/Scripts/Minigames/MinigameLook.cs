@@ -24,10 +24,12 @@ namespace Driftward.Minigames
     */
     public static class MinigameLook
     {
+        private const float BackdropCornerRadius = 32f;
+
         public static Image AddBackdrop(RectTransform area, string name, Color color)
         {
             RectTransform backdropRect = UIKit.Fill(area, name);
-            return UIKit.Rounded(backdropRect, color, 32f);
+            return UIKit.Rounded(backdropRect, color, BackdropCornerRadius);
         }
 
         public static Image AddBlob(RectTransform area, string name, Vector2 size, Vector2 position, Color color)

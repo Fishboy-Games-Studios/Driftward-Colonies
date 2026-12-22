@@ -39,6 +39,22 @@ namespace Driftward.EditorTools
         private const string ScenePath = "Assets/Scenes/Sandbox/FullGame.unity";
         private const float SettleSeconds = 0.9f;
 
+        private const float CloseSeconds = 0.2f;
+        private const float ResearchMoreScroll = 0.6f;
+        private const float PlanetListScroll = 0.35f;
+        private const int MinigameShotCount = 6;
+        private const int UpgradeCredits = 100000;
+        private const int ShotCrystals = 42;
+
+        private const int TickSeconds = 5;
+        private const int GrownLevel = 2;
+        private const int GrowSteps = 400;
+        private const int ForwardSteps = 4000;
+        private const int ExtraBuySteps = 300;
+        private const int NightWaitSteps = 100;
+        private const int ResearchWaitSeconds = 600;
+        private const int BuysPerBuilding = 5;
+
         private static IEnumerator sequence;
         private static double waitUntil;
         private static int failures;
@@ -170,7 +186,7 @@ namespace Driftward.EditorTools
                 foreach (KeyValuePair<string, Action> shot in GetShotList(economy))
                 {
                     CloseEverything();
-                    yield return 0.2f;
+                    yield return CloseSeconds;
                     shot.Value();
                     yield return SettleSeconds;
                     shooter.Save(outDir, shot.Key + suffix);
@@ -210,7 +226,7 @@ namespace Driftward.EditorTools
             yield return MakeShot("02_colony", () => ShowTab(economy, "Colony", 0f));
             yield return MakeShot("03_buildings", () => ShowTab(economy, "Colony", 1f));
             yield return MakeShot("04_research", () => ShowTab(economy, "Research", 0f));
-            yield return MakeShot("04b_research_more", () => ShowTab(economy, "Research", 0.6f));
+            yield return MakeShot("04b_research_more", () => ShowTab(economy, "Research", ResearchMoreScroll));
             yield return MakeShot("05_council", () => ShowTab(economy, "Drift", 0f));
             yield return MakeShot("05b_road", () => ShowTab(economy, "Drift", 1f));
             yield return MakeShot("06_daily", () => ShowTab(economy, "Daily", 0f));
@@ -224,7 +240,7 @@ namespace Driftward.EditorTools
 
         private static IEnumerable<KeyValuePair<string, Action>> GetMinigameShots()
         {
-            for (int i = 0; i < 6; i++)
+            for (int i = 0; i < MinigameShotCount; i++)
             {
                 int index = i;
                 yield return MakeShot($"08_minigame_{i + 1}", () => PlayMinigame(index));
@@ -256,7 +272,7 @@ namespace Driftward.EditorTools
         private static void OpenFirstReadyUpgrade(ColonyEconomy economy)
         {
             ColonyEconomyModel model = economy.Model;
-            model.AddCredits(100000);
+            model.AddCredits(UpgradeCredits);
             for (int i = 0; i < model.BuildingCount; i++)
             {
                 if (model.IsUpgradeReady(i))
@@ -276,7 +292,7 @@ namespace Driftward.EditorTools
                 int planet = typeIndex;
                 string id = economy.Drift.Settings.GetPlanetType(typeIndex).id;
                 yield return MakeShot($"13_planet_{id}", () => ShowGrownPlanet(economy, planet));
-                yield return MakeShot($"13_planet_{id}_list", () => ShowTab(economy, "Colony", 0.35f));
+                yield return MakeShot($"13_planet_{id}_list", () => ShowTab(economy, "Colony", PlanetListScroll));
                 yield return MakeShot($"13_planet_{id}_card", () =>
                 {
                     ShowTab(economy, "Colony", 0f);
@@ -291,9 +307,9 @@ namespace Driftward.EditorTools
             economy.SkipToPlanet(planet);
             CloseEverything();
             ColonyEconomyModel model = economy.Model;
-            for (int step = 0; step < 400 && model.Level < 2; step++)
+            for (int step = 0; step < GrowSteps && model.Level < GrownLevel; step++)
             {
-                model.Tick(5);
+                model.Tick(TickSeconds);
                 BuyAll(economy);
                 if (model.CanStartProject)
                 {
@@ -301,9 +317,9 @@ namespace Driftward.EditorTools
                 }
             }
 
-            for (int step = 0; step < 100 && model.Planet.HasNight && !model.IsNight; step++)
+            for (int step = 0; step < NightWaitSteps && model.Planet.HasNight && !model.IsNight; step++)
             {
-                model.Tick(5);
+                model.Tick(TickSeconds);
             }
 
             ShowTab(economy, "Colony", 0f);
@@ -386,9 +402,9 @@ namespace Driftward.EditorTools
             economy.Tutorial?.Skip();
             economy.Intro?.Skip();
             ColonyEconomyModel model = economy.Model;
-            for (int step = 0; step < 4000 && model.Level < 2; step++)
+            for (int step = 0; step < ForwardSteps && model.Level < GrownLevel; step++)
             {
-                model.Tick(5);
+                model.Tick(TickSeconds);
                 BuyAll(economy);
                 if (model.CanStartProject)
                 {
@@ -396,16 +412,16 @@ namespace Driftward.EditorTools
                 }
             }
 
-            for (int step = 0; step < 300; step++)
+            for (int step = 0; step < ExtraBuySteps; step++)
             {
-                model.Tick(5);
+                model.Tick(TickSeconds);
                 BuyAll(economy);
             }
 
             ResearchLab lab = economy.Research;
             if (lab != null)
             {
-                model.Tick(600);
+                model.Tick(ResearchWaitSeconds);
                 ResearchItem first = lab.Settings.Items.FirstOrDefault(i => lab.CanStart(i, model));
                 if (first != null)
                 {
@@ -413,7 +429,7 @@ namespace Driftward.EditorTools
                 }
             }
 
-            economy.AddCrystals(42, "screenshots");
+            economy.AddCrystals(ShotCrystals, "screenshots");
             economy.ClaimDailyGift();
         }
 
@@ -422,7 +438,7 @@ namespace Driftward.EditorTools
             ColonyEconomyModel model = economy.Model;
             for (int i = model.BuildingCount - 1; i >= 0; i--)
             {
-                for (int bought = 0; bought < 5 && model.CanAfford(i); bought++)
+                for (int bought = 0; bought < BuysPerBuilding && model.CanAfford(i); bought++)
                 {
                     economy.TryBuyBuilding(i);
                 }
@@ -449,6 +465,13 @@ namespace Driftward.EditorTools
         */
         private sealed class Shooter : IDisposable
         {
+            private const int DepthBufferBits = 24;
+            private const int CameraHeight = 50000;
+            private const float NearClip = 0.01f;
+            private const float FarClip = 10f;
+            private const int OpaqueAlpha = 255;
+            private const float ByteScale = 255f;
+
             private RenderTexture scene;
             private RenderTexture ui;
             private Camera cam;
@@ -458,20 +481,20 @@ namespace Driftward.EditorTools
             {
                 cam = Camera.main != null ? Camera.main : UnityEngine.Object.FindAnyObjectByType<Camera>();
                 ReleaseTextures();
-                scene = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear);
-                ui = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear);
+                scene = new RenderTexture(width, height, DepthBufferBits, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear);
+                ui = new RenderTexture(width, height, DepthBufferBits, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear);
                 cam.targetTexture = scene;
 
                 if (uiCam == null)
                 {
                     // Far off, where it sees nothing but the canvas in front of it.
                     GameObject cameraObject = new GameObject("UiShotsCamera");
-                    cameraObject.transform.position = new Vector3(0, 50000, 0);
+                    cameraObject.transform.position = new Vector3(0, CameraHeight, 0);
                     uiCam = cameraObject.AddComponent<Camera>();
                     uiCam.clearFlags = CameraClearFlags.SolidColor;
                     uiCam.orthographic = true;
-                    uiCam.nearClipPlane = 0.01f;
-                    uiCam.farClipPlane = 10f;
+                    uiCam.nearClipPlane = NearClip;
+                    uiCam.farClipPlane = FarClip;
                     uiCam.allowMSAA = false;
                     uiCam.allowHDR = false;
                     uiCam.enabled = false;
@@ -510,7 +533,7 @@ namespace Driftward.EditorTools
                     Color blackPixel = overBlack[i], whitePixel = overWhite[i], worldPixel = world[i];
                     // Linear light: the UI over black, plus the scene times what shows through.
                     float red = blackPixel.r + (whitePixel.r - blackPixel.r) * worldPixel.r, green = blackPixel.g + (whitePixel.g - blackPixel.g) * worldPixel.g, bl = blackPixel.b + (whitePixel.b - blackPixel.b) * worldPixel.b;
-                    output[i] = new Color32(GetGammaByte(red), GetGammaByte(green), GetGammaByte(bl), 255);
+                    output[i] = new Color32(GetGammaByte(red), GetGammaByte(green), GetGammaByte(bl), OpaqueAlpha);
                 }
 
                 Texture2D tex = new Texture2D(scene.width, scene.height, TextureFormat.RGBA32, false);
@@ -523,7 +546,7 @@ namespace Driftward.EditorTools
                 Debug.Log($"[UIShots] wrote {Path.GetFullPath(path)} (framing m12={cam.projectionMatrix.m12:0.000})");
             }
 
-            private static byte GetGammaByte(float linear) => (byte)Mathf.RoundToInt(Mathf.Clamp01(Mathf.LinearToGammaSpace(Mathf.Clamp01(linear))) * 255f);
+            private static byte GetGammaByte(float linear) => (byte)Mathf.RoundToInt(Mathf.Clamp01(Mathf.LinearToGammaSpace(Mathf.Clamp01(linear))) * ByteScale);
 
             private static Color[] Read(RenderTexture texture)
             {

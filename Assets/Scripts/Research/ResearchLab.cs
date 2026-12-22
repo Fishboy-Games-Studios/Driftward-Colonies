@@ -34,6 +34,11 @@ namespace Driftward.Research
     */
     public sealed class ResearchLab
     {
+        private const int FirstVersionWithResearch = 6;
+
+        private const double CompletionTolerance = 1e-9;
+        private const double SlowestStudySpeed = 0.01;
+
         private readonly ResearchSettings settings;
         private readonly HashSet<string> done = new HashSet<string>();
 
@@ -121,7 +126,7 @@ namespace Driftward.Research
             }
 
             Progress += seconds * Math.Max(0, speed);
-            if (Progress < Current.StudySeconds - 1e-9)
+            if (Progress < Current.StudySeconds - CompletionTolerance)
             {
                 return null;
             }
@@ -134,7 +139,7 @@ namespace Driftward.Research
         }
 
         public double GetSecondsLeft(double speed = 1) =>
-            Current == null ? 0 : Math.Max(0, Current.StudySeconds - Progress) / Math.Max(0.01, speed);
+            Current == null ? 0 : Math.Max(0, Current.StudySeconds - Progress) / Math.Max(SlowestStudySpeed, speed);
 
         /*
         ┌─ ResearchLab ───────────────────────────────────
@@ -205,7 +210,7 @@ namespace Driftward.Research
             Current = null;
             Progress = 0;
             CommunityBuildingID = "";
-            if (data == null || data.version < 6)
+            if (data == null || data.version < FirstVersionWithResearch)
             {
                 return;
             }

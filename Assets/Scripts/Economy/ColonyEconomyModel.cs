@@ -58,6 +58,23 @@ namespace Driftward.Economy
         private static readonly ResourceType[] AllResources = (ResourceType[])Enum.GetValues(typeof(ResourceType));
 
         private const int MaxPasses = 200;
+        private const int MaxTimeSteps = 100000;
+
+        // A sliver of time, so a moment exactly at sunset counts as night.
+        private const double PhaseNudge = 1e-6;
+        private const double LevelRequirementTolerance = 1e-6;
+        private const double SettledEfficiencyChange = 1e-9;
+        private const double SmallestTimeStep = 1e-12;
+
+        private const int SecondsPerMinute = 60;
+        private const double SecondsPerHour = 3600.0;
+
+        private const int MilestoneOutputMultiplier = 2;
+
+        private const int FirstVersionWithBuildings = 2;
+        private const int FirstVersionWithCozyRoster = 3;
+        private const int Version1UpgradeBaseCost = 10;
+        private const double Version1UpgradeCostGrowth = 1.15;
 
         private readonly EconomySettings settings;
         private readonly IReadOnlyList<BuildingDefinition> buildings;
@@ -318,9 +335,6 @@ namespace Driftward.Economy
 
         public double SecondsToDayChange => Planet.GetSecondsToNextChange(SecondsPlayed + PhaseNudge) + PhaseNudge;
 
-        // A sliver of time, so a moment exactly at sunset counts as night.
-        private const double PhaseNudge = 1e-6;
-
         public bool IsGlowingAtNight(int index) => effGlows[index];
 
         // ─── upgrades ────────────────────────────────────────────────────
@@ -495,9 +509,9 @@ namespace Driftward.Economy
 
         public ColonyLevelDefinition NextLevel => Level + 1 < rules.Levels.Length ? rules.Levels[Level + 1] : null;
 
-        public bool HasPopulationForNextLevel => NextLevel != null && Population >= NextLevel.population - 1e-6;
+        public bool HasPopulationForNextLevel => NextLevel != null && Population >= NextLevel.population - LevelRequirementTolerance;
 
-        public bool HasHappinessForNextLevel => NextLevel != null && Happiness >= NextLevel.happiness - 1e-6;
+        public bool HasHappinessForNextLevel => NextLevel != null && Happiness >= NextLevel.happiness - LevelRequirementTolerance;
 
         public event Action<int> LevelReached;
 
@@ -787,7 +801,7 @@ namespace Driftward.Economy
         ├─ example ───────────────────────────────────────
         │      own 60, milestones 25 and 50 reached  →  4
         */
-        public double GetMultiplier(int index) => Math.Pow(2, GetMilestonesReached(index));
+        public double GetMultiplier(int index) => Math.Pow(MilestoneOutputMultiplier, GetMilestonesReached(index));
 
         /*
         ┌─ ColonyEconomyModel ────────────────────────────
@@ -872,7 +886,7 @@ namespace Driftward.Economy
                 return false;
             }
 
-            SunnySecondsLeft += Math.Max(0, rules.Boosts.sunnySpellMinutes) * 60;
+            SunnySecondsLeft += Math.Max(0, rules.Boosts.sunnySpellMinutes) * SecondsPerMinute;
             return true;
         }
 
@@ -882,7 +896,7 @@ namespace Driftward.Economy
         ├─ example ───────────────────────────────────────
         │      10/s, 30 min  →  18000
         */
-        public double TimeSkipCredits => creditsPerSecond * Math.Max(0, rules.Boosts.timeSkipMinutes) * 60;
+        public double TimeSkipCredits => creditsPerSecond * Math.Max(0, rules.Boosts.timeSkipMinutes) * SecondsPerMinute;
 
         /*
         ┌─ ColonyEconomyModel ────────────────────────────
@@ -919,7 +933,7 @@ namespace Driftward.Economy
         {
             // Long nights change the rates every few minutes, so 8 hours away is a few hundred steps.
             int guard = 0;
-            while (seconds > 1e-12 && guard++ < 100000)
+            while (seconds > SmallestTimeStep && guard++ < MaxTimeSteps)
             {
                 double step = seconds;
                 double rate = IsProjectRunning ? ProjectRate : 0;
@@ -973,7 +987,7 @@ namespace Driftward.Economy
         */
         public double ApplyOfflineEarnings(TimeSpan timeAway)
         {
-            double seconds = Math.Min(timeAway.TotalSeconds, MaxOfflineHours * 3600.0);
+            double seconds = Math.Min(timeAway.TotalSeconds, MaxOfflineHours * SecondsPerHour);
             if (seconds <= 0)
             {
                 return 0;
@@ -1036,7 +1050,7 @@ namespace Driftward.Economy
             {
                 RefreshSupply();
                 double biggestChange = UpdateEfficiency();
-                if (biggestChange < 1e-9)
+                if (biggestChange < SettledEfficiencyChange)
                 {
                     break;
                 }
@@ -1245,7 +1259,7 @@ namespace Driftward.Economy
 
         private void LoadBuildingCounts(ColonySaveData data)
         {
-            if (data.version < 2)
+            if (data.version < FirstVersionWithBuildings)
             {
                 // Version 1 had one upgrade instead of buildings. Upgrades don't
                 // map onto the new chain (a Solar Panel alone earns nothing), so
@@ -1258,7 +1272,7 @@ namespace Driftward.Economy
                 // Buildings that no longer exist are skipped.
                 foreach (BuildingSaveEntry entry in data.buildings)
                 {
-                    string id = data.version < 3 ? GetIDFromVersion2(entry.id) : entry.id;
+                    string id = data.version < FirstVersionWithCozyRoster ? GetIDFromVersion2(entry.id) : entry.id;
                     int index = FindBuildingIndex(id);
                     if (index >= 0 && IsPurchasable(index))
                     {
@@ -1299,7 +1313,7 @@ namespace Driftward.Economy
             double total = 0;
             for (int level = 0; level < upgradeLevel; level++)
             {
-                total += 10 * Math.Pow(1.15, level);
+                total += Version1UpgradeBaseCost * Math.Pow(Version1UpgradeCostGrowth, level);
             }
 
             return total;

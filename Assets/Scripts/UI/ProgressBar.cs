@@ -27,6 +27,11 @@ namespace Driftward.UI
     */
     public sealed class ProgressBar : MonoBehaviour
     {
+        private const float SettledGap = 0.0005f;
+        private const float JumpDropFraction = 0.25f;
+        private const float GlideSpeed = 12f;
+        private const float VisibleFillMin = 0.001f;
+
         public RectTransform FillRect;
         public Image FillImage;
         private float shown = -1f;
@@ -61,10 +66,10 @@ namespace Driftward.UI
 
         private void Update()
         {
-            if (Mathf.Abs(shown - target) > 0.0005f)
+            if (Mathf.Abs(shown - target) > SettledGap)
             {
                 // Big drops (a reset) jump; growth glides.
-                Show(target < shown - 0.25f ? target : Mathf.Lerp(shown, target, 1f - Mathf.Exp(-12f * Time.unscaledDeltaTime)));
+                Show(target < shown - JumpDropFraction ? target : Mathf.Lerp(shown, target, 1f - Mathf.Exp(-GlideSpeed * Time.unscaledDeltaTime)));
             }
         }
 
@@ -74,7 +79,7 @@ namespace Driftward.UI
             if (FillRect != null)
             {
                 FillRect.anchorMax = new Vector2(fraction, 1);
-                FillImage.enabled = fraction > 0.001f;
+                FillImage.enabled = fraction > VisibleFillMin;
             }
         }
     }

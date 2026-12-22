@@ -28,7 +28,10 @@ namespace Driftward.Minigames
 
         public const float DrainPerSecond = 0.06f;
 
-        public static float GetSpringTime(int i) => 0.5f + i * 1.25f;
+        private const float FirstSpringSeconds = 0.5f;
+        private const float SecondsBetweenSprings = 1.25f;
+
+        public static float GetSpringTime(int i) => FirstSpringSeconds + i * SecondsBetweenSprings;
 
         /*
         ┌─ PipeLeakRules ─────────────────────────────────

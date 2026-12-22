@@ -24,6 +24,9 @@ namespace Driftward.EditorTools
     */
     public static class SceneScreenshot
     {
+        private const int DepthBufferBits = 24;
+        private const float CanvasPlaneOffset = 0.1f;
+
         /*
         ┌─ SceneScreenshot ───────────────────────────────
         │  renders each scene as saved; never add -nographics
@@ -64,7 +67,7 @@ namespace Driftward.EditorTools
                 throw new InvalidOperationException($"No camera in {scenePath}");
             }
 
-            RenderTexture targetTexture = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32);
+            RenderTexture targetTexture = new RenderTexture(width, height, DepthBufferBits, RenderTextureFormat.ARGB32);
             cam.targetTexture = targetTexture;
 
             // Overlay canvases don't draw into a camera's texture, so point them at the
@@ -75,7 +78,7 @@ namespace Driftward.EditorTools
                 {
                     canvas.renderMode = RenderMode.ScreenSpaceCamera;
                     canvas.worldCamera = cam;
-                    canvas.planeDistance = cam.nearClipPlane + 0.1f;
+                    canvas.planeDistance = cam.nearClipPlane + CanvasPlaneOffset;
                 }
             }
 

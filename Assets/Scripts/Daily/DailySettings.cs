@@ -77,8 +77,10 @@ namespace Driftward.Daily
             return settings;
         }
 
+        // check:allow named-numbers default missions per day and gift for each streak day
         public static DailySettings CreateDefault() => Create(3, CreateDefaultMissions(), new[] { 3, 3, 4, 4, 5, 5, 15 });
 
+        // check:allow named-numbers default missions; each number sits in its constructor slot
         public static List<MissionDefinition> CreateDefaultMissions() => new List<MissionDefinition>
         {
             new MissionDefinition("buy_10", "Buy {0} buildings", MissionKind.BuyBuildings, 10, 5),

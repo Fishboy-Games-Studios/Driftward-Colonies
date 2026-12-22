@@ -30,6 +30,34 @@ namespace Driftward.UI
     */
     public static class UIKit
     {
+        private const float CenterAnchor = 0.5f;
+
+        private const float ShadowRed = 0.01f;
+        private const float ShadowGreen = 0.07f;
+        private const float ShadowBlue = 0.09f;
+        private const float CardShadowAlpha = 0.55f;
+        private const float ButtonShadowAlpha = 0.6f;
+        private const int ShadowDrop = 6;
+
+        private const float IconTileFillAlpha = 0.2f;
+        private const float IconTileBorderAlpha = 0.45f;
+
+        private const int CapsuleRadiusDivisor = 2;
+        private const float VisibleAlphaThreshold = 0.05f;
+        private const int ButtonLabelMargin = 10;
+        private const float AccentBorderAlpha = 0.8f;
+
+        private const float LumaRed = 0.299f;
+        private const float LumaGreen = 0.587f;
+        private const float LumaBlue = 0.114f;
+        private const float LightFillLuma = 0.55f;
+
+        private const float BarTrackAlpha = 0.75f;
+        private const float ScrollSensitivity = 40f;
+        private const float ScrollDeceleration = 0.12f;
+        private const int ScrollBottomMargins = 2;
+        private const int UILayer = 5;
+
         // The older names, kept so the minigames read the same. They follow the theme now.
         public static readonly Color Ink = Theme.Cream;
         public static readonly Color Paper = Theme.Card;
@@ -52,7 +80,7 @@ namespace Driftward.UI
         public static RectTransform Box(Transform parent, string name, Vector2 size, Vector2 position)
         {
             RectTransform child = NewRect(parent, name);
-            child.anchorMin = child.anchorMax = new Vector2(0.5f, 0.5f);
+            child.anchorMin = child.anchorMax = new Vector2(CenterAnchor, CenterAnchor);
             child.sizeDelta = size;
             child.anchoredPosition = position;
             return child;
@@ -132,8 +160,8 @@ namespace Driftward.UI
             if (lip)
             {
                 Shadow shadow = rect.gameObject.AddComponent<Shadow>();
-                shadow.effectColor = new Color(0.01f, 0.07f, 0.09f, 0.55f);
-                shadow.effectDistance = new Vector2(0, -6);
+                shadow.effectColor = new Color(ShadowRed, ShadowGreen, ShadowBlue, CardShadowAlpha);
+                shadow.effectDistance = new Vector2(0, -ShadowDrop);
             }
 
             Color line = border ?? Theme.Line;
@@ -177,8 +205,8 @@ namespace Driftward.UI
 
         public static Image IconTile(RectTransform rect, Icon icon, Color tint, float radius = 26f, float inset = 16f)
         {
-            Rounded(rect, Theme.WithAlpha(tint, 0.2f), radius);
-            Border(rect, Theme.WithAlpha(tint, 0.45f), radius);
+            Rounded(rect, Theme.WithAlpha(tint, IconTileFillAlpha), radius);
+            Border(rect, Theme.WithAlpha(tint, IconTileBorderAlpha), radius);
             RectTransform i = Fill(rect, "Icon", inset);
             return IconImage(i, icon);
         }
@@ -252,13 +280,13 @@ namespace Driftward.UI
         */
         public static Button Button(RectTransform rect, string label, float fontSize, Color color, Action onClick)
         {
-            float radius = Mathf.Min(Theme.Radius, rect.rect.height > 0 ? rect.rect.height / 2 : Theme.Radius);
+            float radius = Mathf.Min(Theme.Radius, rect.rect.height > 0 ? rect.rect.height / CapsuleRadiusDivisor : Theme.Radius);
             Image image = Rounded(rect, color, radius, catchTaps: true);
-            if (color.a > 0.05f)
+            if (color.a > VisibleAlphaThreshold)
             {
                 Shadow lip = rect.gameObject.AddComponent<Shadow>();
-                lip.effectColor = new Color(0.01f, 0.07f, 0.09f, 0.6f);
-                lip.effectDistance = new Vector2(0, -6);
+                lip.effectColor = new Color(ShadowRed, ShadowGreen, ShadowBlue, ButtonShadowAlpha);
+                lip.effectDistance = new Vector2(0, -ShadowDrop);
             }
 
             Button button = rect.gameObject.AddComponent<Button>();
@@ -271,11 +299,11 @@ namespace Driftward.UI
 
             if (label != null)
             {
-                Label(Fill(rect, "Label", 10), label, fontSize > 0 ? fontSize : Theme.Heading, OnColor(color),
+                Label(Fill(rect, "Label", ButtonLabelMargin), label, fontSize > 0 ? fontSize : Theme.Heading, OnColor(color),
                     TextAlignmentOptions.Center, heading: true);
             }
 
-            if (color.a > 0.05f)
+            if (color.a > VisibleAlphaThreshold)
             {
                 rect.gameObject.AddComponent<ButtonLook>().Fill = color;
                 rect.gameObject.AddComponent<PressBounce>();
@@ -290,8 +318,8 @@ namespace Driftward.UI
         public static Button Secondary(RectTransform rect, string label, Action onClick, float fontSize = Theme.Body, Color? accent = null)
         {
             Button button = Button(rect, label, fontSize, Theme.CardRaised, onClick);
-            Border(rect, accent.HasValue ? WithAlphaOf(accent.Value, 0.8f) : Theme.Line,
-                Mathf.Min(Theme.Radius, rect.rect.height > 0 ? rect.rect.height / 2 : Theme.Radius));
+            Border(rect, accent.HasValue ? WithAlphaOf(accent.Value, AccentBorderAlpha) : Theme.Line,
+                Mathf.Min(Theme.Radius, rect.rect.height > 0 ? rect.rect.height / CapsuleRadiusDivisor : Theme.Radius));
             if (accent.HasValue)
             {
                 Transform labelTransform = rect.Find("Label");
@@ -312,13 +340,13 @@ namespace Driftward.UI
         */
         public static Color OnColor(Color fill)
         {
-            if (fill.a < 0.05f)
+            if (fill.a < VisibleAlphaThreshold)
             {
                 return Theme.Cream;
             }
 
-            float lum = 0.299f * fill.r + 0.587f * fill.g + 0.114f * fill.b;
-            return lum > 0.55f ? Theme.NightDeep : Theme.Cream;
+            float lum = LumaRed * fill.r + LumaGreen * fill.g + LumaBlue * fill.b;
+            return lum > LightFillLuma ? Theme.NightDeep : Theme.Cream;
         }
 
         public static void SetLabel(Button button, string label)
@@ -334,7 +362,7 @@ namespace Driftward.UI
 
         public static ProgressBar Bar(RectTransform rect, Color fill, Color? track = null, float radius = 12f)
         {
-            Rounded(rect, track ?? Theme.WithAlpha(Theme.NightDeep, 0.75f), radius);
+            Rounded(rect, track ?? Theme.WithAlpha(Theme.NightDeep, BarTrackAlpha), radius);
             RectTransform fillRect = Fill(rect, "Fill", 0);
             fillRect.anchorMax = new Vector2(0, 1);
             Image fi = Rounded(fillRect, fill, radius);
@@ -386,8 +414,8 @@ namespace Driftward.UI
             ScrollRect scroll = rect.gameObject.AddComponent<ScrollRect>();
             scroll.horizontal = false;
             scroll.movementType = ScrollRect.MovementType.Elastic;
-            scroll.scrollSensitivity = 40f;
-            scroll.decelerationRate = 0.12f;
+            scroll.scrollSensitivity = ScrollSensitivity;
+            scroll.decelerationRate = ScrollDeceleration;
             RectTransform viewport = Fill(rect, "Viewport");
             viewport.gameObject.AddComponent<RectMask2D>();
             Image catcher = Panel(viewport, new Color(0, 0, 0, 0));
@@ -395,9 +423,9 @@ namespace Driftward.UI
             RectTransform content = NewRect(viewport, "Content");
             content.anchorMin = new Vector2(0, 1);
             content.anchorMax = new Vector2(1, 1);
-            content.pivot = new Vector2(0.5f, 1);
+            content.pivot = new Vector2(CenterAnchor, 1);
             content.offsetMin = content.offsetMax = Vector2.zero;
-            Column(content, spacing, padding ?? new RectOffset((int)Theme.Margin, (int)Theme.Margin, (int)Theme.Gap, (int)Theme.Margin * 2));
+            Column(content, spacing, padding ?? new RectOffset((int)Theme.Margin, (int)Theme.Margin, (int)Theme.Gap, (int)Theme.Margin * ScrollBottomMargins));
             scroll.viewport = viewport;
             scroll.content = content;
             return content;
@@ -416,7 +444,7 @@ namespace Driftward.UI
         private static RectTransform NewRect(Transform parent, string name)
         {
             GameObject gameObject = new GameObject(name, typeof(RectTransform));
-            gameObject.layer = parent != null ? parent.gameObject.layer : 5;
+            gameObject.layer = parent != null ? parent.gameObject.layer : UILayer;
             RectTransform rect = (RectTransform)gameObject.transform;
             rect.SetParent(parent, false);
             return rect;

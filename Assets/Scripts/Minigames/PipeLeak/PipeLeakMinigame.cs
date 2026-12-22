@@ -24,6 +24,31 @@ namespace Driftward.Minigames
     public sealed class PipeLeakMinigame : MinigameBase
     {
         private const float LeakSize = 140f;
+        private const int LeakEdgeMargin = 20;
+        private const int LeakSprayOffset = 110;
+        private const int LeakSides = 2;
+        private const float LeakPopInSeconds = 0.25f;
+
+        private const int CenterDivisor = 2;
+        private const int PercentScale = 100;
+
+        private const int PipeSideMargin = 40;
+        private const int PipeHeight = 70;
+        private const int PipeY = 80;
+        private const float PipeCornerRadius = 35f;
+        private const float ShineBottom = 0.6f;
+        private const float ShineTop = 0.8f;
+        private const int ShineSideInset = 30;
+        private const float ShineAlpha = 0.35f;
+        private const float ShineCornerRadius = 6f;
+
+        private const int GaugeSideMargin = 80;
+        private const int GaugeHeight = 56;
+        private const int GaugeRaise = 56;
+        private const float GaugeCornerRadius = 28f;
+        private const int WaterInset = 6;
+        private const float WaterCornerRadius = 22f;
+        private const float WaterPivotY = 0.5f;
 
         private readonly List<RectTransform> open = new List<RectTransform>();
         private RectTransform tankFill;
@@ -32,7 +57,7 @@ namespace Driftward.Minigames
         private int patched;
         private float lastElapsed;
 
-        public override string Status => $"Tank {tank * 100:0}%  Patched {patched}";
+        public override string Status => $"Tank {tank * PercentScale:0}%  Patched {patched}";
 
         protected override void OnBegin()
         {
@@ -42,14 +67,14 @@ namespace Driftward.Minigames
             open.Clear();
             MinigameLook.AddBackdrop(Area, "Wall", Theme.CardRaised);
             // A long pipe across the middle and a tank gauge at the bottom.
-            RectTransform pipe = UIKit.Box(Area, "Pipe", new Vector2(Area.rect.width - 40, 70), new Vector2(0, 80));
-            UIKit.Rounded(pipe, Theme.Hex("#8fb3b8"), 35f);
-            UIKit.Rounded(UIKit.Anchored(pipe, "Shine", new Vector2(0, 0.6f), new Vector2(1, 0.8f), 30, 0, 30, 0), Theme.WithAlpha(Color.white, 0.35f), 6f);
-            RectTransform gauge = UIKit.Box(Area, "Tank", new Vector2(Area.rect.width - 80, 56), new Vector2(0, -Area.rect.height / 2 + 56));
-            UIKit.Rounded(gauge, Theme.NightDeep, 28f);
-            tankFill = UIKit.Fill(gauge, "Water", 6);
-            UIKit.Rounded(tankFill, Theme.Sky, 22f);
-            tankFill.pivot = new Vector2(0, 0.5f);
+            RectTransform pipe = UIKit.Box(Area, "Pipe", new Vector2(Area.rect.width - PipeSideMargin, PipeHeight), new Vector2(0, PipeY));
+            UIKit.Rounded(pipe, Theme.Hex("#8fb3b8"), PipeCornerRadius);
+            UIKit.Rounded(UIKit.Anchored(pipe, "Shine", new Vector2(0, ShineBottom), new Vector2(1, ShineTop), ShineSideInset, 0, ShineSideInset, 0), Theme.WithAlpha(Color.white, ShineAlpha), ShineCornerRadius);
+            RectTransform gauge = UIKit.Box(Area, "Tank", new Vector2(Area.rect.width - GaugeSideMargin, GaugeHeight), new Vector2(0, -Area.rect.height / CenterDivisor + GaugeRaise));
+            UIKit.Rounded(gauge, Theme.NightDeep, GaugeCornerRadius);
+            tankFill = UIKit.Fill(gauge, "Water", WaterInset);
+            UIKit.Rounded(tankFill, Theme.Sky, WaterCornerRadius);
+            tankFill.pivot = new Vector2(0, WaterPivotY);
         }
 
         protected override void OnTick(float secondsLeft)
@@ -71,13 +96,13 @@ namespace Driftward.Minigames
 
         private void AddLeak()
         {
-            float half = (Area.rect.width - LeakSize) / 2 - 20;
+            float half = (Area.rect.width - LeakSize) / CenterDivisor - LeakEdgeMargin;
             float x = Mathf.Lerp(-half, half, (float)Random.NextDouble());
             // Leaks spray above or below the pipe, alternately.
-            float y = sprung % 2 == 0 ? 80 + 110 : 80 - 110;
+            float y = sprung % LeakSides == 0 ? PipeY + LeakSprayOffset : PipeY - LeakSprayOffset;
             RectTransform leak = UIKit.Box(Area, "Leak", Vector2.one * LeakSize, new Vector2(x, y));
             MinigameLook.AddIconButton(leak, Icon.Drop, Theme.Hex("#cfeefb"), () => OnLeakTapped(leak));
-            Juice.PlayPopIn(leak, 0.25f);
+            Juice.PlayPopIn(leak, LeakPopInSeconds);
             open.Add(leak);
             sprung++;
         }

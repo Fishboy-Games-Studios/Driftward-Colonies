@@ -24,6 +24,9 @@ namespace Driftward.UI
     */
     public sealed class SafeAreaFit : MonoBehaviour
     {
+        private const float BarBleedFraction = 0.5f;
+        private const float MinSafeFraction = 0.7f;
+
         public static Rect? Simulated;
 
         public RectTransform TopBleed;
@@ -46,13 +49,13 @@ namespace Driftward.UI
             if (TopBleed != null)
             {
                 TopBleed.anchorMin = new Vector2(0, safeArea.yMax);
-                TopBleed.offsetMin = new Vector2(0, -UIShell.TopBarHeight * 0.5f);
+                TopBleed.offsetMin = new Vector2(0, -UIShell.TopBarHeight * BarBleedFraction);
             }
 
             if (BottomBleed != null)
             {
                 BottomBleed.anchorMax = new Vector2(1, safeArea.yMin);
-                BottomBleed.offsetMax = new Vector2(0, UIShell.TabBarHeight * 0.5f);
+                BottomBleed.offsetMax = new Vector2(0, UIShell.TabBarHeight * BarBleedFraction);
             }
         }
 
@@ -73,7 +76,7 @@ namespace Driftward.UI
             float xMin = Mathf.Clamp01(screenSafeArea.xMin / Screen.width), xMax = Mathf.Clamp01(screenSafeArea.xMax / Screen.width);
             float yMin = Mathf.Clamp01(screenSafeArea.yMin / Screen.height), yMax = Mathf.Clamp01(screenSafeArea.yMax / Screen.height);
             // Ignore anything that would leave less than most of the screen.
-            return xMax - xMin < 0.7f || yMax - yMin < 0.7f ? new Rect(0, 0, 1, 1) : Rect.MinMaxRect(xMin, yMin, xMax, yMax);
+            return xMax - xMin < MinSafeFraction || yMax - yMin < MinSafeFraction ? new Rect(0, 0, 1, 1) : Rect.MinMaxRect(xMin, yMin, xMax, yMax);
         }
     }
 }

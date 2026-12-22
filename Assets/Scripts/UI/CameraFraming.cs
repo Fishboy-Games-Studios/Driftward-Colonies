@@ -24,6 +24,10 @@ namespace Driftward.UI
     */
     public sealed class CameraFraming : MonoBehaviour
     {
+        private const float CentreDivisor = 2f;
+        private const float ClipSpaceScale = 2f;
+        private const int ProjectionOffsetColumn = 2;
+
         public float ColonyHeight = 0.05f;
 
         public float Lift = 0.07f;
@@ -58,13 +62,13 @@ namespace Driftward.UI
             float top = RectTransformUtility.WorldToScreenPoint(uiCam, corners[1]).y;
             float bottom = RectTransformUtility.WorldToScreenPoint(uiCam, corners[0]).y;
             float height = cam.pixelHeight > 0 ? cam.pixelHeight : Screen.height;
-            float centre = ((top + bottom) / 2f) / Mathf.Max(1f, height) * 2f - 1f;
+            float centre = ((top + bottom) / CentreDivisor) / Mathf.Max(1f, height) * ClipSpaceScale - 1f;
             LastCentre = centre;
 
             cam.ResetProjectionMatrix();
             Matrix4x4 projection = cam.projectionMatrix;
             // Shifts the picture up by (centre - ColonyHeight) in clip space.
-            projection[1, 2] = -(Mathf.Clamp(centre + Lift, -1f, 1f) - ColonyHeight);
+            projection[1, ProjectionOffsetColumn] = -(Mathf.Clamp(centre + Lift, -1f, 1f) - ColonyHeight);
             cam.projectionMatrix = projection;
         }
 

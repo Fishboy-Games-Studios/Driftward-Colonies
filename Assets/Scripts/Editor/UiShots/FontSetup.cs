@@ -29,6 +29,12 @@ namespace Driftward.EditorTools
             " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~" +
             "·…–—×•°’‘“”é";
 
+        private const int SamplingPointSize = 90;
+        private const int AtlasPadding = 9;
+        private const int AtlasWidth = 1024;
+        private const int AtlasHeight = 1024;
+        private const float BoldThickness = 0.55f;
+
         [MenuItem("Driftward/Rebuild UI fonts")]
         public static void Run()
         {
@@ -68,7 +74,7 @@ namespace Driftward.EditorTools
             }
 
             Directory.CreateDirectory(Path.GetDirectoryName(assetPath));
-            TMP_FontAsset asset = TMP_FontAsset.CreateFontAsset(font, 90, 9, GlyphRenderMode.SDFAA, 1024, 1024,
+            TMP_FontAsset asset = TMP_FontAsset.CreateFontAsset(font, SamplingPointSize, AtlasPadding, GlyphRenderMode.SDFAA, AtlasWidth, AtlasHeight,
                 AtlasPopulationMode.Dynamic, true);
             asset.name = Path.GetFileNameWithoutExtension(assetPath);
             AssetDatabase.CreateAsset(asset, assetPath);
@@ -84,7 +90,7 @@ namespace Driftward.EditorTools
             asset.atlasPopulationMode = AtlasPopulationMode.Static;
 
             // Bold text thickens the rounded letters a little rather than a lot.
-            asset.boldStyle = 0.55f;
+            asset.boldStyle = BoldThickness;
             EditorUtility.SetDirty(asset);
             return asset;
         }

@@ -30,6 +30,9 @@ namespace Driftward.Minigames
     [CreateAssetMenu(menuName = "Driftward/Minigame", fileName = "Minigame")]
     public sealed class MinigameDefinition : ScriptableObject
     {
+        private const float ShortestDurationSeconds = 10f;
+        private const float LongestDurationSeconds = 20f;
+
         [Tooltip("Never shown. Used in logs and later analytics, so don't change it once released.")]
         public string id;
 
@@ -63,7 +66,7 @@ namespace Driftward.Minigames
                 return "has no id";
             }
 
-            if (durationSeconds < 10f || durationSeconds > 20f)
+            if (durationSeconds < ShortestDurationSeconds || durationSeconds > LongestDurationSeconds)
             {
                 return $"lasts {durationSeconds}s; minigames last 10 to 20 seconds";
             }

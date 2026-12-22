@@ -8,6 +8,7 @@
 ║      every panel, through UIKit.IconImage
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
+// check:allow-file named-numbers icon outline coordinates, in 0..1 icon units
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -32,6 +33,8 @@ namespace Driftward.UI
     public static class Icons
     {
         private const int Size = 128;
+        private const int StarPointCount = 5;
+        private const int SparklePointCount = 4;
 
         private static readonly Dictionary<(Icon, bool), Sprite> Cache = new Dictionary<(Icon, bool), Sprite>();
 
@@ -471,9 +474,9 @@ namespace Driftward.UI
             painter.DrawDetail(Shape.MakeCircle(.48f, .71f, .05f), Gold);
         }
 
-        private static Sdf Star(float cx, float cy, float radius, float inner) => Shape.MakeStar(cx, cy, radius, inner, 5);
+        private static Sdf Star(float cx, float cy, float radius, float inner) => Shape.MakeStar(cx, cy, radius, inner, StarPointCount);
 
-        private static Sdf Star4(float cx, float cy, float radius, float inner) => Shape.MakeStar(cx, cy, radius, inner / radius, 4);
+        private static Sdf Star4(float cx, float cy, float radius, float inner) => Shape.MakeStar(cx, cy, radius, inner / radius, SparklePointCount);
 
         // ─── painter ─────────────────────────────────────────────────────
 
@@ -492,6 +495,12 @@ namespace Driftward.UI
         */
         private sealed class Painter
         {
+            private const float PixelCenterOffset = 0.5f;
+            private const float EdgeSoftness = 0.5f;
+            private const float MonoCutoutStrength = 0.62f;
+            private const float PivotCenter = 0.5f;
+            private const float PixelsPerUnit = 100f;
+
             private readonly int size;
             private readonly bool isMono;
             private readonly Color[] px;
@@ -554,8 +563,8 @@ namespace Driftward.UI
                 {
                     for (int x = 0; x < size; x++)
                     {
-                        float distance = shape((x + 0.5f) / size, (y + 0.5f) / size);
-                        float cover = Mathf.Clamp01(0.5f - distance / aa);
+                        float distance = shape((x + PixelCenterOffset) / size, (y + PixelCenterOffset) / size);
+                        float cover = Mathf.Clamp01(EdgeSoftness - distance / aa);
                         if (cover <= 0)
                         {
                             continue;
@@ -585,7 +594,7 @@ namespace Driftward.UI
             private void ApplyMonoCutout(int i, Color color, float cover)
             {
                 Color destination = px[i];
-                destination.a *= 1f - 0.62f * cover;
+                destination.a *= 1f - MonoCutoutStrength * cover;
                 px[i] = destination;
             }
 
@@ -600,7 +609,7 @@ namespace Driftward.UI
                 };
                 tex.SetPixels(px);
                 tex.Apply(true, true);
-                return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+                return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(PivotCenter, PivotCenter), PixelsPerUnit);
             }
         }
     }

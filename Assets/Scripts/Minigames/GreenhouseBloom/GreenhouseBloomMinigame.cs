@@ -28,6 +28,13 @@ namespace Driftward.Minigames
     {
         private const float StepSeconds = 0.55f;
         private const float GapSeconds = 0.2f;
+        private const float ShowDelaySeconds = 0.4f;
+        private const float TapFlashSeconds = 0.25f;
+
+        private const int BudsPerRow = 3;
+        private const float BudSpacingX = 270f;
+        private const float BudRowY = 150f;
+        private const int BudSize = 175;
 
         private static readonly Color Bud = Theme.Hex("#3f8f6c");
         private static readonly Color Bloom = Theme.Hex("#ff9ec4");
@@ -51,9 +58,9 @@ namespace Driftward.Minigames
             for (int i = 0; i < GreenhouseBloomRules.Buds; i++)
             {
                 int bud = i;
-                float x = (i % 3 - 1) * 270f;
-                float y = i < 3 ? 150f : -150f;
-                RectTransform budRect = UIKit.Box(Area, "Bud", new Vector2(175, 175), new Vector2(x, y));
+                float x = (i % BudsPerRow - 1) * BudSpacingX;
+                float y = i < BudsPerRow ? BudRowY : -BudRowY;
+                RectTransform budRect = UIKit.Box(Area, "Bud", new Vector2(BudSize, BudSize), new Vector2(x, y));
                 Button button = MinigameLook.AddIconButton(budRect, Icon.Flower, Bud, () => OnBudTapped(bud), colorByGame: true);
                 buds[i] = (Image)button.targetGraphic;
             }
@@ -64,7 +71,7 @@ namespace Driftward.Minigames
         private void StartShow()
         {
             isShowing = true;
-            showStarted = Elapsed + 0.4f;
+            showStarted = Elapsed + ShowDelaySeconds;
         }
 
         protected override void OnTick(float secondsLeft)
@@ -110,7 +117,7 @@ namespace Driftward.Minigames
             }
 
             lit = bud;
-            litUntil = Elapsed + 0.25f;
+            litUntil = Elapsed + TapFlashSeconds;
             litColor = result == BloomTap.Wrong ? Miss : Bloom;
             if (rules.IsOver)
             {

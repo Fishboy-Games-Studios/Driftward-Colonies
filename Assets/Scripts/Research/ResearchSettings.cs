@@ -35,6 +35,8 @@ namespace Driftward.Research
     [CreateAssetMenu(menuName = "Driftward/Research Settings", fileName = "ResearchSettings")]
     public class ResearchSettings : ScriptableObject
     {
+        private const ResearchBranch Nature = ResearchBranch.Nature, Community = ResearchBranch.Community, Discovery = ResearchBranch.Discovery;
+
         [Tooltip("The colony level the Research Lab opens at, counting from 0 (Landing Pod). 1 is Outpost.")]
         [SerializeField, Min(0)] private int requiredLevel = 1;
 
@@ -75,9 +77,9 @@ namespace Driftward.Research
         public static ResearchSettings CreateDefault() =>
             Create(1, CreateDefaultItems(), CreateDefaultNatureBuilding(), CreateDefaultDiscoveryBuilding(), CreateDefaultCommunityChoices());
 
+        // check:allow named-numbers default research items; each number sits in its constructor slot
         public static List<ResearchItem> CreateDefaultItems()
         {
-            const ResearchBranch Nature = ResearchBranch.Nature, Community = ResearchBranch.Community, Discovery = ResearchBranch.Discovery;
             ColonyEffect E(EffectKind k, double amount, ResourceType resource = ResourceType.Sunlight) => new ColonyEffect(k, amount, resource);
             return new List<ResearchItem>
             {
@@ -107,12 +109,15 @@ namespace Driftward.Research
             };
         }
 
+        // check:allow named-numbers default special buildings; each number is an effect amount
         public static SpecialBuilding CreateDefaultNatureBuilding() => new SpecialBuilding("seed_vault", "Seed Vault",
             "Seeds from every planet, kept safe.", new ColonyEffect(EffectKind.ProjectSpeed, 0.25), new ColonyEffect(EffectKind.ResourceOutput, 0.1, ResourceType.Harvest));
 
+        // check:allow named-numbers default special buildings; each number is an effect amount
         public static SpecialBuilding CreateDefaultDiscoveryBuilding() => new SpecialBuilding("observatory", "Observatory",
             "A big telescope on the hill.", new ColonyEffect(EffectKind.Crystals, 0.15), new ColonyEffect(EffectKind.MinigameFrequency, 0.15));
 
+        // check:allow named-numbers default special buildings; each number is an effect amount
         public static List<SpecialBuilding> CreateDefaultCommunityChoices() => new List<SpecialBuilding>
         {
             new SpecialBuilding("festival_square", "Festival Square", "Music and lanterns every week.", new ColonyEffect(EffectKind.Happiness, 0.08)),

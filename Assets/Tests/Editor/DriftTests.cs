@@ -23,6 +23,7 @@ namespace Driftward.Tests
     {
         private const string CatalogPath = "Assets/Data/BuildingCatalog.asset";
         private const string DriftPath = "Assets/Data/DriftSettings.asset";
+        private const string Version4Save = "{\"version\":4,\"credits\":500,\"buildings\":[{\"id\":\"sun_catcher\",\"count\":3}],\"level\":2,\"crystals\":12}";
 
         private DriftSettings settings;
 
@@ -337,8 +338,7 @@ namespace Driftward.Tests
         public void A_version_4_save_migrates_to_colony_1_with_no_council()
         {
             // A DRIFT-11 save: no drift fields at all.
-            const string v4 = "{\"version\":4,\"credits\":500,\"buildings\":[{\"id\":\"sun_catcher\",\"count\":3}],\"level\":2,\"crystals\":12}";
-            ColonySaveData data = JsonUtility.FromJson<ColonySaveData>(v4);
+            ColonySaveData data = JsonUtility.FromJson<ColonySaveData>(Version4Save);
             DriftProgress drift = new DriftProgress(settings, 5);
             drift.ReadFrom(data);
             ColonyEconomyModel model = MakeColony(0);

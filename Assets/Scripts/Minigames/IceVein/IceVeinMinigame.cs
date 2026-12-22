@@ -24,6 +24,13 @@ namespace Driftward.Minigames
     */
     public sealed class IceVeinMinigame : MinigameBase
     {
+        private const int ZigZagSides = 2;
+        private const float ZigZagShare = 0.15f;
+        private const int CenterDivisor = 2;
+        private const float BlockCenter = 0.5f;
+        private const float BlockWidthShare = 0.55f;
+        private const int BlockGap = 12;
+
         private static readonly Color Ice = Theme.Hex("#cfeefb");
         private static readonly Color Glow = Theme.Sky;
         private static readonly Color Water = Theme.Hex("#3d86b8");
@@ -44,10 +51,10 @@ namespace Driftward.Minigames
             for (int i = 0; i < IceVeinRules.Blocks; i++)
             {
                 // The vein zig-zags so the thumb has to move a little.
-                float x = (i % 2 == 0 ? -1 : 1) * Area.rect.width * 0.15f;
-                float y = Area.rect.height / 2 - blockHeight * (i + 0.5f);
+                float x = (i % ZigZagSides == 0 ? -1 : 1) * Area.rect.width * ZigZagShare;
+                float y = Area.rect.height / CenterDivisor - blockHeight * (i + BlockCenter);
                 int index = i;
-                Button block = UIKit.Button(UIKit.Box(Area, $"Ice{i}", new Vector2(Area.rect.width * 0.55f, blockHeight - 12), new Vector2(x, y)), "", Theme.Title, Ice,
+                Button block = UIKit.Button(UIKit.Box(Area, $"Ice{i}", new Vector2(Area.rect.width * BlockWidthShare, blockHeight - BlockGap), new Vector2(x, y)), "", Theme.Title, Ice,
                     () => OnBlockTapped(index));
                 block.GetComponent<ButtonLook>().ShouldDriveFill = false;
                 blocks.Add(block);

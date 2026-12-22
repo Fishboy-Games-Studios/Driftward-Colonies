@@ -33,6 +33,9 @@ namespace Driftward.Economy
     */
     public class ColonyModifiers
     {
+        private const double SmallestMultiplier = 0.1;
+        private const double SmallestEffectAmount = 1e-9;
+
         private static readonly int ResourceCount = Enum.GetValues(typeof(ResourceType)).Length;
 
         private readonly double[] output = new double[ResourceCount];
@@ -53,11 +56,11 @@ namespace Driftward.Economy
         public double GetOutput(ResourceType resource) => output[(int)resource];
 
         // Floors, so a stack of drawbacks can slow a colony but never stop it.
-        public double CreditsMultiplier => Math.Max(0.1, 1 + Credits);
-        public double CostMultiplier => Math.Max(0.1, 1 + BuildingCost);
-        public double ProjectSpeedMultiplier => Math.Max(0.1, 1 + ProjectSpeed);
+        public double CreditsMultiplier => Math.Max(SmallestMultiplier, 1 + Credits);
+        public double CostMultiplier => Math.Max(SmallestMultiplier, 1 + BuildingCost);
+        public double ProjectSpeedMultiplier => Math.Max(SmallestMultiplier, 1 + ProjectSpeed);
         public double CrystalMultiplier => Math.Max(0, 1 + Crystals);
-        public double ResearchSpeedMultiplier => Math.Max(0.1, 1 + ResearchSpeed);
+        public double ResearchSpeedMultiplier => Math.Max(SmallestMultiplier, 1 + ResearchSpeed);
 
         /*
         ┌─ ColonyModifiers ───────────────────────────────
@@ -65,8 +68,8 @@ namespace Driftward.Economy
         ├─ example ───────────────────────────────────────
         │      MinigameFrequency 0.1  →  1 / 1.1 ≈ 0.909
         */
-        public double MinigameWaitMultiplier => 1 / Math.Max(0.1, 1 + MinigameFrequency);
-        public double GetOutputMultiplier(ResourceType resource) => Math.Max(0.1, 1 + output[(int)resource]);
+        public double MinigameWaitMultiplier => 1 / Math.Max(SmallestMultiplier, 1 + MinigameFrequency);
+        public double GetOutputMultiplier(ResourceType resource) => Math.Max(SmallestMultiplier, 1 + output[(int)resource]);
 
         // check:allow one-thing one switch adding each effect kind to its total
         public ColonyModifiers Add(ColonyEffect effect, double scale = 1)
@@ -138,7 +141,7 @@ namespace Driftward.Economy
             List<ColonyEffect> list = new List<ColonyEffect>();
             void Put(EffectKind k, double amount, ResourceType resource = ResourceType.Sunlight)
             {
-                if (Math.Abs(amount) > 1e-9)
+                if (Math.Abs(amount) > SmallestEffectAmount)
                 {
                     list.Add(new ColonyEffect(k, amount, resource));
                 }

@@ -147,6 +147,7 @@ namespace Driftward.Drift
             return null;
         }
 
+        // check:allow named-numbers default leaders; each number is an effect amount
         public static List<LeaderArchetype> CreateDefaultLeaders() => new List<LeaderArchetype>
         {
             new LeaderArchetype("gardener", "Gardener",

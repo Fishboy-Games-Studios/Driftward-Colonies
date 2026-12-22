@@ -39,6 +39,8 @@ namespace Driftward.Tests.Balance
     */
     public class BalanceSimulator
     {
+        public const int TimelineMinutes = 120;
+
         /*
         ┏━ Strategy ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
         ┃  names how the bot chooses what to buy
@@ -658,8 +660,6 @@ namespace Driftward.Tests.Balance
             WriteTimeline(report, result);
             return report.ToString();
         }
-
-        public const int TimelineMinutes = 120;
 
         /*
         ┏━ NewThing ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

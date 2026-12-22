@@ -28,6 +28,18 @@ namespace Driftward.UI
     */
     public sealed class CrystalBoostBar : MonoBehaviour
     {
+        private const float MiddleAnchor = 0.5f;
+
+        private const int IconSize = 68;
+        private const int IconInset = 18;
+        private const int TextLeft = 98;
+        private const int TextRight = 16;
+        private const int TitleTop = 10;
+        private const int CostBottom = 12;
+        private const int CostTop = 2;
+        private const int CrystalIconSize = 32;
+        private const int CostTextLeft = 38;
+
         [SerializeField] private ColonyEconomy economy;
 
         [Tooltip("The canvas the game's UI is built on.")]
@@ -78,12 +90,12 @@ namespace Driftward.UI
         {
             RectTransform buttonRect = UIKit.Child(parent, name);
             Button button = UIKit.Button(buttonRect, null, 0, color, onClick);
-            UIKit.IconImage(UIKit.Pinned(buttonRect, "Icon", new Vector2(0, 0.5f), new Vector2(68, 68), new Vector2(18, 0)), icon);
-            title = UIKit.Label(UIKit.Anchored(buttonRect, "Title", new Vector2(0, 0.5f), Vector2.one, 98, 0, 16, 10), "", Theme.Body, Theme.NightDeep,
+            UIKit.IconImage(UIKit.Pinned(buttonRect, "Icon", new Vector2(0, MiddleAnchor), new Vector2(IconSize, IconSize), new Vector2(IconInset, 0)), icon);
+            title = UIKit.Label(UIKit.Anchored(buttonRect, "Title", new Vector2(0, MiddleAnchor), Vector2.one, TextLeft, 0, TextRight, TitleTop), "", Theme.Body, Theme.NightDeep,
                 TextAlignmentOptions.BottomLeft, heading: true, wrap: false);
-            RectTransform costRow = UIKit.Anchored(buttonRect, "Cost", Vector2.zero, new Vector2(1, 0.5f), 98, 12, 16, 2);
-            UIKit.IconImage(UIKit.Pinned(costRow, "Icon", new Vector2(0, 0.5f), new Vector2(32, 32), new Vector2(0, 0)), Icon.Crystal);
-            cost = UIKit.Label(UIKit.Anchored(costRow, "Text", Vector2.zero, Vector2.one, 38, 0, 0, 0), "", Theme.Small, Theme.NightDeep,
+            RectTransform costRow = UIKit.Anchored(buttonRect, "Cost", Vector2.zero, new Vector2(1, MiddleAnchor), TextLeft, CostBottom, TextRight, CostTop);
+            UIKit.IconImage(UIKit.Pinned(costRow, "Icon", new Vector2(0, MiddleAnchor), new Vector2(CrystalIconSize, CrystalIconSize), new Vector2(0, 0)), Icon.Crystal);
+            cost = UIKit.Label(UIKit.Anchored(costRow, "Text", Vector2.zero, Vector2.one, CostTextLeft, 0, 0, 0), "", Theme.Small, Theme.NightDeep,
                 TextAlignmentOptions.MidlineLeft, wrap: false);
             button.GetComponent<ButtonLook>().Refresh();
             return button;

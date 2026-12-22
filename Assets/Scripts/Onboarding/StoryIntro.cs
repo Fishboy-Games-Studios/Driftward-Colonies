@@ -29,6 +29,8 @@ namespace Driftward.Onboarding
     */
     public sealed class StoryIntro
     {
+        private const int FirstVersionWithStoryIntro = 10;
+
         public static readonly string[] Lines =
         {
             "Out past the brightest stars, a little ship drifts through the quiet dark.",
@@ -95,7 +97,7 @@ namespace Driftward.Onboarding
         public void ReadFrom(ColonySaveData data)
         {
             Index = 0;
-            IsSeen = data != null && (data.version < 10 || data.isIntroSeen);
+            IsSeen = data != null && (data.version < FirstVersionWithStoryIntro || data.isIntroSeen);
         }
     }
 }

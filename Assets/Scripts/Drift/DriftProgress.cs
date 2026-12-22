@@ -35,6 +35,10 @@ namespace Driftward.Drift
     */
     public sealed class DriftProgress
     {
+        private const int FirstVersionWithDrift = 5;
+
+        private const int DrawSeedMultiplier = 31;
+
         private readonly DriftSettings settings;
         private readonly List<PastColony> past = new List<PastColony>();
         private readonly List<Leader> council = new List<Leader>();
@@ -117,7 +121,7 @@ namespace Driftward.Drift
         │      same seed, more progress  →  same leaders, rarer or equal
         */
         public List<Leader> DrawFor(ColonyEconomyModel model) =>
-            CouncilDraw.Draw(settings.Leaders, settings.Council, GetProgressPoints(model), unchecked(Seed * 31 + PlanetIndex));
+            CouncilDraw.Draw(settings.Leaders, settings.Council, GetProgressPoints(model), unchecked(Seed * DrawSeedMultiplier + PlanetIndex));
 
         /*
         ┌─ DriftProgress ─────────────────────────────────
@@ -189,7 +193,7 @@ namespace Driftward.Drift
             past.Clear();
             council.Clear();
             PlanetIndex = 0;
-            if (data == null || data.version < 5)
+            if (data == null || data.version < FirstVersionWithDrift)
             {
                 return;
             }

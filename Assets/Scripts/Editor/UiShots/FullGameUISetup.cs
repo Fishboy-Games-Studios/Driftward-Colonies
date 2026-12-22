@@ -27,6 +27,9 @@ namespace Driftward.EditorTools
     {
         private const string ScenePath = "Assets/Scenes/Sandbox/FullGame.unity";
 
+        private const int ReferenceWidth = 1080;
+        private const int ReferenceHeight = 1920;
+
         [MenuItem("Driftward/Set up FullGame UI")]
         public static void Run()
         {
@@ -57,7 +60,7 @@ namespace Driftward.EditorTools
             if (scaler != null)
             {
                 scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-                scaler.referenceResolution = new Vector2(1080, 1920);
+                scaler.referenceResolution = new Vector2(ReferenceWidth, ReferenceHeight);
                 scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
             }
 

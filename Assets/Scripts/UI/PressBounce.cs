@@ -23,6 +23,10 @@ namespace Driftward.UI
     */
     public sealed class PressBounce : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerClickHandler
     {
+        private const float PressSeconds = 0.08f;
+        private const float PressedScale = 0.93f;
+        private const float ReleaseSeconds = 0.32f;
+
         public System.Action OnRefused;
         private Selectable selectable;
 
@@ -36,7 +40,7 @@ namespace Driftward.UI
             }
 
             Transform buttonTransform = transform;
-            Tween.Run(buttonTransform, "scale", 0.08f, k => buttonTransform.localScale = Vector3.one * Mathf.Lerp(buttonTransform.localScale.x, 0.93f, k), Ease.ApplyOutCubic);
+            Tween.Run(buttonTransform, "scale", PressSeconds, k => buttonTransform.localScale = Vector3.one * Mathf.Lerp(buttonTransform.localScale.x, PressedScale, k), Ease.ApplyOutCubic);
         }
 
         public void OnPointerUp(PointerEventData eventData)
@@ -48,7 +52,7 @@ namespace Driftward.UI
 
             Transform buttonTransform = transform;
             float from = buttonTransform.localScale.x;
-            Tween.Run(buttonTransform, "scale", 0.32f, k => buttonTransform.localScale = Vector3.one * Mathf.LerpUnclamped(from, 1f, k), Ease.ApplyOutBack,
+            Tween.Run(buttonTransform, "scale", ReleaseSeconds, k => buttonTransform.localScale = Vector3.one * Mathf.LerpUnclamped(from, 1f, k), Ease.ApplyOutBack,
                 () => buttonTransform.localScale = Vector3.one);
         }
 

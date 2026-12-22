@@ -21,6 +21,9 @@ namespace Driftward.Tests
     // doesn't break them.
     public class ColonyEconomyModelTests
     {
+        private const string Version1Json =
+            "{\"version\":1,\"credits\":50.0,\"upgradeLevel\":3,\"savedAtUtcTicks\":639013248000000000}";
+
         private static EconomySettings MakeSettings(double startingCredits = 50) => new EconomySettings
         {
             startingCredits = startingCredits,
@@ -422,9 +425,7 @@ namespace Driftward.Tests
         public void Old_version_1_saves_get_their_upgrade_credits_back()
         {
             // Version 1 had one upgrade costing 10, then 15% more each level.
-            const string version1Json =
-                "{\"version\":1,\"credits\":50.0,\"upgradeLevel\":3,\"savedAtUtcTicks\":639013248000000000}";
-            ColonySaveData data = UnityEngine.JsonUtility.FromJson<ColonySaveData>(version1Json);
+            ColonySaveData data = UnityEngine.JsonUtility.FromJson<ColonySaveData>(Version1Json);
 
             ColonyEconomyModel model = MakeModel();
             model.LoadFrom(data);

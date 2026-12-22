@@ -28,6 +28,8 @@ namespace Driftward.UI
     */
     public sealed class ButtonLook : MonoBehaviour
     {
+        private const float DisabledIconAlpha = 0.4f;
+
         public Color Fill;
 
         [FormerlySerializedAs("DriveFill")]
@@ -163,7 +165,7 @@ namespace Driftward.UI
             {
                 if (icons[i] != null)
                 {
-                    icons[i].color = Theme.WithAlpha(iconColors[i], iconColors[i].a * 0.4f);
+                    icons[i].color = Theme.WithAlpha(iconColors[i], iconColors[i].a * DisabledIconAlpha);
                 }
             }
         }

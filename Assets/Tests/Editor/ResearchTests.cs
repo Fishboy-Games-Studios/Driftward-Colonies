@@ -24,6 +24,8 @@ namespace Driftward.Tests
     {
         private const string CatalogPath = "Assets/Data/BuildingCatalog.asset";
         private const string ResearchPath = "Assets/Data/ResearchSettings.asset";
+        private const string Version5Save = "{\"version\":5,\"credits\":500,\"level\":2,\"planetIndex\":1,\"driftSeed\":4," +
+                                            "\"pastColonies\":[{\"planetIndex\":0,\"planetName\":\"Alpha\",\"levelReached\":3,\"projectsDone\":2,\"secondsPlayed\":900}]}";
 
         private ResearchSettings settings;
         private DriftSettings driftSettings;
@@ -303,9 +305,7 @@ namespace Driftward.Tests
         [Test]
         public void A_version_5_save_loads_with_no_research()
         {
-            const string v5 = "{\"version\":5,\"credits\":500,\"level\":2,\"planetIndex\":1,\"driftSeed\":4," +
-                              "\"pastColonies\":[{\"planetIndex\":0,\"planetName\":\"Alpha\",\"levelReached\":3,\"projectsDone\":2,\"secondsPlayed\":900}]}";
-            ColonySaveData data = JsonUtility.FromJson<ColonySaveData>(v5);
+            ColonySaveData data = JsonUtility.FromJson<ColonySaveData>(Version5Save);
             ResearchLab lab = new ResearchLab(settings);
             lab.ReadFrom(data);
             DriftProgress drift = new DriftProgress(driftSettings, 1);
