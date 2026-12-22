@@ -231,7 +231,7 @@ namespace Driftward.Tests
             int sun = FindIndex(model, "sun");
             model.TryChooseUpgrade(sun, 1);
             ColonySaveData data = model.CreateSaveData(DateTime.UtcNow);
-            Assert.That(data.upgrades.Single().upgradeId, Is.EqualTo("battery"));
+            Assert.That(data.upgrades.Single().upgradeID, Is.EqualTo("battery"));
 
             ColonyEconomyModel loaded = new ColonyEconomyModel(new EconomySettings(), MakeRoster(), new BuildingRules(3, new[] { 1000 }));
             loaded.LoadFrom(data);

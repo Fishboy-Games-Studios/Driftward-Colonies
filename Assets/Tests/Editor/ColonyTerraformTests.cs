@@ -223,7 +223,7 @@ namespace Driftward.Tests
             model.TryStartProject();
             model.Tick(5);
             ColonySaveData data = model.CreateSaveData(DateTime.UtcNow);
-            Assert.That(data.projectRunning, Is.True);
+            Assert.That(data.isProjectRunning, Is.True);
             Assert.That(data.projectProgress, Is.EqualTo(30).Within(1e-9));
 
             ColonyEconomyModel again = MakeModel(0);

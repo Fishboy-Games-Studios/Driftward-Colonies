@@ -100,6 +100,16 @@ namespace Driftward.Tests
                    "\"dailyLatestSeenUtcTicks\":639328464000000000,\"dailyToday\":739963,\"giftClaimedDay\":739963,\"giftStreak\":3,\"missionDay\":739963," +
                    "\"missions\":[{\"id\":\"buy_10\",\"progress\":4.0,\"claimed\":false},{\"id\":\"play_2\",\"progress\":2.0,\"claimed\":true}]," +
                    "\"tutorialStep\":2,\"tutorialDone\":false,\"introSeen\":true,\"savedAtUtcTicks\":639328464000000000}",
+            [11] = "{\"version\":11,\"credits\":800.0,\"upgradeLevel\":0,\"buildings\":[{\"id\":\"sun_catcher\",\"count\":5},{\"id\":\"dew_collector\",\"count\":3}]," +
+                   "\"upgrades\":[{\"buildingID\":\"sun_catcher\",\"upgradeID\":\"mirror_array\"}]," +
+                   "\"level\":1,\"projectsDone\":1,\"isProjectRunning\":true,\"projectProgress\":12.5,\"crystals\":40,\"sunnySecondsLeft\":300.0," +
+                   "\"secondsPlayed\":5400.0,\"planetIndex\":4," +
+                   "\"pastColonies\":[{\"planetIndex\":3,\"planetName\":\"Tidewell\",\"levelReached\":2,\"projectsDone\":2,\"secondsPlayed\":3600.0,\"researchDone\":2}]," +
+                   "\"council\":[{\"id\":\"gardener\",\"rarity\":2},{\"id\":\"engineer\",\"rarity\":4}],\"driftSeed\":1234," +
+                   "\"researchDone\":[\"compost_beds\"],\"researchCurrent\":\"rain_gardens\",\"researchProgress\":30.0,\"communityBuilding\":\"\"," +
+                   "\"dailyLatestSeenUtcTicks\":639328464000000000,\"dailyToday\":739963,\"giftClaimedDay\":739963,\"giftStreak\":3,\"missionDay\":739963," +
+                   "\"missions\":[{\"id\":\"buy_10\",\"progress\":4.0,\"isClaimed\":false},{\"id\":\"play_2\",\"progress\":2.0,\"isClaimed\":true}]," +
+                   "\"tutorialStep\":2,\"isTutorialDone\":false,\"isIntroSeen\":true,\"savedAtUtcTicks\":639328464000000000}",
         };
 
         private string folder;
@@ -159,7 +169,7 @@ namespace Driftward.Tests
             Assert.That(GetOwned(game.Model, "cozy_home"), Is.EqualTo(2));
         }
 
-        [TestCase(3), TestCase(4), TestCase(5), TestCase(6), TestCase(7), TestCase(8), TestCase(9), TestCase(10)]
+        [TestCase(3), TestCase(4), TestCase(5), TestCase(6), TestCase(7), TestCase(8), TestCase(9), TestCase(10), TestCase(11)]
         public void Buildings_are_kept(int version)
         {
             Loaded game = LoadSample(version);
@@ -168,7 +178,7 @@ namespace Driftward.Tests
             Assert.That(GetOwned(game.Model, "dew_collector"), Is.EqualTo(3));
         }
 
-        [TestCase(4), TestCase(5), TestCase(6), TestCase(7), TestCase(8), TestCase(9), TestCase(10)]
+        [TestCase(4), TestCase(5), TestCase(6), TestCase(7), TestCase(8), TestCase(9), TestCase(10), TestCase(11)]
         public void Terraforming_and_Crystals_are_kept_from_version_4(int version)
         {
             Loaded game = LoadSample(version);
@@ -187,7 +197,7 @@ namespace Driftward.Tests
             Assert.That(LoadSample(version).Model.Crystals, Is.EqualTo(0));
         }
 
-        [TestCase(5), TestCase(6), TestCase(7), TestCase(8), TestCase(9), TestCase(10)]
+        [TestCase(5), TestCase(6), TestCase(7), TestCase(8), TestCase(9), TestCase(10), TestCase(11)]
         public void Drifting_and_the_council_are_kept_from_version_5(int version)
         {
             Loaded game = LoadSample(version);
@@ -213,7 +223,7 @@ namespace Driftward.Tests
             Assert.That(game.Drift.Council, Is.Empty);
         }
 
-        [TestCase(6), TestCase(7), TestCase(8), TestCase(9), TestCase(10)]
+        [TestCase(6), TestCase(7), TestCase(8), TestCase(9), TestCase(10), TestCase(11)]
         public void Research_is_kept_from_version_6(int version)
         {
             Loaded game = LoadSample(version);
@@ -230,7 +240,7 @@ namespace Driftward.Tests
             Assert.That(LoadSample(version).Research.DoneCount, Is.EqualTo(0));
         }
 
-        [TestCase(7), TestCase(8), TestCase(9), TestCase(10)]
+        [TestCase(7), TestCase(8), TestCase(9), TestCase(10), TestCase(11)]
         public void Daily_gift_and_missions_are_kept_from_version_7(int version)
         {
             Loaded game = LoadSample(version);
@@ -250,7 +260,7 @@ namespace Driftward.Tests
             Assert.That(game.Daily.Missions, Is.Empty);
         }
 
-        [TestCase(8), TestCase(9), TestCase(10)]
+        [TestCase(8), TestCase(9), TestCase(10), TestCase(11)]
         public void The_tutorial_step_is_kept_from_version_8(int version)
         {
             Loaded game = LoadSample(version);
@@ -265,7 +275,7 @@ namespace Driftward.Tests
             Assert.That(LoadSample(version).Tutorial.IsDone, Is.True);
         }
 
-        [TestCase(9), TestCase(10)]
+        [TestCase(9), TestCase(10), TestCase(11)]
         public void Building_upgrades_are_kept_from_version_9(int version)
         {
             Loaded game = LoadSample(version);
@@ -273,7 +283,7 @@ namespace Driftward.Tests
             Assert.That(game.Model.GetChosenUpgrade(FindIndex(game.Model, "sun_catcher"))?.id, Is.EqualTo("mirror_array"));
         }
 
-        [TestCase(1), TestCase(9), TestCase(10)]
+        [TestCase(1), TestCase(9), TestCase(10), TestCase(11)]
         public void Players_from_before_the_story_or_who_read_it_skip_it(int version)
         {
             Assert.That(LoadSample(version).Intro.IsSeen, Is.True);

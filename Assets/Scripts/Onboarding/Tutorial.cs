@@ -181,7 +181,7 @@ namespace Driftward.Onboarding
         public void WriteTo(ColonySaveData data)
         {
             data.tutorialStep = (int)Step;
-            data.tutorialDone = IsDone;
+            data.isTutorialDone = IsDone;
         }
 
         /*
@@ -209,7 +209,7 @@ namespace Driftward.Onboarding
             }
 
             Step = (TutorialStep)Math.Max(0, Math.Min(StepCount - 1, data.tutorialStep));
-            IsDone = data.tutorialDone;
+            IsDone = data.isTutorialDone;
         }
     }
 }

@@ -1132,7 +1132,7 @@ namespace Driftward.Economy
                 credits = Credits,
                 level = Level,
                 projectsDone = ProjectsDone,
-                projectRunning = IsProjectRunning,
+                isProjectRunning = IsProjectRunning,
                 projectProgress = ProjectProgress,
                 crystals = Crystals,
                 sunnySecondsLeft = SunnySecondsLeft,
@@ -1146,7 +1146,7 @@ namespace Driftward.Economy
                 BuildingUpgrade upgrade = GetChosenUpgrade(i);
                 if (upgrade != null)
                 {
-                    data.upgrades.Add(new UpgradeSaveEntry { buildingId = buildings[i].id, upgradeId = upgrade.id });
+                    data.upgrades.Add(new UpgradeSaveEntry { buildingID = buildings[i].id, upgradeID = upgrade.id });
                 }
             }
 
@@ -1169,7 +1169,7 @@ namespace Driftward.Economy
             Credits = Math.Max(0, data.credits);
             Level = Math.Max(0, Math.Min(data.level, rules.Levels.Length - 1));
             ProjectsDone = Math.Max(0, Math.Min(data.projectsDone, rules.Projects.Length));
-            IsProjectRunning = data.projectRunning && CurrentProject != null;
+            IsProjectRunning = data.isProjectRunning && CurrentProject != null;
             ProjectProgress = IsProjectRunning ? Math.Max(0, data.projectProgress) : 0;
             Crystals = Math.Max(0, data.crystals);
             SunnySecondsLeft = Math.Max(0, data.sunnySecondsLeft);
@@ -1182,9 +1182,9 @@ namespace Driftward.Economy
                 // By id, so reordering the catalog or its upgrades is safe. Unknown ones are skipped.
                 foreach (UpgradeSaveEntry entry in data.upgrades)
                 {
-                    int index = entry != null ? FindBuildingIndex(entry.buildingId) : -1;
+                    int index = entry != null ? FindBuildingIndex(entry.buildingID) : -1;
                     int choice = index >= 0 && buildings[index].upgrades != null
-                        ? buildings[index].upgrades.FindIndex(u => u != null && u.id == entry.upgradeId)
+                        ? buildings[index].upgrades.FindIndex(u => u != null && u.id == entry.upgradeID)
                         : -1;
                     if (choice >= 0)
                     {

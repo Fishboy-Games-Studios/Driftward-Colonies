@@ -75,7 +75,7 @@ namespace Driftward.Save
             string problem = null;
             try
             {
-                data = JsonUtility.FromJson<ColonySaveData>(File.ReadAllText(path));
+                data = ColonySaveData.ReadJson(File.ReadAllText(path));
             }
             catch (Exception exception)
             {

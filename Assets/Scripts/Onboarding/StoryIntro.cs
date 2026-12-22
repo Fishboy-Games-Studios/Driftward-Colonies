@@ -83,7 +83,7 @@ namespace Driftward.Onboarding
 
         // ─── saving ──────────────────────────────────────────────────────
 
-        public void WriteTo(ColonySaveData data) => data.introSeen = IsSeen;
+        public void WriteTo(ColonySaveData data) => data.isIntroSeen = IsSeen;
 
         /*
         ┌─ StoryIntro ────────────────────────────────────
@@ -95,7 +95,7 @@ namespace Driftward.Onboarding
         public void ReadFrom(ColonySaveData data)
         {
             Index = 0;
-            IsSeen = data != null && (data.version < 10 || data.introSeen);
+            IsSeen = data != null && (data.version < 10 || data.isIntroSeen);
         }
     }
 }

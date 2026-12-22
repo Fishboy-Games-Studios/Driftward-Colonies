@@ -226,7 +226,7 @@ namespace Driftward.Daily
             data.giftClaimedDay = GiftClaimedDay;
             data.giftStreak = Streak;
             data.missionDay = MissionDay;
-            data.missions = missions.Select(m => new MissionSave { id = m.Definition.id, progress = m.Progress, claimed = m.IsClaimed }).ToList();
+            data.missions = missions.Select(m => new MissionSave { id = m.Definition.id, progress = m.Progress, isClaimed = m.IsClaimed }).ToList();
         }
 
         /*
@@ -260,7 +260,7 @@ namespace Driftward.Daily
                 MissionDefinition definition = savedMission == null ? null : settings.FindMission(savedMission.id);
                 if (definition != null)
                 {
-                    missions.Add(new Mission(definition, Math.Min(definition.target, savedMission.progress), savedMission.claimed));
+                    missions.Add(new Mission(definition, Math.Min(definition.target, savedMission.progress), savedMission.isClaimed));
                 }
             }
         }

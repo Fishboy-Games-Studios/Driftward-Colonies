@@ -71,7 +71,7 @@ namespace Driftward.Tests
             StoryIntro loaded = new StoryIntro();
             loaded.ReadFrom(data);
 
-            Assert.That(data.introSeen, Is.True);
+            Assert.That(data.isIntroSeen, Is.True);
             Assert.That(loaded.IsSeen, Is.True);
         }
 
@@ -79,7 +79,7 @@ namespace Driftward.Tests
         public void A_save_where_it_was_not_finished_shows_it_again()
         {
             StoryIntro loaded = new StoryIntro();
-            loaded.ReadFrom(new ColonySaveData { version = ColonySaveData.CurrentVersion, introSeen = false });
+            loaded.ReadFrom(new ColonySaveData { version = ColonySaveData.CurrentVersion, isIntroSeen = false });
 
             Assert.That(loaded.IsSeen, Is.False);
         }

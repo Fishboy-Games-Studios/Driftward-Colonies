@@ -45,7 +45,7 @@ namespace Driftward.Tests
             model.LoadFrom(new ColonySaveData
             {
                 version = ColonySaveData.CurrentVersion, credits = 100, level = level, projectsDone = projects,
-                projectRunning = running, projectProgress = progress, secondsPlayed = 3600,
+                isProjectRunning = running, projectProgress = progress, secondsPlayed = 3600,
             });
             return model;
         }
