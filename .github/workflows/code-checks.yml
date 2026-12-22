@@ -1,0 +1,30 @@
+# C# code standards (AGENTS.md, "Code standards"), on the lines a PR adds or changes.
+# Reads syntax only, so it needs the .NET SDK but no Unity license.
+name: Code checks
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  code-checks:
+    name: Code checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+      BASE_REF: ${{ github.base_ref }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the check compares against the base branch
+          lfs: false
+      - name: Build the checker
+        run: dotnet build tools/ci/check_code --nologo -v quiet
+      - name: Check the checker against its samples
+        run: dotnet run --no-build --project tools/ci/check_code -- --self-test
+      - name: Check the changed C#
+        run: dotnet run --no-build --project tools/ci/check_code -- --base "origin/$BASE_REF"

@@ -1,0 +1,68 @@
+// Settings for tools/ci/check_code, which checks C# against the code standards in AGENTS.md.
+// Change a rule here, in a PR, instead of working around it in code.
+{
+  // Folders the checker reads, and folders inside them it skips.
+  "include": ["Assets/"],
+  "exclude": ["Assets/TextMesh Pro/", "Assets/Plugins/"],
+  "testPaths": ["Assets/Tests/"],
+
+  // Turn a rule off, or make it a flag (printed, never fails) or a failure:
+  //   "nesting": "off"      "named-numbers": "flag"      "one-thing": "fail"
+  // Rule names are the ones the checker prints. Rules not listed here keep their normal behaviour.
+  "rules": {},
+
+  // namespace-folder: Assets/Scripts/<Folder>/ is namespace Driftward.<Folder>, except these.
+  "namespaceRoot": "Driftward",
+  "scriptsPath": "Assets/Scripts/",
+  "namespacePaths": {
+    "Assets/Scripts/Editor/": "Driftward.EditorTools",
+    "Assets/Tests/": "Driftward.Tests"
+  },
+
+  // full-words: the only one-letter names allowed, and short forms that must be spelled out.
+  "shortNamesAllowed": ["i", "j", "k", "x", "y", "z"],
+  "abbreviationsBanned": [
+    "rt", "go", "btn", "img", "pos", "idx", "cnt", "tmp", "val", "obj",
+    "str", "num", "mgr", "cfg", "ctx", "src", "dst", "cur"
+  ],
+
+  // named-numbers: numbers that may be written inline. Test inputs and expected values are exempt.
+  "numbersAllowed": [0, 1, -1],
+  "numberExemptPaths": ["Assets/Tests/"],
+
+  // nesting: blocks allowed inside each other within one method.
+  "maxNesting": 3,
+
+  // method-verb: every method starts with one of these. To add a verb, add it here with a
+  // comment saying what it means and how it differs from the ones already listed.
+  "methodVerbs": [
+    "Get", "Set", "Build", "Show", "Hide", "Try", "Is", "Has", "Can", "Should", "Add", "Remove",
+    "Update", "Refresh", "Create", "Find", "Read", "Write", "Save", "Load", "Apply", "Run",
+    "Draw", "Format", "Open", "Close", "Start", "Stop", "Play", "Buy", "Claim", "Skip", "Tick",
+    "Clamp", "Describe", "Make", "Score",
+    // Handles an event or a Unity message: OnTabChanged, OnEnable.
+    "On"
+  ],
+  // Static helpers that build UI or look things up keep short noun names: UiKit.Box, Icons.For.
+  "verbExemptClasses": ["UiKit", "Icons", "Theme"],
+  // Names Unity or .NET chooses.
+  "verbExemptMethods": ["Awake", "LateUpdate", "FixedUpdate", "Reset", "Dispose", "Main"],
+
+  // bool-prefix: how a bool's name starts. Methods may also use Try when they hand back a result.
+  "boolPrefixes": ["Is", "Has", "Can", "Should"],
+  "boolMethodPrefixes": ["Is", "Has", "Can", "Should", "Try"],
+
+  // acronym-caps: written in capitals wherever they appear in a name (buildingID, ColonyHUD).
+  // A name that starts with one in camelCase stays lowercase: id, uiShell.
+  "acronyms": ["UI", "HUD", "ID"],
+
+  // type-suffix: how the name of a class ends, by what it extends.
+  "baseTypeSuffixes": {
+    "MinigameBase": ["Minigame"],
+    "ScriptableObject": ["Settings", "Definition", "Catalog"]
+  },
+
+  // one-thing: a method is flagged past these.
+  "oneThingMaxBranches": 10,
+  "oneThingMaxParagraphs": 6
+}

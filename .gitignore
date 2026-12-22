@@ -27,6 +27,7 @@ crashlytics-build.properties
 .idea/
 .gradle/
 *.csproj
+!/tools/**/*.csproj
 *.sln
 *.slnx
 *.suo
@@ -65,3 +66,7 @@ Thumbs.db
 
 # Personal editor settings
 .vscode/
+
+# Build output of the command-line tools
+/tools/**/bin/
+/tools/**/obj/
