@@ -1,9 +1,6 @@
 /*
 ╔═ IceVeinMinigame.cs ══════════════════════════════════════════════════════════════════
 ║  minigames · Ice Vein
-╠═ declares ════════════════════════════════════════════════════════════════════════════
-║      IceVeinRules      static class
-║      IceVeinMinigame   MinigameBase
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
 ║      MinigameRunner  →  Ice Vein asset's prefab
 ╚═══════════════════════════════════════════════════════════════════════════════════════
@@ -16,50 +13,6 @@ using UnityEngine.UI;
 namespace Driftward.Minigames
 {
     /*
-    ┏━ IceVeinRules ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃  holds the Ice Vein block taps and scoring
-    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      static class
-    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      Blocks   const int   8
-    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      HitsFor(int)   →  int
-    ┃      TotalHits()    →  int
-    ┃      Score(int)     →  float
-    */
-    public static class IceVeinRules
-    {
-        public const int Blocks = 8;
-
-        /*
-        ┌─ IceVeinRules ──────────────────────────────────
-        │  taps to crack a block, varying the rhythm
-        ├─ example ───────────────────────────────────────
-        │      block 0  →  2; block 2  →  3
-        */
-        public static int HitsFor(int i) => i % 3 == 2 ? 3 : 2;
-
-        public static int TotalHits()
-        {
-            int total = 0;
-            for (int i = 0; i < Blocks; i++)
-            {
-                total += HitsFor(i);
-            }
-
-            return total;
-        }
-
-        /*
-        ┌─ IceVeinRules ──────────────────────────────────
-        │  share of the vein freed; every tap counts
-        ├─ example ───────────────────────────────────────
-        │      9 of 18 taps  →  0.5
-        */
-        public static float Score(int hits) => Mathf.Clamp01(hits / (float)TotalHits());
-    }
-
-    /*
     ┏━ IceVeinMinigame ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃  lights ice blocks in turn for the player to crack open
     ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -71,6 +24,13 @@ namespace Driftward.Minigames
     */
     public sealed class IceVeinMinigame : MinigameBase
     {
+        private const int ZigZagSides = 2;
+        private const float ZigZagShare = 0.15f;
+        private const int CenterDivisor = 2;
+        private const float BlockCenter = 0.5f;
+        private const float BlockWidthShare = 0.55f;
+        private const int BlockGap = 12;
+
         private static readonly Color Ice = Theme.Hex("#cfeefb");
         private static readonly Color Glow = Theme.Sky;
         private static readonly Color Water = Theme.Hex("#3d86b8");
@@ -86,17 +46,17 @@ namespace Driftward.Minigames
         {
             current = hitsOnCurrent = hits = 0;
             blocks.Clear();
-            MinigameLook.Backdrop(Area, "Rock", Theme.Hex("#4a3f44"));
-            float h = Area.rect.height / IceVeinRules.Blocks;
+            MinigameLook.AddBackdrop(Area, "Rock", Theme.Hex("#4a3f44"));
+            float blockHeight = Area.rect.height / IceVeinRules.Blocks;
             for (int i = 0; i < IceVeinRules.Blocks; i++)
             {
                 // The vein zig-zags so the thumb has to move a little.
-                float x = (i % 2 == 0 ? -1 : 1) * Area.rect.width * 0.15f;
-                float y = Area.rect.height / 2 - h * (i + 0.5f);
+                float x = (i % ZigZagSides == 0 ? -1 : 1) * Area.rect.width * ZigZagShare;
+                float y = Area.rect.height / CenterDivisor - blockHeight * (i + BlockCenter);
                 int index = i;
-                Button block = UiKit.Button(UiKit.Box(Area, $"Ice{i}", new Vector2(Area.rect.width * 0.55f, h - 12), new Vector2(x, y)), "", Theme.Title, Ice,
-                    () => Hit(index));
-                block.GetComponent<ButtonLook>().DriveFill = false;
+                Button block = UIKit.Button(UIKit.Box(Area, $"Ice{i}", new Vector2(Area.rect.width * BlockWidthShare, blockHeight - BlockGap), new Vector2(x, y)), "", Theme.Title, Ice,
+                    () => OnBlockTapped(index));
+                block.GetComponent<ButtonLook>().ShouldDriveFill = false;
                 blocks.Add(block);
             }
 
@@ -107,7 +67,7 @@ namespace Driftward.Minigames
         {
         }
 
-        private void Hit(int index)
+        private void OnBlockTapped(int index)
         {
             if (IsFinished || index != current)
             {
@@ -116,13 +76,13 @@ namespace Driftward.Minigames
 
             hits++;
             hitsOnCurrent++;
-            if (hitsOnCurrent >= IceVeinRules.HitsFor(current))
+            if (hitsOnCurrent >= IceVeinRules.GetHitsFor(current))
             {
                 current++;
                 hitsOnCurrent = 0;
                 if (current >= IceVeinRules.Blocks)
                 {
-                    Finish();
+                    StopRound();
                 }
             }
 
@@ -133,10 +93,10 @@ namespace Driftward.Minigames
         {
             for (int i = 0; i < blocks.Count; i++)
             {
-                var image = blocks[i].GetComponent<Image>();
+                Image image = blocks[i].GetComponent<Image>();
                 image.color = i < current ? Water : i == current ? Glow : Ice;
-                int left = i == current ? IceVeinRules.HitsFor(i) - hitsOnCurrent : 0;
-                UiKit.SetLabel(blocks[i], i == current ? new string('•', left) : "");
+                int left = i == current ? IceVeinRules.GetHitsFor(i) - hitsOnCurrent : 0;
+                UIKit.SetLabel(blocks[i], i == current ? new string('•', left) : "");
             }
         }
 

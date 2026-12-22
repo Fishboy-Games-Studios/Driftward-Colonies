@@ -1,9 +1,6 @@
-﻿/*
+/*
 ╔═ ColonyEconomyModel.cs ═══════════════════════════════════════════════════════════════
 ║  game logic · economy
-╠═ declares ════════════════════════════════════════════════════════════════════════════
-║      EconomySettings      class
-║      ColonyEconomyModel   class
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
 ║      ColonyEconomy  →  one model per colony
 ╚═══════════════════════════════════════════════════════════════════════════════════════
@@ -14,23 +11,6 @@ using Driftward.Save;
 
 namespace Driftward.Economy
 {
-    /*
-    ┏━ EconomySettings ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃  holds colony-wide tuning; buildings' numbers live in the catalog
-    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      startingCredits   double   50
-    ┃      maxOfflineHours   double   8 h cap on offline pay
-    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      ColonyEconomy   serialized, tuned in the Inspector
-    */
-    [Serializable]
-    public class EconomySettings
-    {
-        public double startingCredits = 50;
-
-        public double maxOfflineHours = 8;
-    }
-
     /*
     ┏━ ColonyEconomyModel ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃  runs the resource chain, Happiness, levels, terraforming and credits
@@ -64,20 +44,37 @@ namespace Driftward.Economy
     ┃      LevelReached       event Action<int>   new level
     ┃      ProjectFinished    event Action<TerraformProjectDefinition>
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      TryBuy(int)                      →  bool
-    ┃      TryStartProject()                →  bool
-    ┃      Tick(double)                     →  void
-    ┃      ApplyOfflineEarnings(TimeSpan)   →  double
-    ┃      ToSaveData(DateTime)             →  ColonySaveData
-    ┃      LoadFrom(ColonySaveData)         →  void
+    ┃      TryBuy(int)                     →  bool
+    ┃      TryStartProject()               →  bool
+    ┃      Tick(double)                    →  void
+    ┃      ApplyOfflineEarnings(TimeSpan)  →  double
+    ┃      CreateSaveData(DateTime)        →  ColonySaveData
+    ┃      LoadFrom(ColonySaveData)        →  void
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      ColonyEconomy.Awake, tests, balance sim   lives for the scene
+    ┃      ColonyEconomy.CreateColony, tests, balance sim   one per colony, replaced on drift
     */
     public class ColonyEconomyModel
     {
         private static readonly ResourceType[] AllResources = (ResourceType[])Enum.GetValues(typeof(ResourceType));
 
         private const int MaxPasses = 200;
+        private const int MaxTimeSteps = 100000;
+
+        // A sliver of time, so a moment exactly at sunset counts as night.
+        private const double PhaseNudge = 1e-6;
+        private const double LevelRequirementTolerance = 1e-6;
+        private const double SettledEfficiencyChange = 1e-9;
+        private const double SmallestTimeStep = 1e-12;
+
+        private const int SecondsPerMinute = 60;
+        private const double SecondsPerHour = 3600.0;
+
+        private const int MilestoneOutputMultiplier = 2;
+
+        private const int FirstVersionWithBuildings = 2;
+        private const int FirstVersionWithCozyRoster = 3;
+        private const int Version1UpgradeBaseCost = 10;
+        private const double Version1UpgradeCostGrowth = 1.15;
 
         private readonly EconomySettings settings;
         private readonly IReadOnlyList<BuildingDefinition> buildings;
@@ -94,14 +91,14 @@ namespace Driftward.Economy
         private double creditsBonus = 1;
         private readonly double[] outputBonus = new double[AllResources.Length];
 
-        // The building's numbers after its chosen upgrade (see RebuildEffective).
+        // The building's numbers after its chosen upgrade (see UpdateEffectiveNumbers).
         private readonly int[] chosenUpgrade;
         private readonly List<ResourceAmount>[] effUses;
         private readonly List<ResourceAmount>[] effMakes;
         private readonly double[] effCredits;
         private readonly double[] effCheers;
         private readonly bool[] effGlows;
-        private bool night;
+        private bool isNight;
 
         /*
         ┌─ ColonyEconomyModel ────────────────────────────
@@ -111,6 +108,7 @@ namespace Driftward.Economy
         │      buildings   IReadOnlyList<BuildingDefinition>
         │      rules       BuildingRules     null for Default
         │      modifiers   ColonyModifiers   null for none, as on the first planet
+        │      planet      PlanetRules       null for Plain
         */
         public ColonyEconomyModel(EconomySettings settings, IReadOnlyList<BuildingDefinition> buildings, BuildingRules rules = null,
             ColonyModifiers modifiers = null, PlanetRules planet = null)
@@ -123,17 +121,17 @@ namespace Driftward.Economy
             Modifiers = BaseModifiers;
             owned = new int[this.buildings.Count];
             efficiency = new double[this.buildings.Count];
-            int n = this.buildings.Count;
-            chosenUpgrade = new int[n];
-            effUses = new List<ResourceAmount>[n];
-            effMakes = new List<ResourceAmount>[n];
-            effCredits = new double[n];
-            effCheers = new double[n];
-            effGlows = new bool[n];
-            ClearUpgrades();
+            int buildingCount = this.buildings.Count;
+            chosenUpgrade = new int[buildingCount];
+            effUses = new List<ResourceAmount>[buildingCount];
+            effMakes = new List<ResourceAmount>[buildingCount];
+            effCredits = new double[buildingCount];
+            effCheers = new double[buildingCount];
+            effGlows = new bool[buildingCount];
+            RemoveChosenUpgrades();
             Credits = settings.startingCredits + Math.Max(0, Modifiers.StartingCredits);
-            ResetToStartingCounts();
-            Recalculate();
+            SetStartingCounts();
+            RefreshRates();
         }
 
         public PlanetRules Planet { get; }
@@ -151,7 +149,7 @@ namespace Driftward.Economy
         public void SetExtraModifiers(ColonyModifiers extra)
         {
             Modifiers = new ColonyModifiers().Add(BaseModifiers).Add(extra);
-            Recalculate();
+            RefreshRates();
         }
 
         public bool TrySpendCredits(double amount)
@@ -203,17 +201,17 @@ namespace Driftward.Economy
 
         /*
         ┌─ ColonyEconomyModel ────────────────────────────
-        │  supply over demand, at most 1
+        │  divides supply by demand, at most 1
         ├─ example ───────────────────────────────────────
         │      Water 3 of 4 needed  →  0.75; nothing needs it  →  1
         */
-        public double GetSatisfaction(ResourceType resource) => Satisfaction(supply[(int)resource], demand[(int)resource]);
+        public double GetSatisfaction(ResourceType resource) => ScoreSatisfaction(supply[(int)resource], demand[(int)resource]);
 
         public double GetEfficiency(int index) => efficiency[index];
 
         public double GetCreditsPerSecond(int index) =>
             owned[index] * effCredits[index] * efficiency[index] * GetMultiplier(index) *
-            (buildings[index].happinessAffectsIncome ? incomeMultiplier : 1) * creditsBonus;
+            (buildings[index].isIncomeAffectedByHappiness ? incomeMultiplier : 1) * creditsBonus;
 
         // ─── colonists and happiness ─────────────────────────────────────
 
@@ -229,11 +227,11 @@ namespace Driftward.Economy
 
         /*
         ┌─ ColonyEconomyModel ────────────────────────────
-        │  extra credits per second from one more of a building
+        │  measures extra credits per second from one more of a building
         ├─ example ───────────────────────────────────────
         │      Hab Dome at 2/s each, fully supplied  →  2
         */
-        public double PreviewCreditsPerSecondGain(int index)
+        public double GetCreditsPerSecondGain(int index)
         {
             if (index < 0 || index >= owned.Length)
             {
@@ -242,10 +240,10 @@ namespace Driftward.Economy
 
             double before = creditsPerSecond;
             owned[index]++;
-            Recalculate();
+            RefreshRates();
             double after = creditsPerSecond;
             owned[index]--;
-            Recalculate();
+            RefreshRates();
             return after - before;
         }
 
@@ -253,22 +251,22 @@ namespace Driftward.Economy
 
         /*
         ┌─ ColonyEconomyModel ────────────────────────────
-        │  price of the next one, growing with each owned
+        │  prices the next one, growing with each owned
         ├─ example ───────────────────────────────────────
         │      base 10, ×1.15, own 2 past starting  →  13.225
         */
         public double GetCost(int index)
         {
-            BuildingDefinition b = buildings[index];
-            int bought = Math.Max(0, owned[index] - b.startingCount);
-            return b.baseCost * Math.Pow(b.costGrowth, bought) * Modifiers.CostMultiplier;
+            BuildingDefinition building = buildings[index];
+            int bought = Math.Max(0, owned[index] - building.startingCount);
+            return building.baseCost * Math.Pow(building.costGrowth, bought) * Modifiers.CostMultiplier;
         }
 
         /*
         ┌─ ColonyEconomyModel ────────────────────────────
-        │  false for the Landing Pod and other planets' signature buildings
+        │  returns false for the Landing Pod or another planet's signature building
         */
-        public bool IsPurchasable(int index) => buildings[index].purchasable && IsAvailableHere(index);
+        public bool IsPurchasable(int index) => buildings[index].isPurchasable && IsAvailableHere(index);
 
         public bool IsAvailableHere(int index) =>
             string.IsNullOrEmpty(buildings[index].onlyOnPlanet) || buildings[index].onlyOnPlanet == Planet.id;
@@ -277,9 +275,9 @@ namespace Driftward.Economy
 
         /*
         ┌─ ColonyEconomyModel ────────────────────────────
-        │  true when one more fits, credits aside
+        │  checks one more fits, credits aside
         */
-        public bool CanBuildMore(int index) => IsPurchasable(index) && IsUnlocked(index) && !NeedsFreePlot(index) && !IsAtLimit(index);
+        public bool CanBuildMore(int index) => IsPurchasable(index) && IsUnlocked(index) && !IsWaitingForPlot(index) && !IsAtLimit(index);
 
         public bool CanAfford(int index) => CanBuildMore(index) && Credits >= GetCost(index);
 
@@ -296,7 +294,7 @@ namespace Driftward.Economy
                 int used = 0;
                 for (int i = 0; i < owned.Length; i++)
                 {
-                    if (buildings[i].purchasable && owned[i] > 0)
+                    if (buildings[i].isPurchasable && owned[i] > 0)
                     {
                         used++;
                     }
@@ -308,9 +306,9 @@ namespace Driftward.Economy
 
         /*
         ┌─ ColonyEconomyModel ────────────────────────────
-        │  true when a new kind needs a plot and every plot is taken
+        │  checks a new kind needs a plot but none is free
         */
-        public bool NeedsFreePlot(int index) => HasPlotLimit && owned[index] == 0 && PlotsUsed >= PlotsTotal;
+        public bool IsWaitingForPlot(int index) => HasPlotLimit && owned[index] == 0 && PlotsUsed >= PlotsTotal;
 
         /*
         ┌─ ColonyEconomyModel ────────────────────────────
@@ -334,14 +332,11 @@ namespace Driftward.Economy
 
         // ─── night ───────────────────────────────────────────────────────
 
-        public bool IsNight => night;
+        public bool IsNight => isNight;
 
-        public double SecondsToDayChange => Planet.SecondsToNextChange(SecondsPlayed + PhaseNudge) + PhaseNudge;
+        public double SecondsToDayChange => Planet.GetSecondsToNextChange(SecondsPlayed + PhaseNudge) + PhaseNudge;
 
-        // A sliver of time, so a moment exactly at sunset counts as night.
-        private const double PhaseNudge = 1e-6;
-
-        public bool GlowsAtNight(int index) => effGlows[index];
+        public bool IsGlowingAtNight(int index) => effGlows[index];
 
         // ─── upgrades ────────────────────────────────────────────────────
 
@@ -358,7 +353,7 @@ namespace Driftward.Economy
 
         /*
         ┌─ ColonyEconomyModel ────────────────────────────
-        │  prices an upgrade, with leader and research discounts
+        │  prices an upgrade with every cost discount applied
         */
         public double GetUpgradeCost(int index, int choice) => GetUpgrade(index, choice).cost * Modifiers.CostMultiplier;
 
@@ -377,8 +372,8 @@ namespace Driftward.Economy
 
             Credits -= cost;
             chosenUpgrade[index] = choice;
-            RebuildEffective(index);
-            Recalculate();
+            UpdateEffectiveNumbers(index);
+            RefreshRates();
             return true;
         }
 
@@ -390,69 +385,88 @@ namespace Driftward.Economy
 
         public double GetBaseCheers(int index) => effCheers[index];
 
-        private void ClearUpgrades()
+        private void RemoveChosenUpgrades()
         {
             for (int i = 0; i < chosenUpgrade.Length; i++)
             {
                 chosenUpgrade[i] = -1;
-                RebuildEffective(i);
+                UpdateEffectiveNumbers(i);
             }
         }
 
         // Works out one building's numbers with its chosen upgrade, if any.
-        private void RebuildEffective(int i)
+        private void UpdateEffectiveNumbers(int i)
         {
-            BuildingDefinition b = buildings[i];
-            BuildingUpgrade u = GetChosenUpgrade(i);
-            double outMul = u?.outputMultiplier ?? 1;
-            double useMul = u?.useMultiplier ?? 1;
-            effUses[i] = new List<ResourceAmount>();
-            foreach (ResourceAmount a in (IEnumerable<ResourceAmount>)b.uses ?? Array.Empty<ResourceAmount>())
+            BuildingDefinition building = buildings[i];
+            BuildingUpgrade upgrade = GetChosenUpgrade(i);
+            double outMul = upgrade?.outputMultiplier ?? 1;
+            double useMul = upgrade?.useMultiplier ?? 1;
+            effUses[i] = BuildEffectiveUses(building, useMul);
+            effMakes[i] = BuildEffectiveMakes(building, outMul);
+            AddExtraMakes(effMakes[i], upgrade);
+            effCredits[i] = building.creditsPerSecond * outMul + (upgrade?.extraCredits ?? 0);
+            effCheers[i] = building.cheers * (upgrade?.cheersMultiplier ?? 1) + (upgrade?.extraCheers ?? 0);
+            effGlows[i] = building.isGlowingAtNight || (upgrade != null && upgrade.isGlowingAtNight);
+        }
+
+        private static List<ResourceAmount> BuildEffectiveUses(BuildingDefinition building, double useMul)
+        {
+            List<ResourceAmount> uses = new List<ResourceAmount>();
+            foreach (ResourceAmount input in (IEnumerable<ResourceAmount>)building.uses ?? Array.Empty<ResourceAmount>())
             {
-                if (a != null && a.amount * useMul > 0)
+                if (input != null && input.amount * useMul > 0)
                 {
-                    effUses[i].Add(new ResourceAmount(a.resource, a.amount * useMul));
+                    uses.Add(new ResourceAmount(input.resource, input.amount * useMul));
                 }
             }
 
-            effMakes[i] = new List<ResourceAmount>();
-            foreach (ResourceAmount a in (IEnumerable<ResourceAmount>)b.makes ?? Array.Empty<ResourceAmount>())
+            return uses;
+        }
+
+        private static List<ResourceAmount> BuildEffectiveMakes(BuildingDefinition building, double outMul)
+        {
+            List<ResourceAmount> makes = new List<ResourceAmount>();
+            foreach (ResourceAmount output in (IEnumerable<ResourceAmount>)building.makes ?? Array.Empty<ResourceAmount>())
             {
-                if (a != null)
+                if (output != null)
                 {
-                    effMakes[i].Add(new ResourceAmount(a.resource, a.amount * outMul));
+                    makes.Add(new ResourceAmount(output.resource, output.amount * outMul));
                 }
             }
 
-            if (u?.extraMakes != null)
-            {
-                foreach (ResourceAmount extra in u.extraMakes)
-                {
-                    if (extra == null || extra.amount <= 0)
-                    {
-                        continue;
-                    }
+            return makes;
+        }
 
-                    ResourceAmount same = effMakes[i].Find(m => m.resource == extra.resource);
-                    if (same != null)
-                    {
-                        same.amount += extra.amount;
-                    }
-                    else
-                    {
-                        effMakes[i].Add(new ResourceAmount(extra.resource, extra.amount));
-                    }
-                }
+        // Adds an upgrade's extra outputs, merging into a resource already made.
+        private static void AddExtraMakes(List<ResourceAmount> makes, BuildingUpgrade upgrade)
+        {
+            if (upgrade?.extraMakes == null)
+            {
+                return;
             }
 
-            effCredits[i] = b.creditsPerSecond * outMul + (u?.extraCredits ?? 0);
-            effCheers[i] = b.cheers * (u?.cheersMultiplier ?? 1) + (u?.extraCheers ?? 0);
-            effGlows[i] = b.glowsAtNight || (u != null && u.glowsAtNight);
+            foreach (ResourceAmount extra in upgrade.extraMakes)
+            {
+                if (extra == null || extra.amount <= 0)
+                {
+                    continue;
+                }
+
+                ResourceAmount same = makes.Find(m => m.resource == extra.resource);
+                if (same != null)
+                {
+                    same.amount += extra.amount;
+                }
+                else
+                {
+                    makes.Add(new ResourceAmount(extra.resource, extra.amount));
+                }
+            }
         }
 
         /*
         ┌─ ColonyEconomyModel ────────────────────────────
-        │  unlocked by owning enough of the buyable one above
+        │  checks enough of the buyable one above is owned
         ├─ example ───────────────────────────────────────
         │      first buyable, HQ, or already owned  →  true
         */
@@ -475,7 +489,7 @@ namespace Driftward.Economy
             }
 
             // The first building of a new level opens with the level itself.
-            int previous = PreviousPurchasable(index);
+            int previous = FindPreviousPurchasable(index);
             return previous < 0 ||
                    buildings[previous].requiredLevel < buildings[index].requiredLevel ||
                    owned[previous] >= rules.UnlockAtPreviousCount;
@@ -496,23 +510,23 @@ namespace Driftward.Economy
 
         public ColonyLevelDefinition NextLevel => Level + 1 < rules.Levels.Length ? rules.Levels[Level + 1] : null;
 
-        public bool HasPopulationForNextLevel => NextLevel != null && Population >= NextLevel.population - 1e-6;
+        public bool HasPopulationForNextLevel => NextLevel != null && Population >= NextLevel.population - LevelRequirementTolerance;
 
-        public bool HasHappinessForNextLevel => NextLevel != null && Happiness >= NextLevel.happiness - 1e-6;
+        public bool HasHappinessForNextLevel => NextLevel != null && Happiness >= NextLevel.happiness - LevelRequirementTolerance;
 
         public event Action<int> LevelReached;
 
         // Moves up as many levels as the colony now qualifies for.
-        private void CheckLevelUp()
+        private void ApplyLevelUps()
         {
-            while (NextLevel != null && MeetsNextLevel())
+            while (NextLevel != null && IsReadyForNextLevel())
             {
                 Level++;
                 LevelReached?.Invoke(Level);
             }
         }
 
-        private bool MeetsNextLevel() => HasPopulationForNextLevel && HasHappinessForNextLevel && HasProjectForNextLevel;
+        private bool IsReadyForNextLevel() => HasPopulationForNextLevel && HasHappinessForNextLevel && HasProjectForNextLevel;
 
         public bool HasProjectForNextLevel => NextLevel != null && ProjectsNeededForNextLevel.Count == 0;
 
@@ -529,17 +543,17 @@ namespace Driftward.Economy
         {
             get
             {
-                var needed = new List<TerraformProjectDefinition>();
+                List<TerraformProjectDefinition> needed = new List<TerraformProjectDefinition>();
                 if (NextLevel?.requiredProjects == null)
                 {
                     return needed;
                 }
 
-                foreach (TerraformProjectDefinition p in rules.Projects)
+                foreach (TerraformProjectDefinition project in rules.Projects)
                 {
-                    if (NextLevel.requiredProjects.Contains(p.id) && !IsProjectDone(p.id))
+                    if (NextLevel.requiredProjects.Contains(project.id) && !IsProjectDone(project.id))
                     {
-                        needed.Add(p);
+                        needed.Add(project);
                     }
                 }
 
@@ -549,7 +563,7 @@ namespace Driftward.Economy
 
         /*
         ┌─ ColonyEconomyModel ────────────────────────────
-        │  how far along a project looks, 0 to 1, for visuals
+        │  measures how far along a project looks, 0 to 1, for visuals
         ├─ example ───────────────────────────────────────
         │      done  →  1; running at 40%  →  0.4; not started  →  0
         */
@@ -592,7 +606,7 @@ namespace Driftward.Economy
 
         /*
         ┌─ ColonyEconomyModel ────────────────────────────
-        │  progress per second from spare resources
+        │  sums project progress per second from spare resources
         ├─ example ───────────────────────────────────────
         │      feeds Sunlight 1, 10 spare Sunlight/s  →  10
         */
@@ -618,7 +632,7 @@ namespace Driftward.Economy
 
         /*
         ┌─ ColonyEconomyModel ────────────────────────────
-        │  seconds until the running project finishes at today's rate
+        │  estimates seconds until the running project finishes at today's rate
         ├─ example ───────────────────────────────────────
         │      600 left, 10/s  →  60; not moving  →  ∞
         */
@@ -633,7 +647,7 @@ namespace Driftward.Economy
 
         /*
         ┌─ ColonyEconomyModel ────────────────────────────
-        │  what buildings make beyond what others use, per second
+        │  measures what buildings make beyond what others use, per second
         ├─ example ───────────────────────────────────────
         │      Sunlight 12 made, 8 used  →  4; short  →  0
         */
@@ -679,43 +693,43 @@ namespace Driftward.Economy
 
         private TerraformProjectDefinition FindProject(string id)
         {
-            foreach (TerraformProjectDefinition p in rules.Projects)
+            foreach (TerraformProjectDefinition project in rules.Projects)
             {
-                if (p.id == id)
+                if (project.id == id)
                 {
-                    return p;
+                    return project;
                 }
             }
 
             return null;
         }
 
-        private void FinishProject()
+        private void CloseProject()
         {
             TerraformProjectDefinition done = CurrentProject;
             ProjectsDone++;
             IsProjectRunning = false;
             ProjectProgress = 0;
-            Recalculate();
+            RefreshRates();
             ProjectFinished?.Invoke(done);
-            CheckLevelUp();
+            ApplyLevelUps();
         }
 
         // Bonuses from finished projects.
-        private double OutputBonus(ResourceType resource)
+        private double GetOutputBonus(ResourceType resource)
         {
             double bonus = 1;
             for (int i = 0; i < ProjectsDone && i < rules.Projects.Length; i++)
             {
-                bonus += ColonyGoals.AmountOf(rules.Projects[i].outputBonus, resource);
+                bonus += ColonyGoals.GetTotalAmount(rules.Projects[i].outputBonus, resource);
             }
 
-            return bonus * Modifiers.OutputMultiplier(resource);
+            return bonus * Modifiers.GetOutputMultiplier(resource);
         }
 
         /*
         ┌─ ColonyEconomyModel ────────────────────────────
-        │  credit multiplier from projects, past colonies and the council
+        │  multiplies credits for projects, past colonies and the council
         ├─ example ───────────────────────────────────────
         │      one project at 0.25, council +10%  →  1.25 × 1.1 = 1.375
         */
@@ -735,11 +749,11 @@ namespace Driftward.Economy
 
         /*
         ┌─ ColonyEconomyModel ────────────────────────────
-        │  the buyable building just above this one
+        │  finds the buyable building just above this one
         ├─ example ───────────────────────────────────────
         │      first buyable building  →  -1
         */
-        public int PreviousPurchasable(int index)
+        public int FindPreviousPurchasable(int index)
         {
             for (int i = index - 1; i >= 0; i--)
             {
@@ -761,8 +775,8 @@ namespace Driftward.Economy
 
             Credits -= GetCost(index);
             owned[index]++;
-            Recalculate();
-            CheckLevelUp();
+            RefreshRates();
+            ApplyLevelUps();
             return true;
         }
 
@@ -784,15 +798,15 @@ namespace Driftward.Economy
 
         /*
         ┌─ ColonyEconomyModel ────────────────────────────
-        │  output bonus, doubled at each milestone reached
+        │  doubles output at each milestone reached
         ├─ example ───────────────────────────────────────
         │      own 60, milestones 25 and 50 reached  →  4
         */
-        public double GetMultiplier(int index) => Math.Pow(2, GetMilestonesReached(index));
+        public double GetMultiplier(int index) => Math.Pow(MilestoneOutputMultiplier, GetMilestonesReached(index));
 
         /*
         ┌─ ColonyEconomyModel ────────────────────────────
-        │  the count where output doubles next
+        │  gives the count where output doubles next
         ├─ example ───────────────────────────────────────
         │      own 30  →  50; own 250  →  -1
         */
@@ -804,7 +818,7 @@ namespace Driftward.Economy
 
         /*
         ┌─ ColonyEconomyModel ────────────────────────────
-        │  progress from the last milestone to the next, 0 to 1
+        │  measures progress from the last milestone to the next, 0 to 1
         ├─ example ───────────────────────────────────────
         │      own 30, between 25 and 50  →  0.2
         */
@@ -852,7 +866,7 @@ namespace Driftward.Economy
 
         /*
         ┌─ ColonyEconomyModel ────────────────────────────
-        │  credit multiplier right now from boosts
+        │  gives the credit multiplier from boosts right now
         ├─ example ───────────────────────────────────────
         │      Sunny Spell running  →  2; none  →  1
         */
@@ -873,17 +887,17 @@ namespace Driftward.Economy
                 return false;
             }
 
-            SunnySecondsLeft += Math.Max(0, rules.Boosts.sunnySpellMinutes) * 60;
+            SunnySecondsLeft += Math.Max(0, rules.Boosts.sunnySpellMinutes) * SecondsPerMinute;
             return true;
         }
 
         /*
         ┌─ ColonyEconomyModel ────────────────────────────
-        │  credits a Time Skip would pay now, boosts not counted
+        │  works out what a Time Skip would pay now, boosts not counted
         ├─ example ───────────────────────────────────────
         │      10/s, 30 min  →  18000
         */
-        public double TimeSkipCredits => creditsPerSecond * Math.Max(0, rules.Boosts.timeSkipMinutes) * 60;
+        public double TimeSkipCredits => creditsPerSecond * Math.Max(0, rules.Boosts.timeSkipMinutes) * SecondsPerMinute;
 
         /*
         ┌─ ColonyEconomyModel ────────────────────────────
@@ -909,18 +923,18 @@ namespace Driftward.Economy
 
         public void Tick(double seconds)
         {
-            Advance(seconds);
+            RunTime(seconds);
         }
 
         // Moves time forward. Rates only change when a project finishes or a
         // Sunny Spell runs out, so this stops at those moments, applies the
         // change, and carries on with the new rates. That keeps a long time
         // away exact.
-        private void Advance(double seconds)
+        private void RunTime(double seconds)
         {
             // Long nights change the rates every few minutes, so 8 hours away is a few hundred steps.
             int guard = 0;
-            while (seconds > 1e-12 && guard++ < 100000)
+            while (seconds > SmallestTimeStep && guard++ < MaxTimeSteps)
             {
                 double step = seconds;
                 double rate = IsProjectRunning ? ProjectRate : 0;
@@ -955,7 +969,7 @@ namespace Driftward.Economy
                 seconds -= step;
                 if (finishes)
                 {
-                    FinishProject();
+                    CloseProject();
                 }
 
                 UpdateNight();
@@ -964,7 +978,7 @@ namespace Driftward.Economy
 
         /*
         ┌─ ColonyEconomyModel ────────────────────────────
-        │  pays time away and moves the running project, capped at maxOfflineHours
+        │  runs the colony through time away, capped at MaxOfflineHours
         ├─ in ────────────────────────────────────────────
         │      timeAway   TimeSpan   negative (clock moved back) earns 0
         ├─ out ───────────────────────────────────────────
@@ -974,14 +988,14 @@ namespace Driftward.Economy
         */
         public double ApplyOfflineEarnings(TimeSpan timeAway)
         {
-            double seconds = Math.Min(timeAway.TotalSeconds, MaxOfflineHours * 3600.0);
+            double seconds = Math.Min(timeAway.TotalSeconds, MaxOfflineHours * SecondsPerHour);
             if (seconds <= 0)
             {
                 return 0;
             }
 
             double before = Credits;
-            Advance(seconds);
+            RunTime(seconds);
             return Credits - before;
         }
 
@@ -989,71 +1003,116 @@ namespace Driftward.Economy
 
         /*
         ┌─ ColonyEconomyModel ────────────────────────────
-        │  settles efficiencies, supply, demand and credits by repeated passes
+        │  recalculates every rate, settling efficiency by repeated passes
         ├─ example ───────────────────────────────────────
         │      Sunlight 50% short  →  Water 50%, then Harvest 50%
         */
-        private void Recalculate()
+        private void RefreshRates()
         {
             for (int i = 0; i < efficiency.Length; i++)
             {
                 efficiency[i] = 1;
             }
 
-            foreach (ResourceType r in AllResources)
+            RefreshBonuses();
+            RefreshDemand();
+            RunEfficiencyPasses();
+            UpdateHappiness();
+            RefreshCreditsPerSecond();
+        }
+
+        private void RefreshBonuses()
+        {
+            foreach (ResourceType resource in AllResources)
             {
-                outputBonus[(int)r] = OutputBonus(r);
+                outputBonus[(int)resource] = GetOutputBonus(resource);
             }
 
             creditsBonus = CreditsBonus;
+        }
 
-            // Demand is what buildings would use at full speed, so it doesn't change between passes.
+        // Demand is what buildings would use at full speed, so it doesn't change between passes.
+        private void RefreshDemand()
+        {
             Array.Clear(demand, 0, demand.Length);
             for (int i = 0; i < buildings.Count; i++)
             {
-                foreach (ResourceAmount use in Uses(i))
+                foreach (ResourceAmount use in GetEffectiveUses(i))
                 {
                     demand[(int)use.resource] += owned[i] * use.amount;
                 }
             }
+        }
 
+        // Repeats supply then efficiency until efficiencies stop changing.
+        private void RunEfficiencyPasses()
+        {
             for (int pass = 0; pass < MaxPasses; pass++)
             {
-                double biggestChange = 0;
-                Array.Clear(supply, 0, supply.Length);
-                for (int i = 0; i < buildings.Count; i++)
-                {
-                    double rate = owned[i] * efficiency[i] * GetMultiplier(i);
-                    foreach (ResourceAmount make in Makes(i))
-                    {
-                        double dark = night && make.resource == ResourceType.Sunlight && !effGlows[i] ? Planet.nightSunlight : 1;
-                        supply[(int)make.resource] += rate * make.amount * outputBonus[(int)make.resource] * dark;
-                    }
-                }
-
-                for (int i = 0; i < buildings.Count; i++)
-                {
-                    double lowest = 1;
-                    foreach (ResourceAmount use in Uses(i))
-                    {
-                        if (use.amount > 0)
-                        {
-                            lowest = Math.Min(lowest, GetSatisfaction(use.resource));
-                        }
-                    }
-
-                    biggestChange = Math.Max(biggestChange, Math.Abs(efficiency[i] - lowest));
-                    efficiency[i] = lowest;
-                }
-
-                if (biggestChange < 1e-9)
+                RefreshSupply();
+                double biggestChange = UpdateEfficiency();
+                if (biggestChange < SettledEfficiencyChange)
                 {
                     break;
                 }
             }
+        }
 
-            CalculateHappiness();
+        /*
+        ┌─ ColonyEconomyModel ────────────────────────────
+        │  adds up output per resource, dimming Sunlight at night unless glowing
+        ├─ example ───────────────────────────────────────
+        │      2 Sun Catchers at 1/s, night 0.2  →  Sunlight 0.4
+        */
+        private void RefreshSupply()
+        {
+            Array.Clear(supply, 0, supply.Length);
+            for (int i = 0; i < buildings.Count; i++)
+            {
+                double rate = owned[i] * efficiency[i] * GetMultiplier(i);
+                foreach (ResourceAmount make in GetEffectiveMakes(i))
+                {
+                    double dark = isNight && make.resource == ResourceType.Sunlight && !effGlows[i] ? Planet.nightSunlight : 1;
+                    supply[(int)make.resource] += rate * make.amount * outputBonus[(int)make.resource] * dark;
+                }
+            }
+        }
 
+        /*
+        ┌─ ColonyEconomyModel ────────────────────────────
+        │  sets each building's efficiency to its scarcest input
+        ├─ out ───────────────────────────────────────────
+        │      double   biggest change in any efficiency
+        */
+        private double UpdateEfficiency()
+        {
+            double biggestChange = 0;
+            for (int i = 0; i < buildings.Count; i++)
+            {
+                double lowest = GetLowestSatisfaction(i);
+                biggestChange = Math.Max(biggestChange, Math.Abs(efficiency[i] - lowest));
+                efficiency[i] = lowest;
+            }
+
+            return biggestChange;
+        }
+
+        private double GetLowestSatisfaction(int index)
+        {
+            double lowest = 1;
+            foreach (ResourceAmount use in GetEffectiveUses(index))
+            {
+                if (use.amount > 0)
+                {
+                    lowest = Math.Min(lowest, GetSatisfaction(use.resource));
+                }
+            }
+
+            return lowest;
+        }
+
+        private void RefreshCreditsPerSecond()
+        {
             creditsPerSecond = 0;
             for (int i = 0; i < buildings.Count; i++)
             {
@@ -1063,9 +1122,9 @@ namespace Driftward.Economy
 
         // Happiness = start + cheer bonus x share of colonists kept cheerful
         //           - shortage penalty for Water and for Harvest, between 0 and the cap.
-        private void CalculateHappiness()
+        private void UpdateHappiness()
         {
-            HappinessSettings h = rules.Happiness;
+            HappinessSettings happinessSettings = rules.Happiness;
             cheer = 0;
             for (int i = 0; i < buildings.Count; i++)
             {
@@ -1074,12 +1133,12 @@ namespace Driftward.Economy
 
             double population = Population;
             double cheerful = population > 0 ? Math.Min(1, cheer / population) : 0;
-            double value = h.start + h.cheerBonus * cheerful;
-            value -= h.shortagePenalty * (1 - GetSatisfaction(ResourceType.Water));
-            value -= h.shortagePenalty * (1 - GetSatisfaction(ResourceType.Harvest));
+            double value = happinessSettings.start + happinessSettings.cheerBonus * cheerful;
+            value -= happinessSettings.shortagePenalty * (1 - GetSatisfaction(ResourceType.Water));
+            value -= happinessSettings.shortagePenalty * (1 - GetSatisfaction(ResourceType.Harvest));
             value += Modifiers.Happiness;
             happiness = Math.Max(0, Math.Min(HappinessCap, value));
-            incomeMultiplier = h.minIncome + (h.maxIncome - h.minIncome) * happiness;
+            incomeMultiplier = happinessSettings.minIncome + (happinessSettings.maxIncome - happinessSettings.minIncome) * happiness;
         }
 
         public double HappinessCap
@@ -1096,25 +1155,25 @@ namespace Driftward.Economy
             }
         }
 
-        private static double Satisfaction(double have, double need) =>
+        private static double ScoreSatisfaction(double have, double need) =>
             need <= 0 ? 1 : Math.Min(1, have / need);
 
-        private IEnumerable<ResourceAmount> Uses(int index) => effUses[index];
+        private IEnumerable<ResourceAmount> GetEffectiveUses(int index) => effUses[index];
 
-        private IEnumerable<ResourceAmount> Makes(int index) => effMakes[index];
+        private IEnumerable<ResourceAmount> GetEffectiveMakes(int index) => effMakes[index];
 
         // Day or night from the colony's age; recalculates when it changes.
         private void UpdateNight()
         {
             bool now = Planet.IsNightAt(SecondsPlayed + PhaseNudge);
-            if (now != night)
+            if (now != isNight)
             {
-                night = now;
-                Recalculate();
+                isNight = now;
+                RefreshRates();
             }
         }
 
-        private void ResetToStartingCounts()
+        private void SetStartingCounts()
         {
             for (int i = 0; i < owned.Length; i++)
             {
@@ -1124,15 +1183,15 @@ namespace Driftward.Economy
 
         // ─── saving ──────────────────────────────────────────────────────
 
-        public ColonySaveData ToSaveData(DateTime nowUtc)
+        public ColonySaveData CreateSaveData(DateTime nowUtc)
         {
-            var data = new ColonySaveData
+            ColonySaveData data = new ColonySaveData
             {
                 version = ColonySaveData.CurrentVersion,
                 credits = Credits,
                 level = Level,
                 projectsDone = ProjectsDone,
-                projectRunning = IsProjectRunning,
+                isProjectRunning = IsProjectRunning,
                 projectProgress = ProjectProgress,
                 crystals = Crystals,
                 sunnySecondsLeft = SunnySecondsLeft,
@@ -1143,10 +1202,10 @@ namespace Driftward.Economy
             for (int i = 0; i < owned.Length; i++)
             {
                 data.buildings.Add(new BuildingSaveEntry { id = buildings[i].id, count = owned[i] });
-                BuildingUpgrade u = GetChosenUpgrade(i);
-                if (u != null)
+                BuildingUpgrade upgrade = GetChosenUpgrade(i);
+                if (upgrade != null)
                 {
-                    data.upgrades.Add(new UpgradeSaveEntry { buildingId = buildings[i].id, upgradeId = u.id });
+                    data.upgrades.Add(new UpgradeSaveEntry { buildingID = buildings[i].id, upgradeID = upgrade.id });
                 }
             }
 
@@ -1155,7 +1214,7 @@ namespace Driftward.Economy
 
         /*
         ┌─ ColonyEconomyModel ────────────────────────────
-        │  restores progress, upgrading version 1 and 2 saves
+        │  restores progress, upgrading saves from older versions
         ├─ example ───────────────────────────────────────
         │      version 1, upgrade level 3  →  credits refunded, buildings at start
         */
@@ -1169,37 +1228,56 @@ namespace Driftward.Economy
             Credits = Math.Max(0, data.credits);
             Level = Math.Max(0, Math.Min(data.level, rules.Levels.Length - 1));
             ProjectsDone = Math.Max(0, Math.Min(data.projectsDone, rules.Projects.Length));
-            IsProjectRunning = data.projectRunning && CurrentProject != null;
+            IsProjectRunning = data.isProjectRunning && CurrentProject != null;
             ProjectProgress = IsProjectRunning ? Math.Max(0, data.projectProgress) : 0;
             Crystals = Math.Max(0, data.crystals);
             SunnySecondsLeft = Math.Max(0, data.sunnySecondsLeft);
             SecondsPlayed = Math.Max(0, data.secondsPlayed);
-            night = Planet.IsNightAt(SecondsPlayed + PhaseNudge);
-            ResetToStartingCounts();
-            ClearUpgrades();
-            if (data.upgrades != null)
+            isNight = Planet.IsNightAt(SecondsPlayed + PhaseNudge);
+            SetStartingCounts();
+            RemoveChosenUpgrades();
+            LoadChosenUpgrades(data.upgrades);
+            LoadBuildingCounts(data);
+            RefreshRates();
+            ApplyLevelUps();
+        }
+
+        // By id, so reordering the catalog or its upgrades is safe. Unknown ones are skipped.
+        private void LoadChosenUpgrades(List<UpgradeSaveEntry> upgrades)
+        {
+            if (upgrades == null)
             {
-                // By id, so reordering the catalog or its upgrades is safe. Unknown ones are skipped.
-                foreach (UpgradeSaveEntry entry in data.upgrades)
-                {
-                    int index = entry != null ? IndexOf(entry.buildingId) : -1;
-                    int choice = index >= 0 && buildings[index].upgrades != null
-                        ? buildings[index].upgrades.FindIndex(u => u != null && u.id == entry.upgradeId)
-                        : -1;
-                    if (choice >= 0)
-                    {
-                        chosenUpgrade[index] = choice;
-                        RebuildEffective(index);
-                    }
-                }
+                return;
             }
 
-            if (data.version < 2)
+            foreach (UpgradeSaveEntry entry in upgrades)
+            {
+                int index = entry != null ? FindBuildingIndex(entry.buildingID) : -1;
+                int choice = index >= 0 && buildings[index].upgrades != null
+                    ? buildings[index].upgrades.FindIndex(u => u != null && u.id == entry.upgradeID)
+                    : -1;
+                if (choice >= 0)
+                {
+                    chosenUpgrade[index] = choice;
+                    UpdateEffectiveNumbers(index);
+                }
+            }
+        }
+
+        /*
+        ┌─ ColonyEconomyModel ────────────────────────────
+        │  sets owned counts from a save, refunding version 1 upgrades
+        ├─ example ───────────────────────────────────────
+        │      version 2, "solar_panel" 4  →  sun_catcher owned 4
+        */
+        private void LoadBuildingCounts(ColonySaveData data)
+        {
+            if (data.version < FirstVersionWithBuildings)
             {
                 // Version 1 had one upgrade instead of buildings. Upgrades don't
                 // map onto the new chain (a Solar Panel alone earns nothing), so
                 // the player gets back every credit they spent on them instead.
-                Credits += Version1UpgradeRefund(data.upgradeLevel);
+                Credits += GetVersion1UpgradeRefund(data.upgradeLevel);
             }
             else if (data.buildings != null)
             {
@@ -1207,17 +1285,14 @@ namespace Driftward.Economy
                 // Buildings that no longer exist are skipped.
                 foreach (BuildingSaveEntry entry in data.buildings)
                 {
-                    string id = data.version < 3 ? Version2Id(entry.id) : entry.id;
-                    int index = IndexOf(id);
+                    string id = data.version < FirstVersionWithCozyRoster ? GetIDFromVersion2(entry.id) : entry.id;
+                    int index = FindBuildingIndex(id);
                     if (index >= 0 && IsPurchasable(index))
                     {
                         owned[index] = Math.Max(0, entry.count);
                     }
                 }
             }
-
-            Recalculate();
-            CheckLevelUp();
         }
 
         /*
@@ -1226,9 +1301,9 @@ namespace Driftward.Economy
         ├─ example ───────────────────────────────────────
         │      "solar_panel"  →  "sun_catcher"; "fusion_reactor"  →  unchanged, skipped
         */
-        public static string Version2Id(string oldId)
+        public static string GetIDFromVersion2(string oldID)
         {
-            switch (oldId)
+            switch (oldID)
             {
                 case "solar_panel": return "sun_catcher";
                 case "ice_extractor": return "dew_collector";
@@ -1236,28 +1311,28 @@ namespace Driftward.Economy
                 case "hab_dome": return "cozy_home";
                 case "ore_drill": return "pebble_quarry";
                 case "cargo_launcher": return "trading_post";
-                default: return oldId;
+                default: return oldID;
             }
         }
 
         /*
         ┌─ ColonyEconomyModel ────────────────────────────
-        │  what a version 1 player spent on upgrades
+        │  totals what a version 1 player spent on upgrades
         ├─ example ───────────────────────────────────────
         │      level 2  →  10 + 11.5 = 21.5
         */
-        public static double Version1UpgradeRefund(int upgradeLevel)
+        public static double GetVersion1UpgradeRefund(int upgradeLevel)
         {
             double total = 0;
             for (int level = 0; level < upgradeLevel; level++)
             {
-                total += 10 * Math.Pow(1.15, level);
+                total += Version1UpgradeBaseCost * Math.Pow(Version1UpgradeCostGrowth, level);
             }
 
             return total;
         }
 
-        private int IndexOf(string id)
+        private int FindBuildingIndex(string id)
         {
             for (int i = 0; i < buildings.Count; i++)
             {

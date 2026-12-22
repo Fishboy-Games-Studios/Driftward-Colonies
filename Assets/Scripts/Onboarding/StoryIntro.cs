@@ -14,21 +14,23 @@ namespace Driftward.Onboarding
     ┏━ StoryIntro ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃  plays the first-launch story once per player, line by line
     ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      Lines   static string[]   six lines, one screen each
-    ┃      Index   int               0 = first line
-    ┃      Seen    bool              read or skipped; Settings reset keeps it
+    ┃      Lines    static string[]   six lines, one screen each
+    ┃      Index    int               0 = first line
+    ┃      IsSeen   bool              read or skipped; Settings reset keeps it
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      Line                       →  string
-    ┃      ButtonText                 →  string, "Next" or "Begin"
-    ┃      Next()                     →  bool
-    ┃      Skip()                     →  void
-    ┃      WriteTo(ColonySaveData)    →  void
-    ┃      ReadFrom(ColonySaveData)   →  void
+    ┃      Line                      →  string
+    ┃      ButtonText                →  string, "Next" or "Begin"
+    ┃      TryFinishStory()          →  bool
+    ┃      Skip()                    →  void
+    ┃      WriteTo(ColonySaveData)   →  void
+    ┃      ReadFrom(ColonySaveData)  →  void
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      ColonyEconomy   lives across drifts and resets
     */
     public sealed class StoryIntro
     {
+        private const int FirstVersionWithStoryIntro = 10;
+
         public static readonly string[] Lines =
         {
             "Out past the brightest stars, a little ship drifts through the quiet dark.",
@@ -41,7 +43,7 @@ namespace Driftward.Onboarding
 
         public int Index { get; private set; }
 
-        public bool Seen { get; private set; }
+        public bool IsSeen { get; private set; }
 
         public string Line => Lines[Math.Max(0, Math.Min(Lines.Length - 1, Index))];
 
@@ -53,18 +55,18 @@ namespace Driftward.Onboarding
         ┌─ StoryIntro ────────────────────────────────────
         │  goes to the next line; true when the story just ended
         ├─ example ───────────────────────────────────────
-        │      last line  →  true, Seen
+        │      last line  →  true, IsSeen
         */
-        public bool Next()
+        public bool TryFinishStory()
         {
-            if (Seen)
+            if (IsSeen)
             {
                 return false;
             }
 
             if (IsLastLine)
             {
-                Seen = true;
+                IsSeen = true;
                 return true;
             }
 
@@ -72,30 +74,29 @@ namespace Driftward.Onboarding
             return false;
         }
 
-        public void Skip() => Seen = true;
+        public void Skip() => IsSeen = true;
 
         // For playtesting: shows the story again from the first line.
-        public void Replay()
+        public void ShowAgain()
         {
             Index = 0;
-            Seen = false;
+            IsSeen = false;
         }
 
         // ─── saving ──────────────────────────────────────────────────────
 
-        public void WriteTo(ColonySaveData data) => data.introSeen = Seen;
+        public void WriteTo(ColonySaveData data) => data.isIntroSeen = IsSeen;
 
         /*
         ┌─ StoryIntro ────────────────────────────────────
-        │  loads Seen; pre-10 saves have already seen it
+        │  loads IsSeen; pre-10 saves have already seen it
         ├─ example ───────────────────────────────────────
-        │      null  →  not seen
-        │      version 9 save  →  seen
+        │      null  →  not seen; version 9 save  →  seen
         */
         public void ReadFrom(ColonySaveData data)
         {
             Index = 0;
-            Seen = data != null && (data.version < 10 || data.introSeen);
+            IsSeen = data != null && (data.version < FirstVersionWithStoryIntro || data.isIntroSeen);
         }
     }
 }

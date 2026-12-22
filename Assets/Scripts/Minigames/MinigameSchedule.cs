@@ -24,10 +24,10 @@ namespace Driftward.Minigames
     ┃      Offered             event Action<int>
     ┃      Expired             event Action   bubble ignored
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      Tick(float)   →  void
-    ┃      SkipWait()    →  void
-    ┃      Accept()      →  int
-    ┃      RoundOver()   →  void
+    ┃      Tick(float)         →  void
+    ┃      SkipWait()          →  void
+    ┃      StartOfferedGame()  →  int
+    ┃      StopPlaying()       →  void
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      MinigameRunner   open-game time only
     */
@@ -44,7 +44,7 @@ namespace Driftward.Minigames
             OfferSeconds = Math.Max(1f, offerSeconds);
             random = new Random(seed);
             OfferedGame = -1;
-            ScheduleNext();
+            StartNextWait();
         }
 
         public float MinWaitSeconds { get; }
@@ -83,7 +83,7 @@ namespace Driftward.Minigames
                 {
                     IsOffering = false;
                     OfferedGame = -1;
-                    ScheduleNext();
+                    StartNextWait();
                     Expired?.Invoke();
                 }
 
@@ -95,7 +95,7 @@ namespace Driftward.Minigames
             {
                 IsOffering = true;
                 OfferSecondsLeft = OfferSeconds;
-                OfferedGame = PickGame();
+                OfferedGame = GetNextGame();
                 lastGame = OfferedGame;
                 Offered?.Invoke(OfferedGame);
             }
@@ -115,7 +115,7 @@ namespace Driftward.Minigames
         ├─ example ───────────────────────────────────────
         │      bubble for game 2 up  →  2; no bubble  →  -1
         */
-        public int Accept()
+        public int StartOfferedGame()
         {
             if (!IsOffering)
             {
@@ -129,7 +129,7 @@ namespace Driftward.Minigames
             return game;
         }
 
-        public void RoundOver()
+        public void StopPlaying()
         {
             if (!IsPlaying)
             {
@@ -137,14 +137,14 @@ namespace Driftward.Minigames
             }
 
             IsPlaying = false;
-            ScheduleNext();
+            StartNextWait();
         }
 
-        private void ScheduleNext() =>
+        private void StartNextWait() =>
             SecondsUntilOffer = MinWaitSeconds + (float)random.NextDouble() * (MaxWaitSeconds - MinWaitSeconds);
 
         // A different minigame from last time, when there's more than one.
-        private int PickGame()
+        private int GetNextGame()
         {
             if (gameCount == 1 || lastGame < 0)
             {

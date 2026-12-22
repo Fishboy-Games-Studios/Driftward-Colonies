@@ -68,7 +68,7 @@ Every run starts with `-batchmode -projectPath <repo root> -logFile <out>/<name>
 | `compile` | `-nographics -quit` | Exit code 0, and the log has no `error CS` line |
 | `tests` | `-nographics -runTests -testPlatform EditMode -testResults <out>/editmode.xml` | Exit code 0 |
 | `playmode` | `-runTests -testPlatform PlayMode -testResults <out>/playmode.xml` | Exit code 0 |
-| `screenshot` | `-executeMethod Driftward.EditorTools.SceneScreenshot.Capture -screenshotScenes <scene.unity>[,<scene2>] -screenshotOut <out> [-screenshotSize 1080x1920]` | Exit code 0, and `<out>/<SceneName>.png` exists |
+| `screenshot` | `-executeMethod Driftward.EditorTools.SceneScreenshot.Run -screenshotScenes <scene.unity>[,<scene2>] -screenshotOut <out> [-screenshotSize 1080x1920]` | Exit code 0, and `<out>/<SceneName>.png` exists |
 
 - **Don't add `-quit` to a test run.** The test runner quits by itself, and `-quit` stops it before the tests run.
 - `-testFilter <name>` runs only tests whose name matches (a class, method or namespace). `-testCategory <name>` runs a category.

@@ -2,7 +2,7 @@
 ╔═ AudioVolumeHook.cs ══════════════════════════════════════════════════════════════════
 ║  settings · audio
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      any AudioSource  →  follows the Settings screen
+║      SettingsTests  →  no scene or prefab adds it yet
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using UnityEngine;
@@ -18,7 +18,7 @@ namespace Driftward.Settings
     ┃      channel      AudioChannel   Sound by default
     ┃      baseVolume   float          the source's own volume = loudest
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      next to any AudioSource   lives with it
+    ┃      added beside an AudioSource   lives with it
     */
     [RequireComponent(typeof(AudioSource))]
     public sealed class AudioVolumeHook : MonoBehaviour
@@ -40,7 +40,7 @@ namespace Driftward.Settings
         private void OnEnable()
         {
             watched = DeviceSettings.Current;
-            watched.Changed += Apply;
+            watched.Changed += OnSettingsChanged;
             Apply();
         }
 
@@ -48,16 +48,21 @@ namespace Driftward.Settings
         {
             if (watched != null)
             {
-                watched.Changed -= Apply;
+                watched.Changed -= OnSettingsChanged;
                 watched = null;
             }
+        }
+
+        private void OnSettingsChanged()
+        {
+            Apply();
         }
 
         private void Apply()
         {
             if (source != null && watched != null)
             {
-                source.volume = baseVolume * watched.Volume(channel);
+                source.volume = baseVolume * watched.GetVolume(channel);
             }
         }
     }

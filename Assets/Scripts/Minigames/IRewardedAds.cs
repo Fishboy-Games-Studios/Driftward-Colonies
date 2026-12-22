@@ -1,10 +1,6 @@
 /*
 ╔═ IRewardedAds.cs ═════════════════════════════════════════════════════════════════════
 ║  minigames · ads
-╠═ declares ════════════════════════════════════════════════════════════════════════════
-║      IRewardedAds      interface
-║      NoAds             IRewardedAds
-║      FakeRewardedAds   IRewardedAds
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
 ║      MinigameRunner  →  Double button
 ╚═══════════════════════════════════════════════════════════════════════════════════════
@@ -27,49 +23,5 @@ namespace Driftward.Minigames
         bool IsReady { get; }
 
         void Show(Action<bool> onDone);
-    }
-
-    /*
-    ┏━ NoAds ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃  never ready, so Double stays hidden in release builds
-    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      IRewardedAds
-    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      MinigameRunner   release builds, until an ad company is chosen
-    */
-    public sealed class NoAds : IRewardedAds
-    {
-        public bool IsReady => false;
-
-        public void Show(Action<bool> onDone) => onDone?.Invoke(false);
-    }
-
-    /*
-    ┏━ FakeRewardedAds ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃  pretends to play an ad instantly, with no SDK or network
-    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      IRewardedAds
-    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      Ready        bool   true, false acts offline
-    ┃      WatchToEnd   bool   true, false acts closed early
-    ┃      Shown        int    ads shown so far
-    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      MinigameRunner, tests   Editor and development builds
-    */
-    public sealed class FakeRewardedAds : IRewardedAds
-    {
-        public bool Ready { get; set; } = true;
-
-        public bool WatchToEnd { get; set; } = true;
-
-        public int Shown { get; private set; }
-
-        public bool IsReady => Ready;
-
-        public void Show(Action<bool> onDone)
-        {
-            Shown++;
-            onDone?.Invoke(Ready && WatchToEnd);
-        }
     }
 }

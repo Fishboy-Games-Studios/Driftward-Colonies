@@ -3,17 +3,17 @@
 ║  save · save file
 ╠═ declares ════════════════════════════════════════════════════════════════════════════
 ║      ColonySaveData      class
-║      BuildingSaveEntry   class
 ║      UpgradeSaveEntry    class
 ║      PastColonySave      class
 ║      MissionSave         class
-║      LeaderSave          class
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
 ║      SaveSystem  →  JsonUtility, on load and save
+║      ColonyEconomy  →  every ReadFrom and WriteTo
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using System;
 using System.Collections.Generic;
+using UnityEngine;
 
 namespace Driftward.Save
 {
@@ -21,16 +21,16 @@ namespace Driftward.Save
     ┏━ ColonySaveData ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃  holds what the save file stores, as JsonUtility text
     ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      CurrentVersion            const int                 10, bump when the format changes
-    ┃      version                   int                       1 upgrade level, 2 per building, 3 cozy roster, 4 Crystals, 5 drifting, 6 research, 7 daily, 8 tutorial, 9 upgrades, 10 story
+    ┃      CurrentVersion            const int                 11, bump when the format changes
+    ┃      version                   int                       1 upgrade level, 2 per building, 3 cozy roster, 4 Crystals, 5 drifting, 6 research, 7 daily, 8 tutorial, 9 upgrades, 10 story, 11 renamed keys
     ┃      credits                   double
     ┃      upgradeLevel              int                       version 1 saves only
     ┃      buildings                 List<BuildingSaveEntry>   by building id, version 2+
     ┃      upgrades                  List<UpgradeSaveEntry>    by building id, version 9+
-    ┃      introSeen                 bool                      version 10+, story read or skipped
+    ┃      isIntroSeen               bool                      version 10+, story read or skipped
     ┃      level                     int                       0 = first, missing in older saves
     ┃      projectsDone              int                       terraforming projects finished
-    ┃      projectRunning            bool                      current project started
+    ┃      isProjectRunning          bool                      current project started
     ┃      projectProgress           double                    on the current project
     ┃      crystals                  int                       version 4+
     ┃      sunnySecondsLeft          double                    version 4+, 0 if none
@@ -50,15 +50,22 @@ namespace Driftward.Save
     ┃      missionDay                int                       version 7+, -1 if none
     ┃      missions                  List<MissionSave>         version 7+
     ┃      tutorialStep              int                       version 8+
-    ┃      tutorialDone              bool                      version 8+, finished or skipped
+    ┃      isTutorialDone            bool                      version 8+, finished or skipped
     ┃      savedAtUtcTicks           long                      UTC DateTime ticks
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      ColonyEconomyModel.ToSaveData   one per save
+    ┃      ColonyEconomyModel.CreateSaveData   one per save
     */
     [Serializable]
     public class ColonySaveData
     {
-        public const int CurrentVersion = 10;
+        public const int CurrentVersion = 11;
+
+        private const int FirstVersionWithNewKeys = 11;
+
+        // Version 11 renamed these keys to follow the naming standards. A save from
+        // before then still holds the old ones, so ReadJson renames them on the way in.
+        private static readonly string[] KeysBeforeVersion11 = { "projectRunning", "tutorialDone", "introSeen", "buildingId", "upgradeId", "claimed" };
+        private static readonly string[] KeysFromVersion11 = { "isProjectRunning", "isTutorialDone", "isIntroSeen", "buildingID", "upgradeID", "isClaimed" };
 
         public int version;
         public double credits;
@@ -73,7 +80,7 @@ namespace Driftward.Save
 
         public int projectsDone;
 
-        public bool projectRunning;
+        public bool isProjectRunning;
 
         public double projectProgress;
 
@@ -113,45 +120,55 @@ namespace Driftward.Save
 
         public int tutorialStep;
 
-        public bool tutorialDone;
+        public bool isTutorialDone;
 
-        public bool introSeen;
+        public bool isIntroSeen;
 
         public long savedAtUtcTicks;
 
         public DateTime SavedAtUtc => new DateTime(savedAtUtcTicks, DateTimeKind.Utc);
-    }
 
-    /*
-    ┏━ BuildingSaveEntry ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃  holds one building's owned count in the save
-    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      id      string   BuildingDefinition.id
-    ┃      count   int
-    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      ColonyEconomyModel.ToSaveData   one per building
-    */
-    [Serializable]
-    public class BuildingSaveEntry
-    {
-        public string id;
-        public int count;
+        /*
+        ┌─ ColonySaveData ────────────────────────────────
+        │  reads save text of any version, old key names included
+        ├─ in ────────────────────────────────────────────
+        │      json   string   the save file's text
+        ├─ out ───────────────────────────────────────────
+        │      ColonySaveData   version as the file wrote it
+        ├─ example ───────────────────────────────────────
+        │      {"version":10,"introSeen":true}  →  isIntroSeen true
+        */
+        public static ColonySaveData ReadJson(string json)
+        {
+            ColonySaveData data = JsonUtility.FromJson<ColonySaveData>(json);
+            if (data == null || data.version >= FirstVersionWithNewKeys)
+            {
+                return data;
+            }
+
+            for (int i = 0; i < KeysBeforeVersion11.Length; i++)
+            {
+                json = json.Replace($"\"{KeysBeforeVersion11[i]}\":", $"\"{KeysFromVersion11[i]}\":");
+            }
+
+            return JsonUtility.FromJson<ColonySaveData>(json);
+        }
     }
 
     /*
     ┏━ UpgradeSaveEntry ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃  saves which upgrade a colony chose for a building
     ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      buildingId   string
-    ┃      upgradeId    string
+    ┃      buildingID   string
+    ┃      upgradeID    string
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      ColonyEconomyModel.ToSaveData   one per chosen upgrade
+    ┃      ColonyEconomyModel.CreateSaveData   one per chosen upgrade
     */
     [Serializable]
     public class UpgradeSaveEntry
     {
-        public string buildingId;
-        public string upgradeId;
+        public string buildingID;
+        public string upgradeID;
     }
 
     /*
@@ -183,9 +200,9 @@ namespace Driftward.Save
     ┏━ MissionSave ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃  saves one of today's missions
     ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      id         string   MissionDefinition.id
-    ┃      progress   double
-    ┃      claimed    bool
+    ┃      id          string   MissionDefinition.id
+    ┃      progress    double
+    ┃      isClaimed   bool
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      DailyRewards.WriteTo   one per mission
     */
@@ -194,22 +211,6 @@ namespace Driftward.Save
     {
         public string id;
         public double progress;
-        public bool claimed;
-    }
-
-    /*
-    ┏━ LeaderSave ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃  saves one council leader
-    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      id       string   LeaderArchetype.id
-    ┃      rarity   int      Rarity, Common = 0
-    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      DriftProgress.WriteTo   one per seat
-    */
-    [Serializable]
-    public class LeaderSave
-    {
-        public string id;
-        public int rarity;
+        public bool isClaimed;
     }
 }

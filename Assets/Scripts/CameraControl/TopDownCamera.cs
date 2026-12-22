@@ -3,14 +3,16 @@
 ║  camera · colony view
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
 ║      "CameraRig" object  →  FullGame and TopDownViewTest scenes
+║      CameraZoomOut       →  listens for PushedPastFurthest
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using System;
+using Touch = UnityEngine.InputSystem.EnhancedTouch.Touch;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.EnhancedTouch;
-using Touch = UnityEngine.InputSystem.EnhancedTouch.Touch;
+using UnityEngine.InputSystem.Utilities;
 
 namespace Driftward.CameraControl
 {
@@ -30,15 +32,19 @@ namespace Driftward.CameraControl
     ┃      panLimit              Vector2        15 m each way, X and Z
     ┃      PushedPastFurthest    event Action   zooming out at max zoom
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      PushesPastFurthest(float, float, float)   →  bool
-    ┃      ClampZoom(float, float, float)            →  float
-    ┃      ClampPan(Vector3, Vector3, Vector2)       →  Vector3
+    ┃      IsPushingPastFurthest(float, float, float)  →  bool
+    ┃      ClampZoom(float, float, float)              →  float
+    ┃      ClampPan(Vector3, Vector3, Vector2)         →  Vector3
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      "CameraRig" object on the ground   lives for the scene
     */
     [DisallowMultipleComponent]
     public class TopDownCamera : MonoBehaviour
     {
+        private const int PinchTouchCount = 2;
+        private const float ScrollDeadZone = 0.01f;
+        private const float ZoomLimitTolerance = 0.001f;
+
         [SerializeField] private Camera targetCamera;
 
         [Header("Angle")]
@@ -62,7 +68,7 @@ namespace Driftward.CameraControl
         private static readonly Plane Ground = new Plane(Vector3.up, Vector3.zero);
 
         private Vector3 startPosition;
-        private bool dragging;
+        private bool isDragging;
         private Vector3 dragWorldPoint;
         private float lastPinchDistance;
 
@@ -108,24 +114,24 @@ namespace Driftward.CameraControl
 
             if (Touch.activeTouches.Count > 0)
             {
-                HandleTouch();
+                ApplyTouchInput();
             }
             else
             {
-                HandleMouse();
+                ApplyMouseInput();
             }
 
             ApplyView();
         }
 
-        private void HandleTouch()
+        private void ApplyTouchInput()
         {
-            var touches = Touch.activeTouches;
+            ReadOnlyArray<Touch> touches = Touch.activeTouches;
 
-            if (touches.Count >= 2)
+            if (touches.Count >= PinchTouchCount)
             {
                 // Pinch to zoom: fingers apart = zoom in.
-                dragging = false;
+                isDragging = false;
                 float pinch = Vector2.Distance(touches[0].screenPosition, touches[1].screenPosition);
                 if (lastPinchDistance > 0f && pinch > 0f)
                 {
@@ -137,46 +143,59 @@ namespace Driftward.CameraControl
             }
 
             lastPinchDistance = 0f;
-            var touch = touches[0];
+            Touch touch = touches[0];
             bool began = touch.phase == UnityEngine.InputSystem.TouchPhase.Began;
-            DragWithPointer(touch.screenPosition, began, IsOverUI(touch.touchId));
+            if (began)
+            {
+                StartPointerDrag(touch.screenPosition, IsOverUI(touch.touchId));
+            }
+            else
+            {
+                UpdatePointerDrag(touch.screenPosition);
+            }
         }
 
-        private void HandleMouse()
+        private void ApplyMouseInput()
         {
             lastPinchDistance = 0f;
-            var mouse = Mouse.current;
+            Mouse mouse = Mouse.current;
             if (mouse == null)
             {
-                dragging = false;
+                isDragging = false;
                 return;
             }
 
             float scroll = mouse.scroll.ReadValue().y;
-            if (Mathf.Abs(scroll) > 0.01f && !IsOverUI(-1))
+            if (Mathf.Abs(scroll) > ScrollDeadZone && !IsOverUI(-1))
             {
                 SetZoom(zoom - scroll * mouseWheelZoomSpeed * zoom);
             }
 
             if (!mouse.leftButton.isPressed)
             {
-                dragging = false;
+                isDragging = false;
                 return;
             }
 
-            DragWithPointer(mouse.position.ReadValue(), mouse.leftButton.wasPressedThisFrame, IsOverUI(-1));
+            if (mouse.leftButton.wasPressedThisFrame)
+            {
+                StartPointerDrag(mouse.position.ReadValue(), IsOverUI(-1));
+            }
+            else
+            {
+                UpdatePointerDrag(mouse.position.ReadValue());
+            }
         }
 
-        private void DragWithPointer(Vector2 screenPosition, bool justPressed, bool overUI)
+        private void StartPointerDrag(Vector2 screenPosition, bool isOverUI)
         {
-            if (justPressed)
-            {
-                // Don't move the camera when the press starts on a button.
-                dragging = !overUI && TryGetGroundPoint(screenPosition, out dragWorldPoint);
-                return;
-            }
+            // Don't move the camera when the press starts on a button.
+            isDragging = !isOverUI && TryGetGroundPoint(screenPosition, out dragWorldPoint);
+        }
 
-            if (!dragging || !TryGetGroundPoint(screenPosition, out Vector3 current))
+        private void UpdatePointerDrag(Vector2 screenPosition)
+        {
+            if (!isDragging || !TryGetGroundPoint(screenPosition, out Vector3 current))
             {
                 return;
             }
@@ -200,10 +219,10 @@ namespace Driftward.CameraControl
             return false;
         }
 
-        private static bool IsOverUI(int pointerId)
+        private static bool IsOverUI(int pointerID)
         {
-            var eventSystem = EventSystem.current;
-            return eventSystem != null && eventSystem.IsPointerOverGameObject(pointerId);
+            EventSystem eventSystem = EventSystem.current;
+            return eventSystem != null && eventSystem.IsPointerOverGameObject(pointerID);
         }
 
         private void ApplyView()
@@ -218,7 +237,7 @@ namespace Driftward.CameraControl
 
         private void SetZoom(float wanted)
         {
-            if (PushesPastFurthest(zoom, wanted, maxZoom))
+            if (IsPushingPastFurthest(zoom, wanted, maxZoom))
             {
                 PushedPastFurthest?.Invoke();
             }
@@ -228,13 +247,13 @@ namespace Driftward.CameraControl
 
         /*
         ┌─ TopDownCamera ─────────────────────────────────
-        │  true when asking to zoom out while already at max
+        │  checks for a zoom out asked for while already at max
         ├─ example ───────────────────────────────────────
         │      18, wanted 19, max 18  →  true
         */
-        public static bool PushesPastFurthest(float current, float wanted, float max)
+        public static bool IsPushingPastFurthest(float current, float wanted, float max)
         {
-            return current >= max - 0.001f && wanted > max + 0.001f;
+            return current >= max - ZoomLimitTolerance && wanted > max + ZoomLimitTolerance;
         }
 
         public static float ClampZoom(float value, float min, float max)

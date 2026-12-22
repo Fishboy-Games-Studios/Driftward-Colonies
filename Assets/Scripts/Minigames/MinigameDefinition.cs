@@ -23,13 +23,16 @@ namespace Driftward.Minigames
     ┃      maxReward         int      8 Crystals, min 1
     ┃      prefab            MinigameBase
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      Problem()   →  string, null when fine
+    ┃      FindProblem()  →  string, null when fine
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      Assets > Create > Driftward > Minigame   under Assets/Data/Minigames/
     */
     [CreateAssetMenu(menuName = "Driftward/Minigame", fileName = "Minigame")]
     public sealed class MinigameDefinition : ScriptableObject
     {
+        private const float ShortestDurationSeconds = 10f;
+        private const float LongestDurationSeconds = 20f;
+
         [Tooltip("Never shown. Used in logs and later analytics, so don't change it once released.")]
         public string id;
 
@@ -56,14 +59,14 @@ namespace Driftward.Minigames
         ├─ example ───────────────────────────────────────
         │      no id  →  "has no id"; all fine  →  null
         */
-        public string Problem()
+        public string FindProblem()
         {
             if (string.IsNullOrEmpty(id))
             {
                 return "has no id";
             }
 
-            if (durationSeconds < 10f || durationSeconds > 20f)
+            if (durationSeconds < ShortestDurationSeconds || durationSeconds > LongestDurationSeconds)
             {
                 return $"lasts {durationSeconds}s; minigames last 10 to 20 seconds";
             }

@@ -170,6 +170,7 @@ namespace Driftward.Tools.CheckCode.Rules
 
             List<string> declared = box.GetEntries(DeclaresSection).Select(GetFirstWord).ToList();
             HashSet<string> allTypes = new HashSet<string>(file.Root.DescendantNodes().OfType<BaseTypeDeclarationSyntax>().Select(type => type.Identifier.Text));
+            allTypes.UnionWith(file.Root.DescendantNodes().OfType<DelegateDeclarationSyntax>().Select(type => type.Identifier.Text));
             Finding finding = null;
             if (file.TopLevelTypes.Count > 1)
             {

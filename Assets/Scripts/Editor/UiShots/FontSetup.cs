@@ -5,6 +5,7 @@
 ║      -executeMethod Driftward.EditorTools.FontSetup.Run  →  after changing a TTF
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
+using System.Collections.Generic;
 using System.IO;
 using TMPro;
 using UnityEditor;
@@ -29,6 +30,12 @@ namespace Driftward.EditorTools
             " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~" +
             "·…–—×•°’‘“”é";
 
+        private const int SamplingPointSize = 90;
+        private const int AtlasPadding = 9;
+        private const int AtlasWidth = 1024;
+        private const int AtlasHeight = 1024;
+        private const float BoldThickness = 0.55f;
+
         [MenuItem("Driftward/Rebuild UI fonts")]
         public static void Run()
         {
@@ -36,14 +43,14 @@ namespace Driftward.EditorTools
             TMP_FontAsset fredoka = Make("Assets/Art/Fonts/Fredoka/Fredoka.ttf", "Assets/Resources/Fonts/Fredoka SDF.asset");
 
             // Fredoka falls back to Nunito for any letter it lacks, so text never shows boxes.
-            fredoka.fallbackFontAssetTable = new System.Collections.Generic.List<TMP_FontAsset> { nunito };
+            fredoka.fallbackFontAssetTable = new List<TMP_FontAsset> { nunito };
             EditorUtility.SetDirty(fredoka);
 
             // Any text made without a font gets Nunito instead of Liberation Sans.
-            var settings = AssetDatabase.LoadAssetAtPath<TMP_Settings>("Assets/TextMesh Pro/Resources/TMP Settings.asset");
+            TMP_Settings settings = AssetDatabase.LoadAssetAtPath<TMP_Settings>("Assets/TextMesh Pro/Resources/TMP Settings.asset");
             if (settings != null)
             {
-                var so = new SerializedObject(settings);
+                SerializedObject so = new SerializedObject(settings);
                 so.FindProperty("m_defaultFontAsset").objectReferenceValue = nunito;
                 so.ApplyModifiedPropertiesWithoutUndo();
                 EditorUtility.SetDirty(settings);
@@ -56,7 +63,7 @@ namespace Driftward.EditorTools
         private static TMP_FontAsset Make(string ttfPath, string assetPath)
         {
             AssetDatabase.ImportAsset(ttfPath);
-            var font = AssetDatabase.LoadAssetAtPath<Font>(ttfPath);
+            Font font = AssetDatabase.LoadAssetAtPath<Font>(ttfPath);
             if (font == null)
             {
                 throw new FileNotFoundException(ttfPath);
@@ -68,7 +75,7 @@ namespace Driftward.EditorTools
             }
 
             Directory.CreateDirectory(Path.GetDirectoryName(assetPath));
-            TMP_FontAsset asset = TMP_FontAsset.CreateFontAsset(font, 90, 9, GlyphRenderMode.SDFAA, 1024, 1024,
+            TMP_FontAsset asset = TMP_FontAsset.CreateFontAsset(font, SamplingPointSize, AtlasPadding, GlyphRenderMode.SDFAA, AtlasWidth, AtlasHeight,
                 AtlasPopulationMode.Dynamic, true);
             asset.name = Path.GetFileNameWithoutExtension(assetPath);
             AssetDatabase.CreateAsset(asset, assetPath);
@@ -84,7 +91,7 @@ namespace Driftward.EditorTools
             asset.atlasPopulationMode = AtlasPopulationMode.Static;
 
             // Bold text thickens the rounded letters a little rather than a lot.
-            asset.boldStyle = 0.55f;
+            asset.boldStyle = BoldThickness;
             EditorUtility.SetDirty(asset);
             return asset;
         }

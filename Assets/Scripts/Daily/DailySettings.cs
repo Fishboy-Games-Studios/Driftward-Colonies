@@ -1,10 +1,6 @@
 /*
 ╔═ DailySettings.cs ════════════════════════════════════════════════════════════════════
 ║  data · daily rewards
-╠═ declares ════════════════════════════════════════════════════════════════════════════
-║      MissionKind         enum
-║      MissionDefinition   class
-║      DailySettings       ScriptableObject
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
 ║      ColonyEconomy  →  Daily Settings asset
 ╚═══════════════════════════════════════════════════════════════════════════════════════
@@ -16,69 +12,6 @@ using UnityEngine;
 namespace Driftward.Daily
 {
     /*
-    ┏━ MissionKind ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃  names what a daily mission counts
-    ┣━ cases ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      BuyBuildings
-    ┃      PlayMinigames
-    ┃      EarnCredits
-    ┃      StudyResearch
-    ┃      StartProject
-    ┃      BuyBoost
-    */
-    public enum MissionKind
-    {
-        BuyBuildings = 0,
-        PlayMinigames = 1,
-        EarnCredits = 2,
-        StudyResearch = 3,
-        StartProject = 4,
-        BuyBoost = 5,
-    }
-
-    /*
-    ┏━ MissionDefinition ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃  describes one mission that can come up, like "Buy 10 buildings"
-    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      id         string
-    ┃      text       string   "Buy {0} buildings", {0} = target
-    ┃      kind       MissionKind
-    ┃      target     double   1, min 1
-    ┃      crystals   int      5, min 1
-    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      Describe()   →  string
-    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      DailySettings.missionPool   serialized in the asset
-    */
-    [Serializable]
-    public class MissionDefinition
-    {
-        public string id;
-
-        [Tooltip("Shown to the player. {0} is replaced by the target, for example \"Buy {0} buildings\".")]
-        public string text;
-
-        public MissionKind kind;
-
-        [Min(1)] public double target = 1;
-
-        [Min(1)] public int crystals = 5;
-
-        public MissionDefinition() { }
-
-        public MissionDefinition(string id, string text, MissionKind kind, double target, int crystals)
-        {
-            this.id = id;
-            this.text = text;
-            this.kind = kind;
-            this.target = target;
-            this.crystals = crystals;
-        }
-
-        public string Describe() => string.Format(text, Driftward.UI.ColonyHUD.FormatNumber(target));
-    }
-
-    /*
     ┏━ DailySettings ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃  tunes daily missions and the seven-day login gift
     ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -89,10 +22,10 @@ namespace Driftward.Daily
     ┃      giftByDay           int[]   3, 3, 4, 4, 5, 5, 15
     ┃      clockSlackMinutes   float   10, min 0
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      FindMission(string)   →  MissionDefinition
-    ┃      GiftFor(int)          →  int
-    ┃      Create(…)             →  DailySettings
-    ┃      CreateDefault()       →  DailySettings
+    ┃      FindMission(string)  →  MissionDefinition
+    ┃      GetGift(int)         →  int
+    ┃      Create(…)            →  DailySettings
+    ┃      CreateDefault()      →  DailySettings
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      Assets > Create > Driftward > Daily Settings   asset file
     */
@@ -119,11 +52,11 @@ namespace Driftward.Daily
 
         /*
         ┌─ DailySettings ─────────────────────────────────
-        │  Crystals for a streak day; the week repeats after day 7
+        │  gives Crystals for a streak day; repeats after day 7
         ├─ example ───────────────────────────────────────
         │      day 1  →  3; day 7  →  15; day 8  →  3
         */
-        public int GiftFor(int streakDay)
+        public int GetGift(int streakDay)
         {
             if (giftByDay == null || giftByDay.Length == 0)
             {
@@ -136,17 +69,19 @@ namespace Driftward.Daily
 
         public static DailySettings Create(int missionsPerDay, IEnumerable<MissionDefinition> pool, int[] gifts, float slackMinutes = 10)
         {
-            var s = CreateInstance<DailySettings>();
-            s.missionsPerDay = missionsPerDay;
-            s.missionPool = new List<MissionDefinition>(pool ?? Array.Empty<MissionDefinition>());
-            s.giftByDay = gifts ?? new int[0];
-            s.clockSlackMinutes = slackMinutes;
-            return s;
+            DailySettings settings = CreateInstance<DailySettings>();
+            settings.missionsPerDay = missionsPerDay;
+            settings.missionPool = new List<MissionDefinition>(pool ?? Array.Empty<MissionDefinition>());
+            settings.giftByDay = gifts ?? new int[0];
+            settings.clockSlackMinutes = slackMinutes;
+            return settings;
         }
 
-        public static DailySettings CreateDefault() => Create(3, DefaultMissions(), new[] { 3, 3, 4, 4, 5, 5, 15 });
+        // check:allow named-numbers default missions per day and gift for each streak day
+        public static DailySettings CreateDefault() => Create(3, CreateDefaultMissions(), new[] { 3, 3, 4, 4, 5, 5, 15 });
 
-        public static List<MissionDefinition> DefaultMissions() => new List<MissionDefinition>
+        // check:allow named-numbers default missions; each number sits in its constructor slot
+        public static List<MissionDefinition> CreateDefaultMissions() => new List<MissionDefinition>
         {
             new MissionDefinition("buy_10", "Buy {0} buildings", MissionKind.BuyBuildings, 10, 5),
             new MissionDefinition("buy_25", "Buy {0} buildings", MissionKind.BuyBuildings, 25, 8),

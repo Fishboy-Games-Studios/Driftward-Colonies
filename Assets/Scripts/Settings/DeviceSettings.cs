@@ -1,86 +1,16 @@
 /*
 ╔═ DeviceSettings.cs ═══════════════════════════════════════════════════════════════════
 ║  settings · device
-╠═ declares ════════════════════════════════════════════════════════════════════════════
-║      AudioChannel       enum
-║      ISettingsStore     interface
-║      PlayerPrefsStore   ISettingsStore
-║      MemoryStore        ISettingsStore
-║      DeviceSettings     class
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      SettingsPanel, AudioVolumeHook
+║      SettingsPanel                 →  volume rows
+║      MusicPlayer, AudioVolumeHook  →  follow the volumes
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using System;
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace Driftward.Settings
 {
-    /*
-    ┏━ AudioChannel ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃  names the two volume channels
-    ┣━ cases ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      Music
-    ┃      Sound   taps, rewards and pop-ups
-    */
-    public enum AudioChannel
-    {
-        Music,
-        Sound,
-    }
-
-    /*
-    ┏━ ISettingsStore ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃  stores device settings: PlayerPrefs on phones, memory in tests
-    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      GetFloat(string, float)   →  float
-    ┃      SetFloat(string, float)   →  void
-    ┃      Save()                    →  void
-    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      PlayerPrefsStore, MemoryStore
-    */
-    public interface ISettingsStore
-    {
-        float GetFloat(string key, float fallback);
-        void SetFloat(string key, float value);
-        void Save();
-    }
-
-    /*
-    ┏━ PlayerPrefsStore ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃  keeps settings in PlayerPrefs, outside the save file
-    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      ISettingsStore
-    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      DeviceSettings.Current   lives for the app
-    */
-    public sealed class PlayerPrefsStore : ISettingsStore
-    {
-        public float GetFloat(string key, float fallback) => PlayerPrefs.GetFloat(key, fallback);
-        public void SetFloat(string key, float value) => PlayerPrefs.SetFloat(key, value);
-        public void Save() => PlayerPrefs.Save();
-    }
-
-    /*
-    ┏━ MemoryStore ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃  keeps settings in memory only, for tests and the editor
-    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      ISettingsStore
-    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      values   Dictionary<string, float>
-    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      tests   lives for the test
-    */
-    public sealed class MemoryStore : ISettingsStore
-    {
-        private readonly Dictionary<string, float> values = new Dictionary<string, float>();
-
-        public float GetFloat(string key, float fallback) => values.TryGetValue(key, out float v) ? v : fallback;
-        public void SetFloat(string key, float value) => values[key] = value;
-        public void Save() { }
-    }
-
     /*
     ┏━ DeviceSettings ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃  holds per-device music and sound volume, apart from the save
@@ -94,10 +24,10 @@ namespace Driftward.Settings
     ┃      MusicVolume, SoundVolume   float          0 to 1
     ┃      Changed                    event Action
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      Current                          →  DeviceSettings, loaded on first use
-    ┃      Volume(AudioChannel)             →  float
-    ┃      SetVolume(AudioChannel, float)   →  void
-    ┃      Nudge(AudioChannel, int)         →  void
+    ┃      Current                            →  DeviceSettings, loaded on first use
+    ┃      GetVolume(AudioChannel)            →  float
+    ┃      SetVolume(AudioChannel, float)     →  void
+    ┃      AddVolumeSteps(AudioChannel, int)  →  void
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      DeviceSettings.Current, tests   lives for the app
     */
@@ -109,6 +39,7 @@ namespace Driftward.Settings
         public const float DefaultSound = 1f;
 
         public const float Step = 0.1f;
+        private const float StepsPerWhole = 10f;
 
         private static DeviceSettings current;
 
@@ -132,12 +63,12 @@ namespace Driftward.Settings
         public float MusicVolume { get; private set; }
         public float SoundVolume { get; private set; }
 
-        public float Volume(AudioChannel channel) => channel == AudioChannel.Music ? MusicVolume : SoundVolume;
+        public float GetVolume(AudioChannel channel) => channel == AudioChannel.Music ? MusicVolume : SoundVolume;
 
         public void SetVolume(AudioChannel channel, float volume)
         {
             volume = Clamp(volume);
-            if (Mathf.Approximately(volume, Volume(channel)))
+            if (Mathf.Approximately(volume, GetVolume(channel)))
             {
                 return;
             }
@@ -161,11 +92,11 @@ namespace Driftward.Settings
         ┌─ DeviceSettings ────────────────────────────────
         │  moves a volume by steps, snapped to tenths
         ├─ example ───────────────────────────────────────
-        │      Music 0.75, +1  →  0.9
+        │      Music 0.8, -1  →  0.7
         */
-        public void Nudge(AudioChannel channel, int steps) =>
-            SetVolume(channel, Mathf.Round((Volume(channel) + steps * Step) * 10f) / 10f);
+        public void AddVolumeSteps(AudioChannel channel, int steps) =>
+            SetVolume(channel, Mathf.Round((GetVolume(channel) + steps * Step) * StepsPerWhole) / StepsPerWhole);
 
-        private static float Clamp(float v) => float.IsNaN(v) ? 0 : Mathf.Clamp01(v);
+        private static float Clamp(float volume) => float.IsNaN(volume) ? 0 : Mathf.Clamp01(volume);
     }
 }

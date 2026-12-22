@@ -15,15 +15,15 @@ namespace Driftward.Minigames
     ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      MonoBehaviour, needs RectTransform
     ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      IsFinished    bool            time up or Finish()
+    ┃      IsFinished    bool            time up or StopRound()
     ┃      SecondsLeft   float
     ┃      Elapsed       float           protected
     ┃      Random        System.Random   seeded by the runner
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      Begin(float, int)   →  void, runner only
-    ┃      Tick(float)         →  void, runner only, unscaled time
-    ┃      FinalScore()        →  float, 0 to 1
-    ┃      Status              →  string, "Caught 4"
+    ┃      StartRound(float, int)  →  void, runner only
+    ┃      Tick(float)             →  void, runner only, unscaled time
+    ┃      GetFinalScore()         →  float, 0 to 1
+    ┃      Status                  →  string, "Caught 4"
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      MinigameRunner   one per round, drawn in the popup's play area
     */
@@ -40,7 +40,7 @@ namespace Driftward.Minigames
 
         protected System.Random Random { get; private set; } = new System.Random();
 
-        public void Begin(float durationSeconds, int seed)
+        public void StartRound(float durationSeconds, int seed)
         {
             SecondsLeft = durationSeconds;
             Elapsed = 0f;
@@ -68,9 +68,9 @@ namespace Driftward.Minigames
             OnTick(SecondsLeft);
         }
 
-        protected void Finish() => IsFinished = true;
+        protected void StopRound() => IsFinished = true;
 
-        public float FinalScore() => Mathf.Clamp01(Score());
+        public float GetFinalScore() => Mathf.Clamp01(Score());
 
         public virtual string Status => "";
 

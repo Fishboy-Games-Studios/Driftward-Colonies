@@ -1,9 +1,6 @@
 /*
 ╔═ MeteorShowerMinigame.cs ═════════════════════════════════════════════════════════════
 ║  minigames · Meteor Shower
-╠═ declares ════════════════════════════════════════════════════════════════════════════
-║      MeteorShowerRules      static class
-║      MeteorShowerMinigame   MinigameBase
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
 ║      MinigameRunner  →  Meteor Shower asset's prefab
 ╚═══════════════════════════════════════════════════════════════════════════════════════
@@ -14,29 +11,6 @@ using UnityEngine;
 
 namespace Driftward.Minigames
 {
-    /*
-    ┏━ MeteorShowerRules ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃  holds the Meteor Shower timing and scoring, apart from the screen
-    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      static class
-    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      Meteors       const int     12 a round
-    ┃      FallSeconds   const float   2.4 s top to ground
-    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      SpawnTime(int)   →  float, 0.3 + 0.6 × i, last lands by 9.3 s
-    ┃      Score(int)       →  float, share caught
-    */
-    public static class MeteorShowerRules
-    {
-        public const int Meteors = 12;
-
-        public const float FallSeconds = 2.4f;
-
-        public static float SpawnTime(int i) => 0.3f + i * 0.6f;
-
-        public static float Score(int caught) => Mathf.Clamp01(caught / (float)Meteors);
-    }
-
     /*
     ┏━ MeteorShowerMinigame ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃  drops meteors for the player to tap before they land
@@ -52,6 +26,26 @@ namespace Driftward.Minigames
     public sealed class MeteorShowerMinigame : MinigameBase
     {
         private const float MeteorSize = 150f;
+        private const float MeteorFillAlpha = 0.35f;
+        private const float MeteorIconInset = 0.08f;
+        private const float WobbleSpeed = 6f;
+        private const float WobbleDegrees = 8f;
+
+        private const int BackgroundStars = 18;
+        private const float StarFieldHalfWidth = 420f;
+        private const float StarFieldBottom = -300f;
+        private const float StarFieldTop = 420f;
+        private const float StarStepX = 0.618f;
+        private const float StarStepY = 0.377f;
+        private const int StarSmallestSize = 6;
+        private const int StarSizeVariants = 3;
+        private const int StarSizeStep = 3;
+        private const float StarAlpha = 0.5f;
+
+        private const int CenterDivisor = 2;
+        private const int GroundHeight = 60;
+        private const int GroundCenterRaise = 30;
+        private const float GroundCornerRadius = 30f;
 
         private readonly List<RectTransform> falling = new List<RectTransform>();
         private readonly List<float> landsAt = new List<float>();
@@ -66,30 +60,30 @@ namespace Driftward.Minigames
             spawned = caught = landed = 0;
             falling.Clear();
             landsAt.Clear();
-            MinigameLook.Backdrop(Area, "Sky", Theme.Hex("#152a45"));
-            for (int i = 0; i < 18; i++)
+            MinigameLook.AddBackdrop(Area, "Sky", Theme.Hex("#152a45"));
+            for (int i = 0; i < BackgroundStars; i++)
             {
-                var at = new Vector2(Mathf.Lerp(-420f, 420f, (i * 0.618f) % 1f), Mathf.Lerp(-300f, 420f, (i * 0.377f) % 1f));
-                MinigameLook.Blob(Area, "Star", Vector2.one * (6 + i % 3 * 3), at, Theme.WithAlpha(Theme.Cream, 0.5f));
+                Vector2 at = new Vector2(Mathf.Lerp(-StarFieldHalfWidth, StarFieldHalfWidth, (i * StarStepX) % 1f), Mathf.Lerp(StarFieldBottom, StarFieldTop, (i * StarStepY) % 1f));
+                MinigameLook.AddBlob(Area, "Star", Vector2.one * (StarSmallestSize + i % StarSizeVariants * StarSizeStep), at, Theme.WithAlpha(Theme.Cream, StarAlpha));
             }
 
-            RectTransform ground = UiKit.Box(Area, "Ground", new Vector2(Area.rect.width, 60), new Vector2(0, -Area.rect.height / 2 + 30));
-            UiKit.Rounded(ground, Theme.Clay, 30f);
+            RectTransform ground = UIKit.Box(Area, "Ground", new Vector2(Area.rect.width, GroundHeight), new Vector2(0, -Area.rect.height / CenterDivisor + GroundCenterRaise));
+            UIKit.Rounded(ground, Theme.Clay, GroundCornerRadius);
         }
 
         protected override void OnTick(float secondsLeft)
         {
-            while (spawned < MeteorShowerRules.Meteors && Elapsed >= MeteorShowerRules.SpawnTime(spawned))
+            while (spawned < MeteorShowerRules.Meteors && Elapsed >= MeteorShowerRules.GetSpawnTime(spawned))
             {
-                Spawn();
+                AddMeteor();
             }
 
-            float top = Area.rect.height / 2 - MeteorSize / 2;
-            float bottom = -Area.rect.height / 2 + 60 + MeteorSize / 2;
+            float top = Area.rect.height / CenterDivisor - MeteorSize / CenterDivisor;
+            float bottom = -Area.rect.height / CenterDivisor + GroundHeight + MeteorSize / CenterDivisor;
             for (int i = falling.Count - 1; i >= 0; i--)
             {
-                float t = 1f - (landsAt[i] - Elapsed) / MeteorShowerRules.FallSeconds;
-                if (t >= 1f)
+                float progress = 1f - (landsAt[i] - Elapsed) / MeteorShowerRules.FallSeconds;
+                if (progress >= 1f)
                 {
                     Destroy(falling[i].gameObject);
                     falling.RemoveAt(i);
@@ -98,29 +92,29 @@ namespace Driftward.Minigames
                     continue;
                 }
 
-                Vector2 p = falling[i].anchoredPosition;
-                falling[i].anchoredPosition = new Vector2(p.x, Mathf.Lerp(top, bottom, t));
-                falling[i].localRotation = Quaternion.Euler(0, 0, Mathf.Sin(Elapsed * 6f + i) * 8f);
+                Vector2 position = falling[i].anchoredPosition;
+                falling[i].anchoredPosition = new Vector2(position.x, Mathf.Lerp(top, bottom, progress));
+                falling[i].localRotation = Quaternion.Euler(0, 0, Mathf.Sin(Elapsed * WobbleSpeed + i) * WobbleDegrees);
             }
 
             if (caught + landed >= MeteorShowerRules.Meteors)
             {
-                Finish();
+                StopRound();
             }
         }
 
-        private void Spawn()
+        private void AddMeteor()
         {
-            float half = Area.rect.width / 2 - MeteorSize;
+            float half = Area.rect.width / CenterDivisor - MeteorSize;
             float x = Mathf.Lerp(-half, half, (float)Random.NextDouble());
-            RectTransform meteor = UiKit.Box(Area, "Meteor", Vector2.one * MeteorSize, new Vector2(x, Area.rect.height / 2));
-            MinigameLook.IconButton(meteor, Icon.Meteor, Theme.WithAlpha(Theme.Coral, 0.35f), () => Catch(meteor), inset: 0.08f);
+            RectTransform meteor = UIKit.Box(Area, "Meteor", Vector2.one * MeteorSize, new Vector2(x, Area.rect.height / CenterDivisor));
+            MinigameLook.AddIconButton(meteor, Icon.Meteor, Theme.WithAlpha(Theme.Coral, MeteorFillAlpha), () => OnMeteorTapped(meteor), inset: MeteorIconInset);
             falling.Add(meteor);
-            landsAt.Add(MeteorShowerRules.SpawnTime(spawned) + MeteorShowerRules.FallSeconds);
+            landsAt.Add(MeteorShowerRules.GetSpawnTime(spawned) + MeteorShowerRules.FallSeconds);
             spawned++;
         }
 
-        private void Catch(RectTransform meteor)
+        private void OnMeteorTapped(RectTransform meteor)
         {
             int i = falling.IndexOf(meteor);
             if (i < 0 || IsFinished)
@@ -130,7 +124,7 @@ namespace Driftward.Minigames
 
             falling.RemoveAt(i);
             landsAt.RemoveAt(i);
-            MinigameLook.Pop(meteor, "+1", Theme.Sun);
+            MinigameLook.ShowFloatingText(meteor, "+1", Theme.Sun);
             Destroy(meteor.gameObject);
             caught++;
         }

@@ -2,7 +2,7 @@
 ╔═ CameraZoomOut.cs ════════════════════════════════════════════════════════════════════
 ║  ui · zoom
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
-║      FullGame scene  →  CameraRig
+║      FullGame scene  →  CameraZoomOut object
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using Driftward.CameraControl;

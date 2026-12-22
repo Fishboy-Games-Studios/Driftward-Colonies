@@ -1,9 +1,6 @@
 /*
 ╔═ PlanetRules.cs ══════════════════════════════════════════════════════════════════════
 ║  game logic · planets
-╠═ declares ════════════════════════════════════════════════════════════════════════════
-║      BuildingLimit   class
-║      PlanetRules     class
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
 ║      DriftSettings  →  ColonyEconomyModel.Planet
 ╚═══════════════════════════════════════════════════════════════════════════════════════
@@ -14,42 +11,6 @@ using UnityEngine;
 
 namespace Driftward.Economy
 {
-    /*
-    ┏━ BuildingLimit ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃  caps one building on a planet, growing with terraforming
-    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      buildingId   string
-    ┃      count        int      5, before terraforming
-    ┃      perProject   int      5 more a project
-    ┃      spotName     string   "spots", e.g. "oasis spots"
-    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      PlanetRules.limits   serialized in Drift Settings
-    */
-    [Serializable]
-    public class BuildingLimit
-    {
-        public string buildingId;
-
-        [Tooltip("How many fit before any terraforming.")]
-        [Min(0)] public int count = 5;
-
-        [Tooltip("Extra room for each terraforming project finished.")]
-        [Min(0)] public int perProject = 5;
-
-        [Tooltip("What the player calls the room, for example \"oasis spots\".")]
-        public string spotName = "spots";
-
-        public BuildingLimit() { }
-
-        public BuildingLimit(string buildingId, int count, int perProject, string spotName)
-        {
-            this.buildingId = buildingId;
-            this.count = count;
-            this.perProject = perProject;
-            this.spotName = spotName;
-        }
-    }
-
     /*
     ┏━ PlanetRules ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃  makes a planet type play differently: gift, hardship, twist as data
@@ -65,17 +26,18 @@ namespace Driftward.Economy
     ┃      nightSunlight                        float                1, 0 to 1 of day Sunlight
     ┃      groundColor, skyColor, planetColor   Color                before terraforming
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      Plain                         →  PlanetRules, Meadow, no twist
-    ┃      IsNightAt(double)             →  bool
-    ┃      SecondsToNextChange(double)   →  double, infinity with no nights
-    ┃      FindLimit(string)             →  BuildingLimit
-    ┃      Defaults()                    →  List<PlanetRules>
+    ┃      IsNightAt(double)               →  bool
+    ┃      GetSecondsToNextChange(double)  →  double
+    ┃      FindLimit(string)               →  BuildingLimit
+    ┃      CreateDefaults()                →  List<PlanetRules>
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      DriftSettings.planetTypes   serialized in the asset
     */
     [Serializable]
     public class PlanetRules
     {
+        private const double SecondsPerMinute = 60.0;
+
         public string id;
 
         public string displayName;
@@ -130,8 +92,8 @@ namespace Driftward.Economy
 
         public bool HasNight => dayMinutes > 0 && nightMinutes > 0 && nightSunlight < 1f;
 
-        public double DaySeconds => Math.Max(0, dayMinutes) * 60.0;
-        public double NightSeconds => Math.Max(0, nightMinutes) * 60.0;
+        public double DaySeconds => Math.Max(0, dayMinutes) * SecondsPerMinute;
+        public double NightSeconds => Math.Max(0, nightMinutes) * SecondsPerMinute;
 
         public bool IsNightAt(double seconds)
         {
@@ -144,7 +106,7 @@ namespace Driftward.Economy
             return seconds % cycle >= DaySeconds;
         }
 
-        public double SecondsToNextChange(double seconds)
+        public double GetSecondsToNextChange(double seconds)
         {
             if (!HasNight)
             {
@@ -152,42 +114,43 @@ namespace Driftward.Economy
             }
 
             double cycle = DaySeconds + NightSeconds;
-            double t = seconds % cycle;
-            return t < DaySeconds ? DaySeconds - t : cycle - t;
+            double timeInCycle = seconds % cycle;
+            return timeInCycle < DaySeconds ? DaySeconds - timeInCycle : cycle - timeInCycle;
         }
 
-        public BuildingLimit FindLimit(string buildingId)
+        public BuildingLimit FindLimit(string buildingID)
         {
             if (limits == null)
             {
                 return null;
             }
 
-            foreach (BuildingLimit l in limits)
+            foreach (BuildingLimit limit in limits)
             {
-                if (l != null && l.buildingId == buildingId)
+                if (limit != null && limit.buildingID == buildingID)
                 {
-                    return l;
+                    return limit;
                 }
             }
 
             return null;
         }
 
+        // check:allow named-numbers default planet types; each number is assigned to a named field
         /*
         ┌─ PlanetRules ───────────────────────────────────
         │  makes the seed planet types in their order
         ├─ example ───────────────────────────────────────
         │      ()  →  Meadow, Frost Moon, Desert, Archipelago
         */
-        public static List<PlanetRules> Defaults()
+        public static List<PlanetRules> CreateDefaults()
         {
             PlanetRules meadow = Plain;
             meadow.groundColor = new Color(0.66f, 0.45f, 0.32f);
             meadow.skyColor = new Color(0.25f, 0.62f, 0.85f);
             meadow.planetColor = new Color(0.55f, 0.72f, 0.45f);
 
-            var frost = new PlanetRules("frost_moon", "Frost Moon",
+            PlanetRules frost = new PlanetRules("frost_moon", "Frost Moon",
                 "Long nights: every few minutes the sun sets, and Sunlight drops to a fifth. Warm Lanterns and Sun Batteries glow through the dark.",
                 new ColonyEffect(EffectKind.ResourceOutput, 0.6, ResourceType.Water),
                 new ColonyEffect(EffectKind.ResourceOutput, -0.25, ResourceType.Sunlight))
@@ -200,7 +163,7 @@ namespace Driftward.Economy
                 planetColor = new Color(0.75f, 0.86f, 0.95f),
             };
 
-            var desert = new PlanetRules("desert", "Desert",
+            PlanetRules desert = new PlanetRules("desert", "Desert",
                 "The oasis: Dew Collectors only work on oasis spots. You start with 6, and each terraforming project opens 6 more.",
                 new ColonyEffect(EffectKind.ResourceOutput, 0.6, ResourceType.Sunlight),
                 new ColonyEffect(EffectKind.ResourceOutput, -0.35, ResourceType.Water))
@@ -211,7 +174,7 @@ namespace Driftward.Economy
                 planetColor = new Color(0.93f, 0.76f, 0.45f),
             };
 
-            var archipelago = new PlanetRules("archipelago", "Archipelago",
+            PlanetRules archipelago = new PlanetRules("archipelago", "Archipelago",
                 "Islands: only so many kinds of building fit. You start with 5 plots and each colony level raises a new island with 2 more.",
                 new ColonyEffect(EffectKind.ResourceOutput, 0.4, ResourceType.Harvest),
                 new ColonyEffect(EffectKind.ResourceOutput, -0.4, ResourceType.Ore))

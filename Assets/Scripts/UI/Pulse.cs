@@ -1,0 +1,50 @@
+/*
+╔═ Pulse.cs ════════════════════════════════════════════════════════════════════════════
+║  ui · animation
+╠═ reached from ════════════════════════════════════════════════════════════════════════
+║      DriftPanel  →  Legendary leader cards
+╚═══════════════════════════════════════════════════════════════════════════════════════
+*/
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Driftward.UI
+{
+    /*
+    ┏━ Pulse ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃  breathes an image's alpha, for a Legendary card's glow
+    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      MonoBehaviour
+    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      Target   Image
+    ┃      Speed    float   2.2
+    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ┃      DriftPanel   on Legendary leader cards
+    */
+    public sealed class Pulse : UnityEngine.MonoBehaviour
+    {
+        private const float AlphaMidpoint = 0.55f;
+        private const float AlphaSwing = 0.45f;
+
+        public Image Target;
+        public float Speed = 2.2f;
+        private float baseAlpha = -1f;
+
+        private void Update()
+        {
+            if (Target == null)
+            {
+                return;
+            }
+
+            if (baseAlpha < 0)
+            {
+                baseAlpha = Target.color.a;
+            }
+
+            Color color = Target.color;
+            color.a = baseAlpha * (AlphaMidpoint + AlphaSwing * Mathf.Sin(Time.unscaledTime * Speed));
+            Target.color = color;
+        }
+    }
+}
