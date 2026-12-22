@@ -1,12 +1,6 @@
 /*
 ╔═ UiShell.cs ══════════════════════════════════════════════════════════════════════════
 ║  ui · shell
-╠═ declares ════════════════════════════════════════════════════════════════════════════
-║      UITab           enum
-║      UiShell         MonoBehaviour
-║      TabButton       class
-║      SafeAreaFit     MonoBehaviour
-║      CameraFraming   MonoBehaviour
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
 ║      FullGame scene  →  the first panel to ask
 ╚═══════════════════════════════════════════════════════════════════════════════════════
@@ -19,25 +13,6 @@ using UnityEngine.UI;
 
 namespace Driftward.UI
 {
-    /*
-    ┏━ UiTab ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃  names the five tabs of the bottom bar
-    ┣━ cases ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      Colony     0
-    ┃      Research   1
-    ┃      Drift      2
-    ┃      Daily      3
-    ┃      Settings   4
-    */
-    public enum UITab
-    {
-        Colony = 0,
-        Research = 1,
-        Drift = 2,
-        Daily = 3,
-        Settings = 4,
-    }
-
     /*
     ┏━ UiShell ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃  frames every screen inside the safe area: bars, pages, popups
@@ -616,142 +591,6 @@ namespace Driftward.UI
                 {
                     Juice.PlayPop(badge, 0.25f);
                 }
-            }
-        }
-    }
-
-    /*
-    ┏━ SafeAreaFit ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃  fits its rect to the safe area and sizes the bar strips
-    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      MonoBehaviour
-    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      Simulated               static Rect?    0..1 of the screen, shots and tests
-    ┃      TopBleed, BottomBleed   RectTransform   strips outside the safe area
-    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      GetNormalizedSafeArea()  →  Rect, 0..1 of the screen
-    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      UiShell, MinigameRunner, ZoomPanel   lives with its rect
-    */
-    public sealed class SafeAreaFit : MonoBehaviour
-    {
-        public static Rect? Simulated;
-
-        public RectTransform TopBleed;
-        public RectTransform BottomBleed;
-        private Rect applied = new Rect(-1, -1, -1, -1);
-
-        private void Update()
-        {
-            Rect safeArea = GetNormalizedSafeArea();
-            if (safeArea == applied)
-            {
-                return;
-            }
-
-            applied = safeArea;
-            RectTransform fittedRect = (RectTransform)transform;
-            fittedRect.anchorMin = safeArea.min;
-            fittedRect.anchorMax = safeArea.max;
-            fittedRect.offsetMin = fittedRect.offsetMax = Vector2.zero;
-            if (TopBleed != null)
-            {
-                TopBleed.anchorMin = new Vector2(0, safeArea.yMax);
-                TopBleed.offsetMin = new Vector2(0, -UiShell.TopBarHeight * 0.5f);
-            }
-
-            if (BottomBleed != null)
-            {
-                BottomBleed.anchorMax = new Vector2(1, safeArea.yMin);
-                BottomBleed.offsetMax = new Vector2(0, UiShell.TabBarHeight * 0.5f);
-            }
-        }
-
-        public static Rect GetNormalizedSafeArea()
-        {
-            if (Simulated.HasValue)
-            {
-                return Simulated.Value;
-            }
-
-            // The editor's Game view and batch mode don't report a real safe area.
-            if (Application.isEditor || Screen.width <= 0 || Screen.height <= 0)
-            {
-                return new Rect(0, 0, 1, 1);
-            }
-
-            Rect screenSafeArea = Screen.safeArea;
-            float xMin = Mathf.Clamp01(screenSafeArea.xMin / Screen.width), xMax = Mathf.Clamp01(screenSafeArea.xMax / Screen.width);
-            float yMin = Mathf.Clamp01(screenSafeArea.yMin / Screen.height), yMax = Mathf.Clamp01(screenSafeArea.yMax / Screen.height);
-            // Ignore anything that would leave less than most of the screen.
-            return xMax - xMin < 0.7f || yMax - yMin < 0.7f ? new Rect(0, 0, 1, 1) : Rect.MinMaxRect(xMin, yMin, xMax, yMax);
-        }
-    }
-
-    /*
-    ┏━ CameraFraming ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃  lifts the camera's picture so the colony sits in the window
-    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      MonoBehaviour
-    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      ColonyHeight   float   0.05, -1 bottom to 1 top
-    ┃      Lift           float   0.07 above the window's middle
-    ┃      Shell          UiShell
-    ┃      LastCentre     float   -1 to 1, for checks
-    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      UiShell   lives with the shell
-    */
-    public sealed class CameraFraming : MonoBehaviour
-    {
-        public float ColonyHeight = 0.05f;
-
-        public float Lift = 0.07f;
-
-        public UiShell Shell;
-
-        public float LastCentre { get; private set; }
-
-        private Camera cam;
-        private readonly Vector3[] corners = new Vector3[4];
-
-        private void LateUpdate()
-        {
-            if (cam == null)
-            {
-                cam = Camera.main;
-                if (cam == null)
-                {
-                    return;
-                }
-            }
-
-            RectTransform window = Shell != null ? Shell.Window : null;
-            Canvas canvas = window != null ? window.GetComponentInParent<Canvas>() : null;
-            if (window == null || canvas == null)
-            {
-                return;
-            }
-
-            window.GetWorldCorners(corners);
-            Camera uiCam = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
-            float top = RectTransformUtility.WorldToScreenPoint(uiCam, corners[1]).y;
-            float bottom = RectTransformUtility.WorldToScreenPoint(uiCam, corners[0]).y;
-            float height = cam.pixelHeight > 0 ? cam.pixelHeight : Screen.height;
-            float centre = ((top + bottom) / 2f) / Mathf.Max(1f, height) * 2f - 1f;
-            LastCentre = centre;
-
-            cam.ResetProjectionMatrix();
-            Matrix4x4 projection = cam.projectionMatrix;
-            // Shifts the picture up by (centre - ColonyHeight) in clip space.
-            projection[1, 2] = -(Mathf.Clamp(centre + Lift, -1f, 1f) - ColonyHeight);
-            cam.projectionMatrix = projection;
-        }
-
-        private void OnDisable()
-        {
-            if (cam != null)
-            {
-                cam.ResetProjectionMatrix();
             }
         }
     }

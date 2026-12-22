@@ -1,9 +1,6 @@
 /*
 ╔═ BuildingRules.cs ════════════════════════════════════════════════════════════════════
 ║  data · buildings
-╠═ declares ════════════════════════════════════════════════════════════════════════════
-║      BuildingRules       class
-║      HappinessSettings   class
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
 ║      BuildingCatalog.Rules  →  ColonyEconomyModel
 ╚═══════════════════════════════════════════════════════════════════════════════════════
@@ -62,60 +59,5 @@ namespace Driftward.Economy
         public HappinessSettings Happiness { get; }
 
         public int UpgradeAtCount { get; }
-    }
-
-    /*
-    ┏━ BoostSettings ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃  prices and effects of the Crystal boosts
-    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      sunnySpellCost         int      20 Crystals
-    ┃      sunnySpellMinutes      double   10, stacks when rebought
-    ┃      sunnySpellMultiplier   double   2 × credits
-    ┃      timeSkipCost           int      45 Crystals
-    ┃      timeSkipMinutes        double   30 min of credits now
-    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      BuildingCatalog.boosts   serialized in the asset
-    */
-    [Serializable]
-    public class BoostSettings
-    {
-        public int sunnySpellCost = 20;
-
-        public double sunnySpellMinutes = 10;
-
-        public double sunnySpellMultiplier = 2;
-
-        public int timeSkipCost = 45;
-
-        public double timeSkipMinutes = 30;
-    }
-
-    /*
-    ┏━ HappinessSettings ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃  tunes Happiness and how it scales colonist income
-    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      start             double   0.5, no social buildings or shortages
-    ┃      cheerBonus        double   0.5 × share kept cheerful
-    ┃      shortagePenalty   double   0.5 × shortfall, for Water and Harvest
-    ┃      cap               double   1.0 max
-    ┃      minIncome         double   0.5 × income at 0%
-    ┃      maxIncome         double   1.5 × income at 100%
-    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      BuildingCatalog.happiness   serialized in the asset
-    */
-    [Serializable]
-    public class HappinessSettings
-    {
-        public double start = 0.5;
-
-        public double cheerBonus = 0.5;
-
-        public double shortagePenalty = 0.5;
-
-        public double cap = 1.0;
-
-        public double minIncome = 0.5;
-
-        public double maxIncome = 1.5;
     }
 }

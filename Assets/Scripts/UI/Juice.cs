@@ -1,18 +1,12 @@
 /*
 ╔═ Juice.cs ════════════════════════════════════════════════════════════════════════════
 ║  ui · animation
-╠═ declares ════════════════════════════════════════════════════════════════════════════
-║      Juice         static class
-║      PressBounce   MonoBehaviour
-║      Pulse         UnityEngine.MonoBehaviour
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
 ║      UiKit buttons and every panel
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using TMPro;
 using UnityEngine;
-using UnityEngine.EventSystems;
-using UnityEngine.UI;
 
 namespace Driftward.UI
 {
@@ -137,93 +131,8 @@ namespace Driftward.UI
             }, Ease.ApplyInCubic, done);
         }
     }
-
-    /*
-    ┏━ PressBounce ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃  squashes a button while pressed; shakes it when switched off
-    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      MonoBehaviour, IPointerDown/Up/ClickHandler
-    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      OnRefused   Action   tapped while switched off
-    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      UiKit.Button, UiShell tab buttons   lives with the button
-    */
-    public sealed class PressBounce : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerClickHandler
-    {
-        public System.Action OnRefused;
-        private Selectable selectable;
-
-        private void Awake() => selectable = GetComponent<Selectable>();
-
-        public void OnPointerDown(PointerEventData eventData)
-        {
-            if (selectable != null && !selectable.IsInteractable())
-            {
-                return;
-            }
-
-            Transform buttonTransform = transform;
-            Tween.Run(buttonTransform, "scale", 0.08f, k => buttonTransform.localScale = Vector3.one * Mathf.Lerp(buttonTransform.localScale.x, 0.93f, k), Ease.ApplyOutCubic);
-        }
-
-        public void OnPointerUp(PointerEventData eventData)
-        {
-            if (selectable != null && !selectable.IsInteractable())
-            {
-                return;
-            }
-
-            Transform buttonTransform = transform;
-            float from = buttonTransform.localScale.x;
-            Tween.Run(buttonTransform, "scale", 0.32f, k => buttonTransform.localScale = Vector3.one * Mathf.LerpUnclamped(from, 1f, k), Ease.ApplyOutBack,
-                () => buttonTransform.localScale = Vector3.one);
-        }
-
-        public void OnPointerClick(PointerEventData eventData)
-        {
-            if (selectable != null && !selectable.IsInteractable())
-            {
-                Juice.PlayShake((RectTransform)transform);
-                OnRefused?.Invoke();
-            }
-        }
-    }
 }
 
 namespace Driftward.UI
 {
-    /*
-    ┏━ Pulse ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃  breathes an image's alpha, for a Legendary card's glow
-    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      MonoBehaviour
-    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      Target   Image
-    ┃      Speed    float   2.2
-    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      DriftPanel   on Legendary leader cards
-    */
-    public sealed class Pulse : UnityEngine.MonoBehaviour
-    {
-        public UnityEngine.UI.Image Target;
-        public float Speed = 2.2f;
-        private float baseAlpha = -1f;
-
-        private void Update()
-        {
-            if (Target == null)
-            {
-                return;
-            }
-
-            if (baseAlpha < 0)
-            {
-                baseAlpha = Target.color.a;
-            }
-
-            UnityEngine.Color color = Target.color;
-            color.a = baseAlpha * (0.55f + 0.45f * UnityEngine.Mathf.Sin(UnityEngine.Time.unscaledTime * Speed));
-            Target.color = color;
-        }
-    }
 }

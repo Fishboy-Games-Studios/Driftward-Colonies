@@ -1,86 +1,15 @@
 /*
 ╔═ DeviceSettings.cs ═══════════════════════════════════════════════════════════════════
 ║  settings · device
-╠═ declares ════════════════════════════════════════════════════════════════════════════
-║      AudioChannel       enum
-║      ISettingsStore     interface
-║      PlayerPrefsStore   ISettingsStore
-║      MemoryStore        ISettingsStore
-║      DeviceSettings     class
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
 ║      SettingsPanel, AudioVolumeHook
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using System;
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace Driftward.Settings
 {
-    /*
-    ┏━ AudioChannel ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃  names the two volume channels
-    ┣━ cases ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      Music
-    ┃      Sound   taps, rewards and pop-ups
-    */
-    public enum AudioChannel
-    {
-        Music,
-        Sound,
-    }
-
-    /*
-    ┏━ ISettingsStore ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃  stores device settings: PlayerPrefs on phones, memory in tests
-    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      GetFloat(string, float)   →  float
-    ┃      SetFloat(string, float)   →  void
-    ┃      Save()                    →  void
-    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      PlayerPrefsStore, MemoryStore
-    */
-    public interface ISettingsStore
-    {
-        float GetFloat(string key, float fallback);
-        void SetFloat(string key, float value);
-        void Save();
-    }
-
-    /*
-    ┏━ PlayerPrefsStore ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃  keeps settings in PlayerPrefs, outside the save file
-    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      ISettingsStore
-    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      DeviceSettings.Current   lives for the app
-    */
-    public sealed class PlayerPrefsStore : ISettingsStore
-    {
-        public float GetFloat(string key, float fallback) => PlayerPrefs.GetFloat(key, fallback);
-        public void SetFloat(string key, float value) => PlayerPrefs.SetFloat(key, value);
-        public void Save() => PlayerPrefs.Save();
-    }
-
-    /*
-    ┏━ MemoryStore ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃  keeps settings in memory only, for tests and the editor
-    ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      ISettingsStore
-    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      values   Dictionary<string, float>
-    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      tests   lives for the test
-    */
-    public sealed class MemoryStore : ISettingsStore
-    {
-        private readonly Dictionary<string, float> values = new Dictionary<string, float>();
-
-        public float GetFloat(string key, float fallback) => values.TryGetValue(key, out float stored) ? stored : fallback;
-        public void SetFloat(string key, float value) => values[key] = value;
-        public void Save() { }
-    }
-
     /*
     ┏━ DeviceSettings ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃  holds per-device music and sound volume, apart from the save

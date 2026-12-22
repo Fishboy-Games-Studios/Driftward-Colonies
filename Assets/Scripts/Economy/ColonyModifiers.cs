@@ -1,111 +1,15 @@
 /*
 ╔═ ColonyModifiers.cs ══════════════════════════════════════════════════════════════════
 ║  game logic · lasting bonuses
-╠═ declares ════════════════════════════════════════════════════════════════════════════
-║      EffectKind        enum
-║      ColonyEffect      class
-║      ColonyModifiers   class
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
 ║      ColonyEconomyModel  →  one per colony
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 
 namespace Driftward.Economy
 {
-    /*
-    ┏━ EffectKind ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃  names a lasting change from leaders, past colonies or research
-    ┣━ cases ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      Credits             0    0.1 = +10% credits
-    ┃      BuildingCost        1    -0.1 = 10% cheaper
-    ┃      Happiness           2    0.05 = +5 points
-    ┃      ResourceOutput      3    fraction, for one resource
-    ┃      ProjectSpeed        4    fraction
-    ┃      Crystals            5    fraction, from minigames
-    ┃      OfflineHours        6    extra hours away
-    ┃      StartingCredits     7    extra at a new colony
-    ┃      ResearchSpeed       8    fraction
-    ┃      MinigameFrequency   9    0.1 = waits 10% shorter
-    ┃      CouncilBonus        10   0.1 = leader bonuses 10% bigger
-    */
-    public enum EffectKind
-    {
-        Credits = 0,
-        BuildingCost = 1,
-        Happiness = 2,
-        ResourceOutput = 3,
-        ProjectSpeed = 4,
-        Crystals = 5,
-        OfflineHours = 6,
-        StartingCredits = 7,
-        ResearchSpeed = 8,
-        MinigameFrequency = 9,
-        CouncilBonus = 10,
-    }
-
-    /*
-    ┏━ ColonyEffect ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃  holds one lasting change: kind, amount, resource if needed
-    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      kind       EffectKind
-    ┃      resource   ResourceType   ResourceOutput only
-    ┃      amount     double
-    ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      GetScaled(double)  →  ColonyEffect
-    ┃      Describe()         →  string
-    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      LeaderArchetype lists, Leader   serialized or scaled per rarity
-    */
-    [Serializable]
-    public class ColonyEffect
-    {
-        public EffectKind kind;
-        public ResourceType resource;
-        public double amount;
-
-        public ColonyEffect() { }
-
-        public ColonyEffect(EffectKind kind, double amount, ResourceType resource = ResourceType.Sunlight)
-        {
-            this.kind = kind;
-            this.amount = amount;
-            this.resource = resource;
-        }
-
-        public ColonyEffect GetScaled(double scale) => new ColonyEffect(kind, amount * scale, resource);
-
-        /*
-        ┌─ ColonyEffect ──────────────────────────────────
-        │  writes a short player-facing line
-        ├─ example ───────────────────────────────────────
-        │      ResourceOutput Harvest 0.2  →  "+20% Harvest"
-        */
-        public string Describe()
-        {
-            string sign = amount >= 0 ? "+" : "-";
-            double magnitude = Math.Abs(amount);
-            string pct = (magnitude * 100).ToString("0.#", CultureInfo.InvariantCulture);
-            switch (kind)
-            {
-                case EffectKind.Credits: return $"{sign}{pct}% credits";
-                case EffectKind.BuildingCost: return amount <= 0 ? $"{pct}% cheaper buildings" : $"{pct}% pricier buildings";
-                case EffectKind.Happiness: return $"{sign}{pct}% Happiness";
-                case EffectKind.ResourceOutput: return $"{sign}{pct}% {resource}";
-                case EffectKind.ProjectSpeed: return $"{sign}{pct}% terraforming speed";
-                case EffectKind.Crystals: return $"{sign}{pct}% Crystals";
-                case EffectKind.OfflineHours: return $"{sign}{magnitude.ToString("0.#", CultureInfo.InvariantCulture)}h offline earnings";
-                case EffectKind.StartingCredits: return $"{sign}{magnitude.ToString("0", CultureInfo.InvariantCulture)} starting credits";
-                case EffectKind.ResearchSpeed: return $"{sign}{pct}% research speed";
-                case EffectKind.MinigameFrequency: return $"{sign}{pct}% more minigames";
-                case EffectKind.CouncilBonus: return $"{sign}{pct}% council bonuses";
-                default: return kind.ToString();
-            }
-        }
-    }
-
     /*
     ┏━ ColonyModifiers ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃  sums every lasting change on a colony: past colonies, council, research

@@ -1,9 +1,6 @@
 /*
 ╔═ DailyRewards.cs ═════════════════════════════════════════════════════════════════════
 ║  game logic · daily rewards
-╠═ declares ════════════════════════════════════════════════════════════════════════════
-║      Mission        class
-║      DailyRewards   class
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
 ║      ColonyEconomy  →  lasts across drifts
 ╚═══════════════════════════════════════════════════════════════════════════════════════
@@ -15,33 +12,6 @@ using Driftward.Save;
 
 namespace Driftward.Daily
 {
-    /*
-    ┏━ Mission ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃  tracks one of today's missions and its progress
-    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      Definition   MissionDefinition
-    ┃      Progress     double   toward Definition.target
-    ┃      IsClaimed    bool
-    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      DailyRewards   drawn each day, saved with the colony
-    */
-    public sealed class Mission
-    {
-        public Mission(MissionDefinition definition, double progress = 0, bool claimed = false)
-        {
-            Definition = definition ?? throw new ArgumentNullException(nameof(definition));
-            Progress = Math.Max(0, progress);
-            IsClaimed = claimed;
-        }
-
-        public MissionDefinition Definition { get; }
-        public double Progress { get; internal set; }
-        public bool IsClaimed { get; internal set; }
-        public bool IsComplete => Progress >= Definition.target - 1e-9;
-        public bool CanClaim => IsComplete && !IsClaimed;
-        public double Fraction => Math.Min(1, Progress / Math.Max(1e-9, Definition.target));
-    }
-
     /*
     ┏━ DailyRewards ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃  runs the login gift and missions by local day, guarding the clock

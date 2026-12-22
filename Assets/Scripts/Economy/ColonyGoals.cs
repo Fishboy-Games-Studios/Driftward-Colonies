@@ -1,10 +1,6 @@
 /*
 ╔═ ColonyGoals.cs ══════════════════════════════════════════════════════════════════════
 ║  game logic · goal line
-╠═ declares ════════════════════════════════════════════════════════════════════════════
-║      GoalKind      enum
-║      ColonyGoal    struct
-║      ColonyGoals   static class
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
 ║      ColonyHUD goal line, BalanceSimulator
 ╚═══════════════════════════════════════════════════════════════════════════════════════
@@ -14,63 +10,6 @@ using System.Collections.Generic;
 
 namespace Driftward.Economy
 {
-    /*
-    ┏━ GoalKind ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃  names the kind of next step the goal line suggests
-    ┣━ cases ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      None            nothing to suggest
-    ┃      FixShortage     build what makes a short resource
-    ┃      BuildFirst      unlocked, none owned yet
-    ┃      Unlock          buy more to unlock the next
-    ┃      EarnMore        best credits per credit
-    ┃      Milestone       EarnMore, a few from ×2
-    ┃      LevelUp         colonists or Happiness for the next level
-    ┃      StartProject    pay to start the next project, index -1
-    ┃      FeedProject     build what feeds the running project
-    ┃      ChooseUpgrade   upgrades ready, one affordable
-    */
-    public enum GoalKind
-    {
-        None,
-        FixShortage,
-        BuildFirst,
-        Unlock,
-        EarnMore,
-        Milestone,
-        LevelUp,
-        StartProject,
-        FeedProject,
-        ChooseUpgrade,
-    }
-
-    /*
-    ┏━ ColonyGoal ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃  holds one suggested next step and its building
-    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      Kind            GoalKind
-    ┃      BuildingIndex   int      -1 when none
-    ┃      Text            string   "Goal: build your first Hab Dome"
-    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      ColonyGoals.Next   recomputed as the colony changes
-    */
-    public readonly struct ColonyGoal
-    {
-        public ColonyGoal(GoalKind kind, int buildingIndex, string text)
-        {
-            Kind = kind;
-            BuildingIndex = buildingIndex;
-            Text = text;
-        }
-
-        public GoalKind Kind { get; }
-
-        public int BuildingIndex { get; }
-
-        public string Text { get; }
-
-        public static ColonyGoal None => new ColonyGoal(GoalKind.None, -1, "");
-    }
-
     /*
     ┏━ ColonyGoals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃  picks the most useful next step: shortage, new building, income

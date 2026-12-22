@@ -1,11 +1,6 @@
 /*
 ╔═ ResearchSettings.cs ═════════════════════════════════════════════════════════════════
 ║  data · research
-╠═ declares ════════════════════════════════════════════════════════════════════════════
-║      ResearchBranch     enum
-║      ResearchItem       class
-║      SpecialBuilding    class
-║      ResearchSettings   ScriptableObject
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
 ║      ColonyEconomy  →  Research Settings asset
 ╚═══════════════════════════════════════════════════════════════════════════════════════
@@ -18,103 +13,6 @@ using UnityEngine;
 
 namespace Driftward.Research
 {
-    /*
-    ┏━ ResearchBranch ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃  names the Research Lab's three branches
-    ┣━ cases ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      Nature      0   unlocks the Seed Vault
-    ┃      Community   1   unlocks a community building choice
-    ┃      Discovery   2   unlocks the Observatory
-    */
-    public enum ResearchBranch
-    {
-        Nature = 0,
-        Community = 1,
-        Discovery = 2,
-    }
-
-    /*
-    ┏━ ResearchItem ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃  describes one research item: time, cost and effects
-    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      id             string
-    ┃      displayName    string
-    ┃      description    string
-    ┃      branch         ResearchBranch
-    ┃      studyMinutes   float    5, min 0.1
-    ┃      cost           double   credits to start, min 0
-    ┃      effects        List<ColonyEffect>
-    ┃      unlock         string   optional feature id, "galaxy_map"
-    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      ResearchSettings.items   serialized, studied in list order
-    */
-    [Serializable]
-    public class ResearchItem
-    {
-        public string id;
-        public string displayName;
-        [TextArea] public string description;
-        public ResearchBranch branch;
-
-        [Tooltip("Minutes of study at normal speed.")]
-        [Min(0.1f)] public float studyMinutes = 5;
-
-        [Tooltip("Credits paid to start studying it.")]
-        [Min(0)] public double cost;
-
-        public List<ColonyEffect> effects = new List<ColonyEffect>();
-
-        [Tooltip("Optional feature this unlocks, for other systems to check (for example galaxy_map).")]
-        public string unlock = "";
-
-        public ResearchItem() { }
-
-        public ResearchItem(string id, string displayName, ResearchBranch branch, float studyMinutes, double cost, string description,
-            ColonyEffect[] effects, string unlock = "")
-        {
-            this.id = id;
-            this.displayName = displayName;
-            this.branch = branch;
-            this.studyMinutes = studyMinutes;
-            this.cost = cost;
-            this.description = description;
-            this.effects = new List<ColonyEffect>(effects ?? Array.Empty<ColonyEffect>());
-            this.unlock = unlock ?? "";
-        }
-
-        public double StudySeconds => Math.Max(1, studyMinutes * 60.0);
-    }
-
-    /*
-    ┏━ SpecialBuilding ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃  describes a building a finished branch unlocks, with its bonus
-    ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      id            string   "seed_vault"
-    ┃      displayName   string
-    ┃      description   string
-    ┃      effects       List<ColonyEffect>
-    ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      ResearchSettings   serialized in the asset
-    */
-    [Serializable]
-    public class SpecialBuilding
-    {
-        public string id;
-        public string displayName;
-        [TextArea] public string description;
-        public List<ColonyEffect> effects = new List<ColonyEffect>();
-
-        public SpecialBuilding() { }
-
-        public SpecialBuilding(string id, string displayName, string description, params ColonyEffect[] effects)
-        {
-            this.id = id;
-            this.displayName = displayName;
-            this.description = description;
-            this.effects = new List<ColonyEffect>(effects ?? Array.Empty<ColonyEffect>());
-        }
-    }
-
     /*
     ┏━ ResearchSettings ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃  tunes the Research Lab: opening level, items, branch buildings
