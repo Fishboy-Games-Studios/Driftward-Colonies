@@ -8,6 +8,7 @@
 using Driftward.Minigames;
 using NUnit.Framework;
 using UnityEditor;
+using UnityEngine;
 
 namespace Driftward.Tests.Minigames
 {
@@ -39,7 +40,7 @@ namespace Driftward.Tests.Minigames
         [Test]
         public void Problem_catches_bad_numbers()
         {
-            MinigameDefinition definition = UnityEngine.ScriptableObject.CreateInstance<MinigameDefinition>();
+            MinigameDefinition definition = ScriptableObject.CreateInstance<MinigameDefinition>();
             try
             {
                 definition.id = "test";
@@ -54,7 +55,7 @@ namespace Driftward.Tests.Minigames
             }
             finally
             {
-                UnityEngine.Object.DestroyImmediate(definition);
+                Object.DestroyImmediate(definition);
             }
         }
     }

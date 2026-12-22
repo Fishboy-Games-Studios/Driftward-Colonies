@@ -9,6 +9,7 @@ using Driftward.UI;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace Driftward.EditorTools
@@ -33,7 +34,7 @@ namespace Driftward.EditorTools
         [MenuItem("Driftward/Set up FullGame UI")]
         public static void Run()
         {
-            UnityEngine.SceneManagement.Scene scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            Scene scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
             Canvas canvas = null;
             foreach (GameObject root in scene.GetRootGameObjects())
             {

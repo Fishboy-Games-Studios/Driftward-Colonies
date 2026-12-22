@@ -5,6 +5,7 @@
 ║      Unity Test Runner  →  EditMode
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
+using System.Collections.Generic;
 using System.Linq;
 using Driftward.Economy;
 using Driftward.Tests.Balance;
@@ -70,7 +71,7 @@ namespace Driftward.Tests
             result.ProjectStartedAt["fresh_air"] = 1500;
             result.ProjectDoneAt["fresh_air"] = 3000;
 
-            System.Collections.Generic.List<BalanceSimulator.NewThing> timeline = sim.BuildTimeline(result);
+            List<BalanceSimulator.NewThing> timeline = sim.BuildTimeline(result);
             Assert.That(timeline.Select(t => t.Seconds), Is.EqualTo(new[] { 60, 600, 1500, 3000 }));
             Assert.That(timeline[2].IsCounted, Is.False, "starting a project isn't something new");
             Assert.That(sim.FindBiggestGap(result), Is.EqualTo((3000, 7200)), "nothing after Fresh Air until the 2 hours are up");

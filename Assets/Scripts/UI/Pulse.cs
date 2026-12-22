@@ -5,6 +5,9 @@
 ║      DriftPanel  →  Legendary leader cards
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
+using UnityEngine;
+using UnityEngine.UI;
+
 namespace Driftward.UI
 {
     /*
@@ -23,7 +26,7 @@ namespace Driftward.UI
         private const float AlphaMidpoint = 0.55f;
         private const float AlphaSwing = 0.45f;
 
-        public UnityEngine.UI.Image Target;
+        public Image Target;
         public float Speed = 2.2f;
         private float baseAlpha = -1f;
 
@@ -39,8 +42,8 @@ namespace Driftward.UI
                 baseAlpha = Target.color.a;
             }
 
-            UnityEngine.Color color = Target.color;
-            color.a = baseAlpha * (AlphaMidpoint + AlphaSwing * UnityEngine.Mathf.Sin(UnityEngine.Time.unscaledTime * Speed));
+            Color color = Target.color;
+            color.a = baseAlpha * (AlphaMidpoint + AlphaSwing * Mathf.Sin(Time.unscaledTime * Speed));
             Target.color = color;
         }
     }

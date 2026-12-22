@@ -5,6 +5,7 @@
 ║      -executeMethod Driftward.EditorTools.FontSetup.Run  →  after changing a TTF
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
+using System.Collections.Generic;
 using System.IO;
 using TMPro;
 using UnityEditor;
@@ -42,7 +43,7 @@ namespace Driftward.EditorTools
             TMP_FontAsset fredoka = Make("Assets/Art/Fonts/Fredoka/Fredoka.ttf", "Assets/Resources/Fonts/Fredoka SDF.asset");
 
             // Fredoka falls back to Nunito for any letter it lacks, so text never shows boxes.
-            fredoka.fallbackFontAssetTable = new System.Collections.Generic.List<TMP_FontAsset> { nunito };
+            fredoka.fallbackFontAssetTable = new List<TMP_FontAsset> { nunito };
             EditorUtility.SetDirty(fredoka);
 
             // Any text made without a font gets Nunito instead of Liberation Sans.

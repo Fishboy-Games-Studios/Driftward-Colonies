@@ -1043,7 +1043,7 @@ namespace Driftward.UI
         */
         public static string FormatBonusLine(TerraformProjectDefinition project)
         {
-            List<string> parts = new System.Collections.Generic.List<string>();
+            List<string> parts = new List<string>();
             if (project.happinessCapBonus > 0)
             {
                 parts.Add($"Happiness can go {project.happinessCapBonus * PercentScale:0}% higher");
@@ -1081,7 +1081,7 @@ namespace Driftward.UI
 
         private static string FormatFeedNames(TerraformProjectDefinition project)
         {
-            List<string> names = new System.Collections.Generic.List<string>();
+            List<string> names = new List<string>();
             foreach (ResourceAmount feed in project.feeds)
             {
                 names.Add(feed.resource.ToString());
@@ -1103,7 +1103,7 @@ namespace Driftward.UI
         */
         public static string FormatResourceLine(ColonyEconomyModel model)
         {
-            List<string> parts = new System.Collections.Generic.List<string>();
+            List<string> parts = new List<string>();
             foreach (ResourceType resource in (ResourceType[])System.Enum.GetValues(typeof(ResourceType)))
             {
                 if (resource == ResourceType.Colonists)
@@ -1141,7 +1141,7 @@ namespace Driftward.UI
                 return line + "   Your colony is all grown up!";
             }
 
-            List<string> needs = new System.Collections.Generic.List<string>();
+            List<string> needs = new List<string>();
             if (next.population > 0)
             {
                 string color = model.HasPopulationForNextLevel ? Green : Red;

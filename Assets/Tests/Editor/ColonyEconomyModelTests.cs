@@ -12,6 +12,7 @@ using Driftward.Economy;
 using Driftward.Save;
 using Driftward.UI;
 using NUnit.Framework;
+using UnityEngine;
 
 namespace Driftward.Tests
 {
@@ -427,7 +428,7 @@ namespace Driftward.Tests
         public void Old_version_1_saves_get_their_upgrade_credits_back()
         {
             // Version 1 had one upgrade costing 10, then 15% more each level.
-            ColonySaveData data = UnityEngine.JsonUtility.FromJson<ColonySaveData>(Version1Json);
+            ColonySaveData data = JsonUtility.FromJson<ColonySaveData>(Version1Json);
 
             ColonyEconomyModel model = MakeModel();
             model.LoadFrom(data);

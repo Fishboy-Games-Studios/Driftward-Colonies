@@ -11,6 +11,7 @@ using System.Globalization;
 using System.Linq;
 using System.Text;
 using Driftward.Economy;
+using Driftward.Save;
 
 namespace Driftward.Tests.Balance
 {
@@ -577,7 +578,7 @@ namespace Driftward.Tests.Balance
 
         private ColonyEconomyModel MakeCopy(ColonyEconomyModel model, double credits)
         {
-            Save.ColonySaveData data = model.CreateSaveData(DateTime.UtcNow);
+            ColonySaveData data = model.CreateSaveData(DateTime.UtcNow);
             data.credits = credits;
             ColonyEconomyModel copy = new ColonyEconomyModel(settings, buildings, rules, Modifiers);
             copy.LoadFrom(data);

@@ -7,11 +7,12 @@
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using System;
+using Touch = UnityEngine.InputSystem.EnhancedTouch.Touch;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.EnhancedTouch;
-using Touch = UnityEngine.InputSystem.EnhancedTouch.Touch;
+using UnityEngine.InputSystem.Utilities;
 
 namespace Driftward.CameraControl
 {
@@ -125,7 +126,7 @@ namespace Driftward.CameraControl
 
         private void ApplyTouchInput()
         {
-            UnityEngine.InputSystem.Utilities.ReadOnlyArray<Touch> touches = Touch.activeTouches;
+            ReadOnlyArray<Touch> touches = Touch.activeTouches;
 
             if (touches.Count >= PinchTouchCount)
             {

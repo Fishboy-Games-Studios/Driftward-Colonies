@@ -5,10 +5,11 @@
 ║      every UIKit.Button: the panels, MinigameRunner, MinigameLook
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
 using UnityEngine.Serialization;
+using UnityEngine.UI;
 
 namespace Driftward.UI
 {
@@ -172,7 +173,7 @@ namespace Driftward.UI
 
         private Image[] GetIcons()
         {
-            System.Collections.Generic.List<Image> list = new System.Collections.Generic.List<Image>();
+            List<Image> list = new List<Image>();
             foreach (Image i in GetComponentsInChildren<Image>(true))
             {
                 if (i != image && i.name == "Icon")

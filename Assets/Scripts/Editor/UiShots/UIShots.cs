@@ -14,11 +14,13 @@ using System.Reflection;
 using Driftward.Economy;
 using Driftward.Minigames;
 using Driftward.Research;
+using Driftward.Save;
 using Driftward.UI;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
+using UnityEngine.UI;
 
 namespace Driftward.EditorTools
 {
@@ -371,7 +373,7 @@ namespace Driftward.EditorTools
                 case "Daily": RunMethod(Find<DailyPanel>(), "Open"); break;
                 case "Settings": Find<SettingsPanel>().Open(); break;
                 default:
-                    UnityEngine.UI.ScrollRect scrollRect = UnityEngine.Object.FindAnyObjectByType<UnityEngine.UI.ScrollRect>();
+                    ScrollRect scrollRect = UnityEngine.Object.FindAnyObjectByType<ScrollRect>();
                     if (scrollRect != null && scroll >= 0)
                     {
                         scrollRect.verticalNormalizedPosition = 1f - scroll;
@@ -597,7 +599,7 @@ namespace Driftward.EditorTools
 
         // ─── save file ───────────────────────────────────────────────────
 
-        private static string SavePath => Path.Combine(Application.persistentDataPath, Save.SaveSystem.FileName);
+        private static string SavePath => Path.Combine(Application.persistentDataPath, SaveSystem.FileName);
         private static string BackupPath => SavePath + ".uishots-backup";
         private static string NoSaveMarker => SavePath + ".uishots-none";
 

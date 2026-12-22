@@ -6,14 +6,15 @@
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using System;
+using System.Collections.Generic;
 using Driftward.Economy;
 using Driftward.Minigames;
 using Driftward.Save;
 using Driftward.Settings;
 using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
 using UnityEngine.Serialization;
+using UnityEngine.UI;
 
 namespace Driftward.UI
 {
@@ -152,7 +153,7 @@ namespace Driftward.UI
         // without waiting: currency, skipping time, a minigame, the intro.
         private void BuildPlaytestTools(RectTransform section)
         {
-            System.Collections.Generic.IReadOnlyList<PlanetRules> types = economy.Drift.Settings.PlanetTypes;
+            IReadOnlyList<PlanetRules> types = economy.Drift.Settings.PlanetTypes;
             int count = Mathf.Max(1, types.Count);
             int planetRows = Mathf.CeilToInt(count / PlanetsPerRowFloat);
             float height = PlaytestTitleHeight + PlaytestBodyHeight + BothEdges * CardPadding + (planetRows + ToolRows) * (PlaytestRowHeight + PlaytestGap) + PlaytestGap + BothEdges * CardPadding;

@@ -683,7 +683,7 @@ namespace Driftward.UI
         // Unlocked users of the output by name, up to a few; the rest only counted.
         private static string FormatNeededBy(ColonyEconomyModel model, int index, BuildingDefinition building)
         {
-            List<string> shown = new System.Collections.Generic.List<string>();
+            List<string> shown = new List<string>();
             int hidden = 0;
             // Credit earners start with "Earns credits.", so they list one name fewer to fit the row.
             int maxShown = building.creditsPerSecond > 0 ? CreditEarnerMaxNames : MaxNames;
@@ -723,7 +723,7 @@ namespace Driftward.UI
         }
 
         // True when the building uses any of the given resources.
-        private static bool IsUsingAny(BuildingDefinition building, System.Collections.Generic.List<ResourceAmount> resources)
+        private static bool IsUsingAny(BuildingDefinition building, List<ResourceAmount> resources)
         {
             if (resources == null || building.uses == null)
             {
@@ -741,14 +741,14 @@ namespace Driftward.UI
             return false;
         }
 
-        private static string FormatAmounts(System.Collections.Generic.List<ResourceAmount> list)
+        private static string FormatAmounts(List<ResourceAmount> list)
         {
             if (list == null || list.Count == 0)
             {
                 return "";
             }
 
-            List<string> parts = new System.Collections.Generic.List<string>();
+            List<string> parts = new List<string>();
             foreach (ResourceAmount entry in list)
             {
                 parts.Add($"{ColonyHUD.FormatNumber(entry.amount)} {entry.resource}");

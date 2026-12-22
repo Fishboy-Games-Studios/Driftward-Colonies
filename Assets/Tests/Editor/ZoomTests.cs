@@ -5,6 +5,7 @@
 ║      Unity Test Runner  →  EditMode
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
+using System.Collections.Generic;
 using System.Linq;
 using Driftward.Drift;
 using Driftward.Economy;
@@ -79,7 +80,7 @@ namespace Driftward.Tests
         public void A_first_colony_shows_itself_and_the_planets_ahead()
         {
             DriftProgress drift = new DriftProgress(settings);
-            System.Collections.Generic.List<GalaxyStop> stops = GalaxyMap.Build(drift, MakeColony(1), false);
+            List<GalaxyStop> stops = GalaxyMap.Build(drift, MakeColony(1), false);
 
             Assert.That(stops.Count, Is.EqualTo(1 + GalaxyMap.DrawnAhead));
             Assert.That(stops[0].Kind, Is.EqualTo(StopKind.Current));
@@ -91,8 +92,8 @@ namespace Driftward.Tests
         [Test]
         public void Without_star_charts_only_the_next_planet_is_named()
         {
-            System.Collections.Generic.List<GalaxyStop> stops = GalaxyMap.Build(new DriftProgress(settings), MakeColony(1), false);
-            System.Collections.Generic.List<GalaxyStop> ahead = stops.Where(s => s.Kind == StopKind.Ahead).ToList();
+            List<GalaxyStop> stops = GalaxyMap.Build(new DriftProgress(settings), MakeColony(1), false);
+            List<GalaxyStop> ahead = stops.Where(s => s.Kind == StopKind.Ahead).ToList();
 
             Assert.That(ahead.Count(s => s.IsKnown), Is.EqualTo(GalaxyMap.KnownAhead));
             Assert.That(ahead[0].IsKnown, Is.True);
@@ -102,7 +103,7 @@ namespace Driftward.Tests
         [Test]
         public void Star_charts_name_more_of_the_path_ahead()
         {
-            System.Collections.Generic.List<GalaxyStop> stops = GalaxyMap.Build(new DriftProgress(settings), MakeColony(1), true);
+            List<GalaxyStop> stops = GalaxyMap.Build(new DriftProgress(settings), MakeColony(1), true);
 
             Assert.That(stops.Count(s => s.Kind == StopKind.Ahead && s.IsKnown), Is.EqualTo(GalaxyMap.KnownAheadWithCharts));
             Assert.That(GalaxyMap.KnownAheadWithCharts, Is.GreaterThan(GalaxyMap.KnownAhead));
@@ -130,7 +131,7 @@ namespace Driftward.Tests
             Assert.That(drift.TryDrift(MakeColony(2, 1), null), Is.True);
 
             ColonyEconomyModel now = MakeColony(1);
-            System.Collections.Generic.List<GalaxyStop> stops = GalaxyMap.Build(drift, now, false);
+            List<GalaxyStop> stops = GalaxyMap.Build(drift, now, false);
 
             Assert.That(stops.Select(s => s.Kind).Take(3), Is.EqualTo(new[] { StopKind.Past, StopKind.Past, StopKind.Current }));
             Assert.That(stops.Select(s => s.Name).Take(4), Is.EqualTo(new[] { "Alpha", "Beta", "Gamma", "Alpha II" }));
@@ -149,7 +150,7 @@ namespace Driftward.Tests
                 drift.TryDrift(MakeColony(2), null);
             }
 
-            System.Collections.Generic.List<GalaxyStop> stops = GalaxyMap.Build(drift, MakeColony(1), true);
+            List<GalaxyStop> stops = GalaxyMap.Build(drift, MakeColony(1), true);
             GalaxyStop last = stops.Last();
 
             Assert.That(last.PlanetIndex, Is.EqualTo(5 + GalaxyMap.DrawnAhead));
@@ -166,7 +167,7 @@ namespace Driftward.Tests
                 drift.TryDrift(MakeColony(2), null);
             }
 
-            System.Collections.Generic.List<GalaxyStop> stops = GalaxyMap.Build(drift, MakeColony(1), false);
+            List<GalaxyStop> stops = GalaxyMap.Build(drift, MakeColony(1), false);
 
             Assert.That(stops.Count(s => s.Kind == StopKind.Past), Is.EqualTo(GalaxyMap.MaxPastShown));
             Assert.That(GalaxyMap.GetHiddenPastCount(drift), Is.EqualTo(3));
@@ -184,7 +185,7 @@ namespace Driftward.Tests
         public void The_map_winds_from_the_bottom_to_the_top_inside_its_box()
         {
             Vector2 size = new Vector2(760, 1060);
-            System.Collections.Generic.List<Vector2> points = GalaxyMap.BuildLayout(11, size);
+            List<Vector2> points = GalaxyMap.BuildLayout(11, size);
 
             Assert.That(points.Count, Is.EqualTo(11));
             for (int i = 0; i < points.Count; i++)
@@ -206,7 +207,7 @@ namespace Driftward.Tests
         [Test]
         public void Uncharted_planets_point_to_star_charts()
         {
-            System.Collections.Generic.List<GalaxyStop> stops = GalaxyMap.Build(new DriftProgress(settings), MakeColony(1), false);
+            List<GalaxyStop> stops = GalaxyMap.Build(new DriftProgress(settings), MakeColony(1), false);
             GalaxyStop uncharted = stops.First(s => !s.IsKnown);
 
             Assert.That(GalaxyMap.StopDetails(uncharted, null), Does.Contain("Star Charts"));

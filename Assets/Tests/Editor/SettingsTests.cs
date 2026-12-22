@@ -6,6 +6,7 @@
 ╚═══════════════════════════════════════════════════════════════════════════════════════
 */
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using Driftward.Economy;
@@ -13,9 +14,9 @@ using Driftward.Save;
 using Driftward.Settings;
 using Driftward.UI;
 using NUnit.Framework;
+using Object = UnityEngine.Object;
 using UnityEditor;
 using UnityEngine;
-using Object = UnityEngine.Object;
 
 namespace Driftward.Tests
 {
@@ -120,7 +121,7 @@ namespace Driftward.Tests
         [Test]
         public void Volumes_are_not_part_of_the_colony_save()
         {
-            System.Collections.Generic.IEnumerable<string> names = typeof(ColonySaveData).GetFields().Select(f => f.Name.ToLowerInvariant());
+            IEnumerable<string> names = typeof(ColonySaveData).GetFields().Select(f => f.Name.ToLowerInvariant());
             Assert.That(names.Any(n => n.Contains("volume") || n.Contains("music") || n.Contains("sound")), Is.False);
         }
 
