@@ -118,17 +118,17 @@ namespace Driftward.UI
 
         public static bool IsThemeFont(TMP_FontAsset font) => font != null && (font == HeadingFont || font == BodyFont);
 
-        public static string Tag(Color c) => "#" + ColorUtility.ToHtmlStringRGB(c);
+        public static string Tag(Color color) => "#" + ColorUtility.ToHtmlStringRGB(color);
 
         public static Color Hex(string hex)
         {
-            ColorUtility.TryParseHtmlString(hex, out Color c);
-            return c;
+            ColorUtility.TryParseHtmlString(hex, out Color color);
+            return color;
         }
 
-        public static Color ResourceColor(Economy.ResourceType r)
+        public static Color ResourceColor(Economy.ResourceType resource)
         {
-            switch (r)
+            switch (resource)
             {
                 case Economy.ResourceType.Sunlight: return Sun;
                 case Economy.ResourceType.Water: return Sky;
@@ -138,6 +138,6 @@ namespace Driftward.UI
             }
         }
 
-        public static Color WithAlpha(Color c, float a) => new Color(c.r, c.g, c.b, a);
+        public static Color WithAlpha(Color color, float alpha) => new Color(color.r, color.g, color.b, alpha);
     }
 }

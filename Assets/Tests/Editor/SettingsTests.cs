@@ -25,7 +25,7 @@ namespace Driftward.Tests
         private const BindingFlags All = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
 
         private DeviceSettings savedCurrent;
-        private GameObject go;
+        private GameObject testObject;
 
         [SetUp]
         public void SetUp()
@@ -38,9 +38,9 @@ namespace Driftward.Tests
         public void TearDown()
         {
             DeviceSettings.Current = savedCurrent;
-            if (go != null)
+            if (testObject != null)
             {
-                Object.DestroyImmediate(go);
+                Object.DestroyImmediate(testObject);
             }
         }
 
@@ -49,10 +49,10 @@ namespace Driftward.Tests
         [Test]
         public void Volumes_start_at_their_defaults()
         {
-            DeviceSettings d = new DeviceSettings(new MemoryStore());
+            DeviceSettings deviceSettings = new DeviceSettings(new MemoryStore());
 
-            Assert.That(d.MusicVolume, Is.EqualTo(DeviceSettings.DefaultMusic));
-            Assert.That(d.SoundVolume, Is.EqualTo(DeviceSettings.DefaultSound));
+            Assert.That(deviceSettings.MusicVolume, Is.EqualTo(DeviceSettings.DefaultMusic));
+            Assert.That(deviceSettings.SoundVolume, Is.EqualTo(DeviceSettings.DefaultSound));
         }
 
         [Test]
@@ -70,12 +70,12 @@ namespace Driftward.Tests
         [Test]
         public void Volumes_stay_between_0_and_1()
         {
-            DeviceSettings d = new DeviceSettings(new MemoryStore());
-            d.SetVolume(AudioChannel.Music, 4);
-            d.SetVolume(AudioChannel.Sound, -2);
+            DeviceSettings deviceSettings = new DeviceSettings(new MemoryStore());
+            deviceSettings.SetVolume(AudioChannel.Music, 4);
+            deviceSettings.SetVolume(AudioChannel.Sound, -2);
 
-            Assert.That(d.MusicVolume, Is.EqualTo(1));
-            Assert.That(d.SoundVolume, Is.EqualTo(0));
+            Assert.That(deviceSettings.MusicVolume, Is.EqualTo(1));
+            Assert.That(deviceSettings.SoundVolume, Is.EqualTo(0));
 
             MemoryStore store = new MemoryStore();
             store.SetFloat(DeviceSettings.MusicKey, float.NaN);
@@ -85,29 +85,29 @@ namespace Driftward.Tests
         [Test]
         public void Nudging_moves_by_tenths_and_stops_at_the_ends()
         {
-            DeviceSettings d = new DeviceSettings(new MemoryStore());
-            d.Nudge(AudioChannel.Music, -1);
-            Assert.That(d.MusicVolume, Is.EqualTo(0.7f).Within(1e-5));
+            DeviceSettings deviceSettings = new DeviceSettings(new MemoryStore());
+            deviceSettings.AddVolumeSteps(AudioChannel.Music, -1);
+            Assert.That(deviceSettings.MusicVolume, Is.EqualTo(0.7f).Within(1e-5));
 
             for (int i = 0; i < 20; i++)
             {
-                d.Nudge(AudioChannel.Music, -1);
+                deviceSettings.AddVolumeSteps(AudioChannel.Music, -1);
             }
 
-            Assert.That(d.MusicVolume, Is.EqualTo(0));
-            d.Nudge(AudioChannel.Sound, 1);
-            Assert.That(d.SoundVolume, Is.EqualTo(1));
+            Assert.That(deviceSettings.MusicVolume, Is.EqualTo(0));
+            deviceSettings.AddVolumeSteps(AudioChannel.Sound, 1);
+            Assert.That(deviceSettings.SoundVolume, Is.EqualTo(1));
         }
 
         [Test]
         public void A_change_tells_listeners_once_and_a_no_op_does_not()
         {
-            DeviceSettings d = new DeviceSettings(new MemoryStore());
+            DeviceSettings deviceSettings = new DeviceSettings(new MemoryStore());
             int changes = 0;
-            d.Changed += () => changes++;
+            deviceSettings.Changed += () => changes++;
 
-            d.SetVolume(AudioChannel.Sound, 0.5f);
-            d.SetVolume(AudioChannel.Sound, 0.5f);
+            deviceSettings.SetVolume(AudioChannel.Sound, 0.5f);
+            deviceSettings.SetVolume(AudioChannel.Sound, 0.5f);
 
             Assert.That(changes, Is.EqualTo(1));
         }
@@ -122,15 +122,15 @@ namespace Driftward.Tests
         [Test]
         public void An_audio_source_follows_its_channel()
         {
-            go = new GameObject("Music");
-            AudioSource source = go.AddComponent<AudioSource>();
+            testObject = new GameObject("Music");
+            AudioSource source = testObject.AddComponent<AudioSource>();
             source.volume = 0.5f;
-            AudioVolumeHook hook = go.AddComponent<AudioVolumeHook>();
+            AudioVolumeHook hook = testObject.AddComponent<AudioVolumeHook>();
             SerializedObject so = new SerializedObject(hook);
             so.FindProperty("channel").enumValueIndex = (int)AudioChannel.Music;
             so.ApplyModifiedPropertiesWithoutUndo();
-            Call(hook, "Awake");
-            Call(hook, "OnEnable");
+            RunMethod(hook, "Awake");
+            RunMethod(hook, "OnEnable");
 
             Assert.That(source.volume, Is.EqualTo(0.5f * DeviceSettings.DefaultMusic).Within(1e-5));
             DeviceSettings.Current.SetVolume(AudioChannel.Music, 0.2f);
@@ -138,7 +138,7 @@ namespace Driftward.Tests
             DeviceSettings.Current.SetVolume(AudioChannel.Sound, 0f);
             Assert.That(source.volume, Is.EqualTo(0.1f).Within(1e-5), "sound volume doesn't touch music");
 
-            Call(hook, "OnDisable");
+            RunMethod(hook, "OnDisable");
             DeviceSettings.Current.SetVolume(AudioChannel.Music, 1f);
             Assert.That(source.volume, Is.EqualTo(0.1f).Within(1e-5), "a disabled hook stops listening");
         }
@@ -148,18 +148,18 @@ namespace Driftward.Tests
         [Test]
         public void Volume_text_shows_percent_or_off()
         {
-            Assert.That(SettingsPanel.VolumeText(AudioChannel.Music, 0.8f), Is.EqualTo("Music: 80%"));
-            Assert.That(SettingsPanel.VolumeText(AudioChannel.Sound, 0f), Is.EqualTo("Sound: Off"));
+            Assert.That(SettingsPanel.FormatVolumeText(AudioChannel.Music, 0.8f), Is.EqualTo("Music: 80%"));
+            Assert.That(SettingsPanel.FormatVolumeText(AudioChannel.Sound, 0f), Is.EqualTo("Sound: Off"));
         }
 
         [Test]
         public void Version_text_shows_the_game_and_save_versions()
         {
-            string text = SettingsPanel.VersionText("0.1.0", ColonySaveData.CurrentVersion);
+            string text = SettingsPanel.FormatVersionText("0.1.0", ColonySaveData.CurrentVersion);
 
             Assert.That(text, Does.Contain("0.1.0"));
             Assert.That(text, Does.Contain($"Save format {ColonySaveData.CurrentVersion}"));
-            Assert.That(SettingsPanel.VersionText("", 7), Does.Contain("?"));
+            Assert.That(SettingsPanel.FormatVersionText("", 7), Does.Contain("?"));
         }
 
         [Test]
@@ -178,18 +178,18 @@ namespace Driftward.Tests
 
         // ─── reset ───────────────────────────────────────────────────────
 
-        private ColonyEconomy Economy()
+        private ColonyEconomy MakeEconomy()
         {
-            go = new GameObject("Colony");
-            ColonyEconomy economy = go.AddComponent<ColonyEconomy>();
+            testObject = new GameObject("Colony");
+            ColonyEconomy economy = testObject.AddComponent<ColonyEconomy>();
             SerializedObject so = new SerializedObject(economy);
             so.FindProperty("catalog").objectReferenceValue = AssetDatabase.LoadAssetAtPath<BuildingCatalog>("Assets/Data/BuildingCatalog.asset");
             so.FindProperty("driftSettings").objectReferenceValue = AssetDatabase.LoadAssetAtPath<ScriptableObject>("Assets/Data/DriftSettings.asset");
             so.FindProperty("researchSettings").objectReferenceValue = AssetDatabase.LoadAssetAtPath<ScriptableObject>("Assets/Data/ResearchSettings.asset");
             so.FindProperty("dailySettings").objectReferenceValue = AssetDatabase.LoadAssetAtPath<ScriptableObject>("Assets/Data/DailySettings.asset");
-            so.FindProperty("useSaveFile").boolValue = false;
+            so.FindProperty("shouldUseSaveFile").boolValue = false;
             so.ApplyModifiedPropertiesWithoutUndo();
-            Call(economy, "Awake");
+            RunMethod(economy, "Awake");
             Assert.That(economy.Drift, Is.Not.Null);
             Assert.That(economy.Research, Is.Not.Null);
             Assert.That(economy.Daily, Is.Not.Null);
@@ -209,13 +209,13 @@ namespace Driftward.Tests
         [Test]
         public void Resetting_starts_over_from_the_first_planet()
         {
-            ColonyEconomy economy = Economy();
+            ColonyEconomy economy = MakeEconomy();
             double startCredits = economy.Model.Credits;
             PlayAWhile(economy);
             int resets = 0;
             economy.ProgressReset += () => resets++;
 
-            economy.ResetProgress();
+            economy.StartOver();
 
             Assert.That(resets, Is.EqualTo(1));
             Assert.That(economy.Drift.PastColonies, Is.Empty);
@@ -224,16 +224,16 @@ namespace Driftward.Tests
             Assert.That(economy.Model.Level, Is.EqualTo(0));
             Assert.That(economy.Model.Credits, Is.EqualTo(startCredits));
             Assert.That(economy.Research.DoneCount, Is.EqualTo(0));
-            Assert.That(economy.Daily.GiftReady, Is.True, "the daily streak starts over too");
+            Assert.That(economy.Daily.IsGiftReady, Is.True, "the daily streak starts over too");
         }
 
         [Test]
         public void Resetting_keeps_the_volume()
         {
-            ColonyEconomy economy = Economy();
+            ColonyEconomy economy = MakeEconomy();
             DeviceSettings.Current.SetVolume(AudioChannel.Music, 0.3f);
 
-            economy.ResetProgress();
+            economy.StartOver();
 
             Assert.That(DeviceSettings.Current.MusicVolume, Is.EqualTo(0.3f).Within(1e-5));
         }
@@ -241,15 +241,15 @@ namespace Driftward.Tests
         [Test]
         public void Nothing_is_erased_without_confirming()
         {
-            ColonyEconomy economy = Economy();
+            ColonyEconomy economy = MakeEconomy();
             PlayAWhile(economy);
-            SettingsPanel panel = go.AddComponent<SettingsPanel>();
+            SettingsPanel panel = testObject.AddComponent<SettingsPanel>();
             SerializedObject so = new SerializedObject(panel);
             so.FindProperty("economy").objectReferenceValue = economy;
             so.ApplyModifiedPropertiesWithoutUndo();
 
             Assert.That(panel.IsConfirmingReset, Is.False);
-            Call(panel, "DoReset");
+            RunMethod(panel, "RunReset");
 
             Assert.That(economy.Drift.PastColonies.Count, Is.EqualTo(1));
         }
@@ -259,21 +259,21 @@ namespace Driftward.Tests
         [Test]
         public void Playtest_tools_never_show_in_a_release_build()
         {
-            Assert.That(SettingsPanel.ShowsPlaytestTools(true, debugBuild: false), Is.False);
-            Assert.That(SettingsPanel.ShowsPlaytestTools(true, debugBuild: true), Is.True);
-            Assert.That(SettingsPanel.ShowsPlaytestTools(false, debugBuild: true), Is.False);
+            Assert.That(SettingsPanel.ShouldShowPlaytestTools(true, debugBuild: false), Is.False);
+            Assert.That(SettingsPanel.ShouldShowPlaytestTools(true, debugBuild: true), Is.True);
+            Assert.That(SettingsPanel.ShouldShowPlaytestTools(false, debugBuild: true), Is.False);
         }
 
         [Test]
         public void Skipping_time_pays_like_time_away_and_moves_the_clock()
         {
-            ColonyEconomy economy = Economy();
+            ColonyEconomy economy = MakeEconomy();
             economy.Model.LoadFrom(new ColonySaveData { version = ColonySaveData.CurrentVersion, credits = 1e6 });
             economy.TryBuyBuilding(1);
             double before = economy.Credits;
             DateTime clockBefore = economy.Now;
 
-            double earned = economy.PlaytestSkipTime(TimeSpan.FromHours(1));
+            double earned = economy.SkipPlaytestTime(TimeSpan.FromHours(1));
 
             Assert.That(earned, Is.GreaterThanOrEqualTo(0));
             Assert.That(economy.Credits - before, Is.EqualTo(earned).Within(1e-6));
@@ -285,24 +285,24 @@ namespace Driftward.Tests
         [Test]
         public void Skipping_a_day_is_capped_like_offline_time_and_starts_a_new_day()
         {
-            ColonyEconomy economy = Economy();
+            ColonyEconomy economy = MakeEconomy();
             int today = economy.Daily.Today;
             double played = economy.Model.SecondsPlayed;
 
-            economy.PlaytestSkipTime(TimeSpan.FromDays(1));
+            economy.SkipPlaytestTime(TimeSpan.FromDays(1));
 
             Assert.That(economy.Model.SecondsPlayed - played, Is.EqualTo(economy.Model.MaxOfflineHours * 3600).Within(1e-3));
             Assert.That(economy.Daily.Today, Is.EqualTo(today + 1));
-            Assert.That(economy.Daily.ClockMovedBack, Is.False);
+            Assert.That(economy.Daily.HasClockMovedBack, Is.False);
         }
 
         [Test]
         public void Starting_over_goes_back_to_the_real_clock()
         {
-            ColonyEconomy economy = Economy();
-            economy.PlaytestSkipTime(TimeSpan.FromHours(8));
+            ColonyEconomy economy = MakeEconomy();
+            economy.SkipPlaytestTime(TimeSpan.FromHours(8));
 
-            economy.ResetProgress();
+            economy.StartOver();
 
             Assert.That(economy.PlaytestClockOffset, Is.EqualTo(TimeSpan.Zero));
         }
@@ -310,10 +310,10 @@ namespace Driftward.Tests
         [Test]
         public void Playtest_Crystals_are_added_as_is()
         {
-            ColonyEconomy economy = Economy();
+            ColonyEconomy economy = MakeEconomy();
             int before = economy.Model.Crystals;
 
-            economy.PlaytestGiftCrystals(500);
+            economy.AddPlaytestCrystals(500);
 
             Assert.That(economy.Model.Crystals, Is.EqualTo(before + 500));
         }
@@ -321,12 +321,12 @@ namespace Driftward.Tests
         [Test]
         public void Replaying_the_intro_shows_it_again()
         {
-            ColonyEconomy economy = Economy();
+            ColonyEconomy economy = MakeEconomy();
             economy.Intro.Skip();
 
-            economy.PlaytestReplayIntro();
+            economy.ShowIntroAgain();
 
-            Assert.That(economy.Intro.Seen, Is.False);
+            Assert.That(economy.Intro.IsSeen, Is.False);
         }
 
         [TestCase(1, 0, "Skipped 1 hour: +0 credits.")]
@@ -337,6 +337,6 @@ namespace Driftward.Tests
             Assert.That(SettingsPanel.SkipText(TimeSpan.FromHours(hours), earned), Is.EqualTo(expected));
         }
 
-        private static void Call(object target, string method) => target.GetType().GetMethod(method, All).Invoke(target, null);
+        private static void RunMethod(object target, string method) => target.GetType().GetMethod(method, All).Invoke(target, null);
     }
 }

@@ -24,9 +24,9 @@ namespace Driftward.UI
     ┃      runner    Tween           hidden, kept across scenes
     ┃      running   List<Running>   ends when the target is destroyed
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      Count                                          →  int, for tests
-    ┃      Run(Object, string, float, Action<float>, …)   →  void
-    ┃      Kill(Object, string)                           →  void
+    ┃      Count                                         →  int, for tests
+    ┃      Run(Object, string, float, Action<float>, …)  →  void
+    ┃      StopTween(Object, string)                     →  void
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      Tween.Run   on the first tween, lives for the app
     */
@@ -84,16 +84,16 @@ namespace Driftward.UI
                 return;
             }
 
-            Tween r = Runner();
-            r.Stop(target, channel);
-            r.running.Add(new Running
+            Tween activeRunner = GetRunner();
+            activeRunner.Stop(target, channel);
+            activeRunner.running.Add(new Running
             {
                 Target = target, Channel = channel, Delay = delay, Duration = Mathf.Max(0.0001f, duration),
-                Ease = ease ?? Ease.OutCubic, Step = step, Done = done,
+                Ease = ease ?? Ease.ApplyOutCubic, Step = step, Done = done,
             });
         }
 
-        public static void Kill(UnityEngine.Object target, string channel)
+        public static void StopTween(UnityEngine.Object target, string channel)
         {
             if (runner != null)
             {
@@ -112,13 +112,13 @@ namespace Driftward.UI
             }
         }
 
-        private static Tween Runner()
+        private static Tween GetRunner()
         {
             if (runner == null)
             {
-                GameObject go = new GameObject("Tweens") { hideFlags = HideFlags.HideInHierarchy };
-                DontDestroyOnLoad(go);
-                runner = go.AddComponent<Tween>();
+                GameObject runnerObject = new GameObject("Tweens") { hideFlags = HideFlags.HideInHierarchy };
+                DontDestroyOnLoad(runnerObject);
+                runner = runnerObject.AddComponent<Tween>();
             }
 
             return runner;
@@ -129,44 +129,44 @@ namespace Driftward.UI
             float dt = UnityEngine.Time.unscaledDeltaTime;
             for (int i = 0; i < running.Count; i++)
             {
-                Running t = running[i];
-                if (t.Target == null)
+                Running tween = running[i];
+                if (tween.Target == null)
                 {
                     running.RemoveAt(i--);
                     continue;
                 }
 
-                if (t.Delay > 0)
+                if (tween.Delay > 0)
                 {
-                    t.Delay -= dt;
-                    running[i] = t;
+                    tween.Delay -= dt;
+                    running[i] = tween;
                     continue;
                 }
 
-                t.Time += dt;
-                float k = Mathf.Clamp01(t.Time / t.Duration);
-                running[i] = t;
+                tween.Time += dt;
+                float k = Mathf.Clamp01(tween.Time / tween.Duration);
+                running[i] = tween;
                 try
                 {
-                    t.Step?.Invoke(t.Ease(k));
+                    tween.Step?.Invoke(tween.Ease(k));
                 }
-                catch (Exception e)
+                catch (Exception exception)
                 {
-                    Debug.LogException(e);
+                    Debug.LogException(exception);
                     k = 1f;
                 }
 
                 if (k >= 1f)
                 {
                     // Remove before Done, which may start a new tween on the same target.
-                    int index = running.IndexOf(t);
+                    int index = running.IndexOf(tween);
                     if (index >= 0)
                     {
                         running.RemoveAt(index);
                     }
 
                     i--;
-                    t.Done?.Invoke();
+                    tween.Done?.Invoke();
                 }
             }
         }
@@ -178,34 +178,34 @@ namespace Driftward.UI
     ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      static class
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      Linear(float)       →  float
-    ┃      OutCubic(float)     →  float
-    ┃      InCubic(float)      →  float
-    ┃      InOutSine(float)    →  float
-    ┃      OutBack(float)      →  float
-    ┃      OutElastic(float)   →  float
+    ┃      ApplyLinear(float)      →  float
+    ┃      ApplyOutCubic(float)    →  float
+    ┃      ApplyInCubic(float)     →  float
+    ┃      ApplyInOutSine(float)   →  float
+    ┃      ApplyOutBack(float)     →  float
+    ┃      ApplyOutElastic(float)  →  float
     */
     public static class Ease
     {
-        public static float Linear(float t) => t;
-        public static float OutCubic(float t) => 1f - Mathf.Pow(1f - t, 3f);
-        public static float InCubic(float t) => t * t * t;
-        public static float InOutSine(float t) => -(Mathf.Cos(Mathf.PI * t) - 1f) / 2f;
+        public static float ApplyLinear(float progress) => progress;
+        public static float ApplyOutCubic(float progress) => 1f - Mathf.Pow(1f - progress, 3f);
+        public static float ApplyInCubic(float progress) => progress * progress * progress;
+        public static float ApplyInOutSine(float progress) => -(Mathf.Cos(Mathf.PI * progress) - 1f) / 2f;
 
-        public static float OutBack(float t)
+        public static float ApplyOutBack(float progress)
         {
             const float c1 = 1.70158f, c3 = c1 + 1f;
-            return 1f + c3 * Mathf.Pow(t - 1f, 3f) + c1 * Mathf.Pow(t - 1f, 2f);
+            return 1f + c3 * Mathf.Pow(progress - 1f, 3f) + c1 * Mathf.Pow(progress - 1f, 2f);
         }
 
-        public static float OutElastic(float t)
+        public static float ApplyOutElastic(float progress)
         {
-            if (t <= 0f || t >= 1f)
+            if (progress <= 0f || progress >= 1f)
             {
-                return t;
+                return progress;
             }
 
-            return Mathf.Pow(2f, -10f * t) * Mathf.Sin((t * 10f - 0.75f) * (2f * Mathf.PI / 3f)) + 1f;
+            return Mathf.Pow(2f, -10f * progress) * Mathf.Sin((progress * 10f - 0.75f) * (2f * Mathf.PI / 3f)) + 1f;
         }
     }
 }

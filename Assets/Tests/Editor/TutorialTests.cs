@@ -18,22 +18,22 @@ namespace Driftward.Tests
     // The short first-time tutorial built on the goal line.
     public class TutorialTests
     {
-        private GameObject go;
+        private GameObject colonyObject;
 
         [TearDown]
         public void TearDown()
         {
-            if (go != null)
+            if (colonyObject != null)
             {
-                Object.DestroyImmediate(go);
+                Object.DestroyImmediate(colonyObject);
             }
         }
 
-        private static Tutorial Fresh()
+        private static Tutorial MakeFreshTutorial()
         {
-            Tutorial t = new Tutorial();
-            t.ReadFrom(null);
-            return t;
+            Tutorial tutorial = new Tutorial();
+            tutorial.ReadFrom(null);
+            return tutorial;
         }
 
         // ─── steps ───────────────────────────────────────────────────────
@@ -41,71 +41,71 @@ namespace Driftward.Tests
         [Test]
         public void A_new_player_starts_at_the_welcome()
         {
-            Tutorial t = Fresh();
+            Tutorial tutorial = MakeFreshTutorial();
 
-            Assert.That(t.Done, Is.False);
-            Assert.That(t.Step, Is.EqualTo(TutorialStep.Welcome));
-            Assert.That(t.WaitsForTap, Is.True);
-            Assert.That(t.ButtonText, Is.EqualTo("Let's go"));
+            Assert.That(tutorial.IsDone, Is.False);
+            Assert.That(tutorial.Step, Is.EqualTo(TutorialStep.Welcome));
+            Assert.That(tutorial.IsWaitingForTap, Is.True);
+            Assert.That(tutorial.ButtonText, Is.EqualTo("Let's go"));
         }
 
         [Test]
         public void The_whole_tutorial_is_a_tap_three_buys_and_a_tap()
         {
-            Tutorial t = Fresh();
+            Tutorial tutorial = MakeFreshTutorial();
 
-            Assert.That(t.Acknowledge(), Is.True);
-            Assert.That(t.Step, Is.EqualTo(TutorialStep.FirstBuilding));
-            Assert.That(t.RecordBuy(), Is.True);
-            Assert.That(t.Step, Is.EqualTo(TutorialStep.FollowGoal));
-            Assert.That(t.RecordBuy(), Is.False);
-            Assert.That(t.BoughtThisStep, Is.EqualTo(1));
-            Assert.That(t.RecordBuy(), Is.True);
-            Assert.That(t.Step, Is.EqualTo(TutorialStep.WrapUp));
-            Assert.That(t.ButtonText, Is.EqualTo("Got it"));
-            Assert.That(t.Acknowledge(), Is.True);
+            Assert.That(tutorial.TryAdvanceOnTap(), Is.True);
+            Assert.That(tutorial.Step, Is.EqualTo(TutorialStep.FirstBuilding));
+            Assert.That(tutorial.TryAdvanceOnBuy(), Is.True);
+            Assert.That(tutorial.Step, Is.EqualTo(TutorialStep.FollowGoal));
+            Assert.That(tutorial.TryAdvanceOnBuy(), Is.False);
+            Assert.That(tutorial.BoughtThisStep, Is.EqualTo(1));
+            Assert.That(tutorial.TryAdvanceOnBuy(), Is.True);
+            Assert.That(tutorial.Step, Is.EqualTo(TutorialStep.WrapUp));
+            Assert.That(tutorial.ButtonText, Is.EqualTo("Got it"));
+            Assert.That(tutorial.TryAdvanceOnTap(), Is.True);
 
-            Assert.That(t.Done, Is.True);
-            Assert.That(t.WaitsForTap, Is.False);
+            Assert.That(tutorial.IsDone, Is.True);
+            Assert.That(tutorial.IsWaitingForTap, Is.False);
         }
 
         [Test]
         public void Buying_does_nothing_on_tap_steps_and_tapping_does_nothing_on_buy_steps()
         {
-            Tutorial t = Fresh();
-            Assert.That(t.RecordBuy(), Is.False);
-            Assert.That(t.Step, Is.EqualTo(TutorialStep.Welcome));
+            Tutorial tutorial = MakeFreshTutorial();
+            Assert.That(tutorial.TryAdvanceOnBuy(), Is.False);
+            Assert.That(tutorial.Step, Is.EqualTo(TutorialStep.Welcome));
 
-            t.Acknowledge();
-            Assert.That(t.Acknowledge(), Is.False);
-            Assert.That(t.Step, Is.EqualTo(TutorialStep.FirstBuilding));
-            Assert.That(t.ButtonText, Is.Null);
+            tutorial.TryAdvanceOnTap();
+            Assert.That(tutorial.TryAdvanceOnTap(), Is.False);
+            Assert.That(tutorial.Step, Is.EqualTo(TutorialStep.FirstBuilding));
+            Assert.That(tutorial.ButtonText, Is.Null);
         }
 
         [Test]
         public void Skip_ends_it_for_good_from_any_step()
         {
-            Tutorial t = Fresh();
-            t.Acknowledge();
-            t.Skip();
+            Tutorial tutorial = MakeFreshTutorial();
+            tutorial.TryAdvanceOnTap();
+            tutorial.Skip();
 
-            Assert.That(t.Done, Is.True);
-            Assert.That(t.RecordBuy(), Is.False);
-            Assert.That(t.Acknowledge(), Is.False);
+            Assert.That(tutorial.IsDone, Is.True);
+            Assert.That(tutorial.TryAdvanceOnBuy(), Is.False);
+            Assert.That(tutorial.TryAdvanceOnTap(), Is.False);
         }
 
         [Test]
         public void Listeners_hear_each_change()
         {
-            Tutorial t = Fresh();
+            Tutorial tutorial = MakeFreshTutorial();
             int changes = 0;
-            t.Changed += () => changes++;
+            tutorial.Changed += () => changes++;
 
-            t.Acknowledge();
-            t.RecordBuy();
-            t.RecordBuy();
-            t.Skip();
-            t.Skip();
+            tutorial.TryAdvanceOnTap();
+            tutorial.TryAdvanceOnBuy();
+            tutorial.TryAdvanceOnBuy();
+            tutorial.Skip();
+            tutorial.Skip();
 
             Assert.That(changes, Is.EqualTo(4));
         }
@@ -115,23 +115,23 @@ namespace Driftward.Tests
         [Test]
         public void The_card_uses_the_goal_lines_own_words()
         {
-            Tutorial t = Fresh();
-            t.Acknowledge();
+            Tutorial tutorial = MakeFreshTutorial();
+            tutorial.TryAdvanceOnTap();
 
-            Assert.That(Tutorial.GoalPart("Goal: build your first Sun Catcher."), Is.EqualTo("build your first Sun Catcher."));
-            Assert.That(t.Text("Goal: build your first Sun Catcher."), Does.Contain("Right now: build your first Sun Catcher."));
-            Assert.That(t.Text(""), Does.Contain("Buy a building"));
+            Assert.That(Tutorial.GetGoalPart("Goal: build your first Sun Catcher."), Is.EqualTo("build your first Sun Catcher."));
+            Assert.That(tutorial.GetText("Goal: build your first Sun Catcher."), Does.Contain("Right now: build your first Sun Catcher."));
+            Assert.That(tutorial.GetText(""), Does.Contain("Buy a building"));
         }
 
         [Test]
         public void The_follow_step_counts_buys()
         {
-            Tutorial t = Fresh();
-            t.Acknowledge();
-            t.RecordBuy();
-            t.RecordBuy();
+            Tutorial tutorial = MakeFreshTutorial();
+            tutorial.TryAdvanceOnTap();
+            tutorial.TryAdvanceOnBuy();
+            tutorial.TryAdvanceOnBuy();
 
-            Assert.That(t.Text("Goal: build 2 more Dew Collectors."), Does.Contain($"(1/{Tutorial.FollowGoalBuys})"));
+            Assert.That(tutorial.GetText("Goal: build 2 more Dew Collectors."), Does.Contain($"(1/{Tutorial.FollowGoalBuys})"));
         }
 
         [Test]
@@ -139,13 +139,13 @@ namespace Driftward.Tests
         {
             BuildingCatalog catalog = AssetDatabase.LoadAssetAtPath<BuildingCatalog>("Assets/Data/BuildingCatalog.asset");
             ColonyEconomyModel model = new ColonyEconomyModel(new EconomySettings(), catalog.Buildings, catalog.Rules);
-            string goal = ColonyGoals.Next(model).Text;
-            Tutorial t = Fresh();
-            t.Acknowledge();
+            string goal = ColonyGoals.GetNextGoal(model).Text;
+            Tutorial tutorial = MakeFreshTutorial();
+            tutorial.TryAdvanceOnTap();
 
             Assert.That(goal, Does.StartWith("Goal: "));
-            Assert.That(t.Text(goal), Does.Contain(Tutorial.GoalPart(goal)));
-            Assert.That(t.Text(goal).Length, Is.LessThan(170), "short enough for the card");
+            Assert.That(tutorial.GetText(goal), Does.Contain(Tutorial.GetGoalPart(goal)));
+            Assert.That(tutorial.GetText(goal).Length, Is.LessThan(170), "short enough for the card");
         }
 
         // ─── saving ──────────────────────────────────────────────────────
@@ -153,17 +153,17 @@ namespace Driftward.Tests
         [Test]
         public void The_step_is_saved_and_loaded()
         {
-            Tutorial t = Fresh();
-            t.Acknowledge();
-            t.RecordBuy();
+            Tutorial tutorial = MakeFreshTutorial();
+            tutorial.TryAdvanceOnTap();
+            tutorial.TryAdvanceOnBuy();
             ColonySaveData data = new ColonySaveData { version = ColonySaveData.CurrentVersion };
-            t.WriteTo(data);
+            tutorial.WriteTo(data);
 
             Tutorial loaded = new Tutorial();
             loaded.ReadFrom(data);
 
             Assert.That(loaded.Step, Is.EqualTo(TutorialStep.FollowGoal));
-            Assert.That(loaded.Done, Is.False);
+            Assert.That(loaded.IsDone, Is.False);
         }
 
         [Test]
@@ -172,7 +172,7 @@ namespace Driftward.Tests
             Tutorial loaded = new Tutorial();
             loaded.ReadFrom(new ColonySaveData { version = 7 });
 
-            Assert.That(loaded.Done, Is.True);
+            Assert.That(loaded.IsDone, Is.True);
         }
 
         [Test]
@@ -194,14 +194,14 @@ namespace Driftward.Tests
 
         // ─── in the game ─────────────────────────────────────────────────
 
-        private ColonyEconomy Economy()
+        private ColonyEconomy MakeEconomy()
         {
-            go = new GameObject("Colony");
-            ColonyEconomy economy = go.AddComponent<ColonyEconomy>();
+            colonyObject = new GameObject("Colony");
+            ColonyEconomy economy = colonyObject.AddComponent<ColonyEconomy>();
             SerializedObject so = new SerializedObject(economy);
             so.FindProperty("catalog").objectReferenceValue = AssetDatabase.LoadAssetAtPath<BuildingCatalog>("Assets/Data/BuildingCatalog.asset");
             so.FindProperty("driftSettings").objectReferenceValue = AssetDatabase.LoadAssetAtPath<ScriptableObject>("Assets/Data/DriftSettings.asset");
-            so.FindProperty("useSaveFile").boolValue = false;
+            so.FindProperty("shouldUseSaveFile").boolValue = false;
             so.ApplyModifiedPropertiesWithoutUndo();
             economy.GetType().GetMethod("Awake", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(economy, null);
             return economy;
@@ -210,12 +210,12 @@ namespace Driftward.Tests
         [Test]
         public void Buying_in_the_game_moves_the_tutorial_on()
         {
-            ColonyEconomy economy = Economy();
-            Assert.That(economy.Tutorial.Done, Is.False);
-            economy.Tutorial.Acknowledge();
+            ColonyEconomy economy = MakeEconomy();
+            Assert.That(economy.Tutorial.IsDone, Is.False);
+            economy.Tutorial.TryAdvanceOnTap();
             economy.Model.LoadFrom(new ColonySaveData { version = ColonySaveData.CurrentVersion, credits = 1e6 });
 
-            int index = ColonyGoals.Next(economy.Model).BuildingIndex;
+            int index = ColonyGoals.GetNextGoal(economy.Model).BuildingIndex;
             Assert.That(index, Is.GreaterThanOrEqualTo(0));
             Assert.That(economy.TryBuyBuilding(index), Is.True, "buying what the goal line says");
 
@@ -225,15 +225,15 @@ namespace Driftward.Tests
         [Test]
         public void A_finished_tutorial_stays_finished_after_a_drift_but_a_reset_starts_it_again()
         {
-            ColonyEconomy economy = Economy();
+            ColonyEconomy economy = MakeEconomy();
             economy.Tutorial.Skip();
             economy.Model.LoadFrom(new ColonySaveData { version = ColonySaveData.CurrentVersion, level = 3 });
             Assert.That(economy.TryDrift(null), Is.True);
-            Assert.That(economy.Tutorial.Done, Is.True);
+            Assert.That(economy.Tutorial.IsDone, Is.True);
 
-            economy.ResetProgress();
+            economy.StartOver();
 
-            Assert.That(economy.Tutorial.Done, Is.False);
+            Assert.That(economy.Tutorial.IsDone, Is.False);
             Assert.That(economy.Tutorial.Step, Is.EqualTo(TutorialStep.Welcome));
         }
     }

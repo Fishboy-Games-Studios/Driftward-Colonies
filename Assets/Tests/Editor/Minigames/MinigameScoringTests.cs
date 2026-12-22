@@ -30,7 +30,7 @@ namespace Driftward.Tests.Minigames
         [Test]
         public void Every_meteor_lands_within_10_seconds()
         {
-            float last = MeteorShowerRules.SpawnTime(MeteorShowerRules.Meteors - 1) + MeteorShowerRules.FallSeconds;
+            float last = MeteorShowerRules.GetSpawnTime(MeteorShowerRules.Meteors - 1) + MeteorShowerRules.FallSeconds;
             Assert.That(last, Is.LessThanOrEqualTo(10f));
         }
     }
@@ -40,9 +40,9 @@ namespace Driftward.Tests.Minigames
         [Test]
         public void A_tap_in_the_middle_of_the_zone_scores_1_and_at_its_edge_half()
         {
-            Assert.That(SolarFlareRules.TapScore(0.3f, 0.3f), Is.EqualTo(1f));
-            Assert.That(SolarFlareRules.TapScore(0.3f + SolarFlareRules.ZoneHalfWidth, 0.3f), Is.EqualTo(0.5f).Within(1e-5));
-            Assert.That(SolarFlareRules.TapScore(0.9f, 0.3f), Is.EqualTo(0f), "outside the zone");
+            Assert.That(SolarFlareRules.ScoreTap(0.3f, 0.3f), Is.EqualTo(1f));
+            Assert.That(SolarFlareRules.ScoreTap(0.3f + SolarFlareRules.ZoneHalfWidth, 0.3f), Is.EqualTo(0.5f).Within(1e-5));
+            Assert.That(SolarFlareRules.ScoreTap(0.9f, 0.3f), Is.EqualTo(0f), "outside the zone");
         }
 
         [Test]
@@ -57,10 +57,10 @@ namespace Driftward.Tests.Minigames
         [Test]
         public void The_marker_swings_across_the_whole_track_and_speeds_up()
         {
-            float swing = SolarFlareRules.SwingSeconds(0);
-            Assert.That(SolarFlareRules.MarkerPosition(swing / 4, swing), Is.EqualTo(1f).Within(1e-5));
-            Assert.That(SolarFlareRules.MarkerPosition(swing * 3 / 4, swing), Is.EqualTo(-1f).Within(1e-5));
-            Assert.That(SolarFlareRules.SwingSeconds(2), Is.LessThan(SolarFlareRules.SwingSeconds(0)));
+            float swing = SolarFlareRules.GetSwingSeconds(0);
+            Assert.That(SolarFlareRules.GetMarkerPosition(swing / 4, swing), Is.EqualTo(1f).Within(1e-5));
+            Assert.That(SolarFlareRules.GetMarkerPosition(swing * 3 / 4, swing), Is.EqualTo(-1f).Within(1e-5));
+            Assert.That(SolarFlareRules.GetSwingSeconds(2), Is.LessThan(SolarFlareRules.GetSwingSeconds(0)));
         }
     }
 
@@ -76,7 +76,7 @@ namespace Driftward.Tests.Minigames
 
             foreach (int bud in sequence)
             {
-                rules.Tap(bud);
+                rules.ApplyTap(bud);
             }
         }
 
@@ -92,7 +92,7 @@ namespace Driftward.Tests.Minigames
 
             Assert.That(rules.IsOver, Is.True);
             Assert.That(rules.Score, Is.EqualTo(1f));
-            Assert.That(rules.Tap(0), Is.EqualTo(BloomTap.Ignored));
+            Assert.That(rules.ApplyTap(0), Is.EqualTo(BloomTap.Ignored));
         }
 
         [Test]
@@ -100,9 +100,9 @@ namespace Driftward.Tests.Minigames
         {
             GreenhouseBloomRules rules = new GreenhouseBloomRules(new Random(2));
             int first = rules.Sequence[0];
-            Assert.That(rules.Tap(first), Is.EqualTo(BloomTap.Correct));
+            Assert.That(rules.ApplyTap(first), Is.EqualTo(BloomTap.Correct));
             int wrong = (rules.Sequence[1] + 1) % GreenhouseBloomRules.Buds;
-            Assert.That(rules.Tap(wrong), Is.EqualTo(BloomTap.Wrong));
+            Assert.That(rules.ApplyTap(wrong), Is.EqualTo(BloomTap.Wrong));
             Assert.That(rules.Round, Is.EqualTo(1));
             Assert.That(rules.Sequence.Count, Is.EqualTo(4));
 
@@ -118,7 +118,7 @@ namespace Driftward.Tests.Minigames
             GreenhouseBloomRules rules = new GreenhouseBloomRules(new Random(3));
             while (!rules.IsOver)
             {
-                rules.Tap((rules.Sequence[0] + 1) % GreenhouseBloomRules.Buds);
+                rules.ApplyTap((rules.Sequence[0] + 1) % GreenhouseBloomRules.Buds);
             }
 
             Assert.That(rules.Score, Is.EqualTo(0f));

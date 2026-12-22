@@ -30,11 +30,11 @@ namespace Driftward.Tests
         [TearDown]
         public void TearDown() => UnityEngine.Object.DestroyImmediate(settings);
 
-        private DailyRewards At(DateTime utc)
+        private DailyRewards MakeDailyAt(DateTime utc)
         {
-            DailyRewards d = new DailyRewards(settings);
-            d.Observe(utc, Utc);
-            return d;
+            DailyRewards daily = new DailyRewards(settings);
+            daily.UpdateClock(utc, Utc);
+            return daily;
         }
 
         // ─── login gift ──────────────────────────────────────────────────
@@ -42,25 +42,25 @@ namespace Driftward.Tests
         [Test]
         public void The_gift_comes_once_a_day()
         {
-            DailyRewards d = At(Monday);
-            Assert.That(d.GiftReady, Is.True);
-            Assert.That(d.ClaimGift(), Is.EqualTo(3));
-            Assert.That(d.GiftReady, Is.False);
-            Assert.That(d.ClaimGift(), Is.Zero);
-            d.Observe(Monday.AddHours(10), Utc);
-            Assert.That(d.GiftReady, Is.False, "still Monday");
-            d.Observe(Monday.AddDays(1), Utc);
-            Assert.That(d.GiftReady, Is.True);
+            DailyRewards daily = MakeDailyAt(Monday);
+            Assert.That(daily.IsGiftReady, Is.True);
+            Assert.That(daily.ClaimGift(), Is.EqualTo(3));
+            Assert.That(daily.IsGiftReady, Is.False);
+            Assert.That(daily.ClaimGift(), Is.Zero);
+            daily.UpdateClock(Monday.AddHours(10), Utc);
+            Assert.That(daily.IsGiftReady, Is.False, "still Monday");
+            daily.UpdateClock(Monday.AddDays(1), Utc);
+            Assert.That(daily.IsGiftReady, Is.True);
         }
 
         [Test]
         public void Day_7_of_a_streak_is_bigger_and_then_the_week_starts_again()
         {
-            DailyRewards d = At(Monday);
+            DailyRewards daily = MakeDailyAt(Monday);
             int[] paid = Enumerable.Range(0, 8).Select(day =>
             {
-                d.Observe(Monday.AddDays(day), Utc);
-                return d.ClaimGift();
+                daily.UpdateClock(Monday.AddDays(day), Utc);
+                return daily.ClaimGift();
             }).ToArray();
             Assert.That(paid, Is.EqualTo(new[] { 3, 3, 4, 4, 5, 5, 15, 3 }));
             Assert.That(paid[6], Is.GreaterThan(paid.Take(6).Max()));
@@ -69,13 +69,13 @@ namespace Driftward.Tests
         [Test]
         public void A_missed_day_starts_the_streak_again()
         {
-            DailyRewards d = At(Monday);
-            d.ClaimGift();
-            d.Observe(Monday.AddDays(1), Utc);
-            d.ClaimGift();
-            d.Observe(Monday.AddDays(3), Utc);
-            Assert.That(d.NextStreakDay, Is.EqualTo(1));
-            Assert.That(d.ClaimGift(), Is.EqualTo(3));
+            DailyRewards daily = MakeDailyAt(Monday);
+            daily.ClaimGift();
+            daily.UpdateClock(Monday.AddDays(1), Utc);
+            daily.ClaimGift();
+            daily.UpdateClock(Monday.AddDays(3), Utc);
+            Assert.That(daily.NextStreakDay, Is.EqualTo(1));
+            Assert.That(daily.ClaimGift(), Is.EqualTo(3));
         }
 
         [Test]
@@ -83,7 +83,7 @@ namespace Driftward.Tests
         {
             // 23:30 UTC is already the next day at UTC+2.
             DateTime late = new DateTime(2027, 1, 4, 23, 30, 0, DateTimeKind.Utc);
-            Assert.That(DailyRewards.DayNumber(late, TimeSpan.FromHours(2)), Is.EqualTo(DailyRewards.DayNumber(late, Utc) + 1));
+            Assert.That(DailyRewards.GetDayNumber(late, TimeSpan.FromHours(2)), Is.EqualTo(DailyRewards.GetDayNumber(late, Utc) + 1));
         }
 
         // ─── clock guard ─────────────────────────────────────────────────
@@ -91,50 +91,50 @@ namespace Driftward.Tests
         [Test]
         public void Moving_the_clock_back_gives_nothing_new()
         {
-            DailyRewards d = At(Monday.AddDays(1));
-            d.ClaimGift();
-            int today = d.Today;
-            d.Observe(Monday, Utc);
-            Assert.That(d.ClockMovedBack, Is.True);
-            Assert.That(d.Today, Is.EqualTo(today), "the day is held");
-            Assert.That(d.GiftReady, Is.False);
-            Assert.That(d.ClaimGift(), Is.Zero);
+            DailyRewards daily = MakeDailyAt(Monday.AddDays(1));
+            daily.ClaimGift();
+            int today = daily.Today;
+            daily.UpdateClock(Monday, Utc);
+            Assert.That(daily.HasClockMovedBack, Is.True);
+            Assert.That(daily.Today, Is.EqualTo(today), "the day is held");
+            Assert.That(daily.IsGiftReady, Is.False);
+            Assert.That(daily.ClaimGift(), Is.Zero);
         }
 
         [Test]
         public void Forward_and_back_again_cannot_farm_gifts()
         {
-            DailyRewards d = At(Monday);
-            int total = d.ClaimGift();
+            DailyRewards daily = MakeDailyAt(Monday);
+            int total = daily.ClaimGift();
             // Jump a day ahead, claim, then set the clock right again.
-            d.Observe(Monday.AddDays(1), Utc);
-            total += d.ClaimGift();
-            d.Observe(Monday.AddHours(1), Utc);
-            total += d.ClaimGift();
-            d.Observe(Monday.AddHours(20), Utc);
-            total += d.ClaimGift();
+            daily.UpdateClock(Monday.AddDays(1), Utc);
+            total += daily.ClaimGift();
+            daily.UpdateClock(Monday.AddHours(1), Utc);
+            total += daily.ClaimGift();
+            daily.UpdateClock(Monday.AddHours(20), Utc);
+            total += daily.ClaimGift();
             Assert.That(total, Is.EqualTo(6), "two gifts, not four");
             // Nothing more until the real clock passes the day jumped to.
-            d.Observe(Monday.AddDays(2), Utc);
-            Assert.That(d.GiftReady, Is.True);
+            daily.UpdateClock(Monday.AddDays(2), Utc);
+            Assert.That(daily.IsGiftReady, Is.True);
         }
 
         [Test]
         public void A_small_clock_correction_is_not_a_move_back()
         {
-            DailyRewards d = At(Monday);
-            d.Observe(Monday.AddMinutes(-5), Utc);
-            Assert.That(d.ClockMovedBack, Is.False);
+            DailyRewards daily = MakeDailyAt(Monday);
+            daily.UpdateClock(Monday.AddMinutes(-5), Utc);
+            Assert.That(daily.HasClockMovedBack, Is.False);
         }
 
         [Test]
         public void Moving_the_clock_back_does_not_reset_missions()
         {
-            DailyRewards d = At(Monday.AddDays(1));
-            d.Record(d.Missions[0].Definition.kind, 1e9);
-            d.ClaimMission(0);
-            d.Observe(Monday, Utc);
-            Assert.That(d.Missions[0].Claimed, Is.True);
+            DailyRewards daily = MakeDailyAt(Monday.AddDays(1));
+            daily.AddMissionProgress(daily.Missions[0].Definition.kind, 1e9);
+            daily.ClaimMission(0);
+            daily.UpdateClock(Monday, Utc);
+            Assert.That(daily.Missions[0].IsClaimed, Is.True);
         }
 
         // ─── missions ────────────────────────────────────────────────────
@@ -142,16 +142,16 @@ namespace Driftward.Tests
         [Test]
         public void Three_missions_a_day_of_different_kinds()
         {
-            DailyRewards d = At(Monday);
-            Assert.That(d.Missions.Count, Is.EqualTo(3));
-            Assert.That(d.Missions.Select(m => m.Definition.kind).Distinct().Count(), Is.EqualTo(3));
-            Assert.That(d.Missions.All(m => m.Definition.crystals > 0), Is.True);
+            DailyRewards daily = MakeDailyAt(Monday);
+            Assert.That(daily.Missions.Count, Is.EqualTo(3));
+            Assert.That(daily.Missions.Select(m => m.Definition.kind).Distinct().Count(), Is.EqualTo(3));
+            Assert.That(daily.Missions.All(m => m.Definition.crystals > 0), Is.True);
         }
 
         [Test]
         public void The_same_day_draws_the_same_missions_and_a_new_day_draws_again()
         {
-            string[] Ids(DateTime t) => At(t).Missions.Select(m => m.Definition.id).ToArray();
+            string[] Ids(DateTime time) => MakeDailyAt(time).Missions.Select(m => m.Definition.id).ToArray();
             Assert.That(Ids(Monday.AddHours(5)), Is.EqualTo(Ids(Monday)));
             bool anyDifferent = Enumerable.Range(1, 7).Any(day => !Ids(Monday.AddDays(day)).SequenceEqual(Ids(Monday)));
             Assert.That(anyDifferent, Is.True);
@@ -160,25 +160,25 @@ namespace Driftward.Tests
         [Test]
         public void Missions_count_progress_and_pay_once()
         {
-            DailyRewards d = At(Monday);
-            Mission m = d.Missions[0];
-            d.Record(m.Definition.kind, m.Definition.target - 1);
-            Assert.That(m.IsComplete, Is.False);
-            Assert.That(d.ClaimMission(0), Is.Zero);
-            d.Record(m.Definition.kind, 5);
-            Assert.That(m.Progress, Is.EqualTo(m.Definition.target), "capped at the target");
-            Assert.That(d.ClaimMission(0), Is.EqualTo(m.Definition.crystals));
-            Assert.That(d.ClaimMission(0), Is.Zero);
-            Assert.That(d.ClaimMission(7), Is.Zero);
+            DailyRewards daily = MakeDailyAt(Monday);
+            Mission mission = daily.Missions[0];
+            daily.AddMissionProgress(mission.Definition.kind, mission.Definition.target - 1);
+            Assert.That(mission.IsComplete, Is.False);
+            Assert.That(daily.ClaimMission(0), Is.Zero);
+            daily.AddMissionProgress(mission.Definition.kind, 5);
+            Assert.That(mission.Progress, Is.EqualTo(mission.Definition.target), "capped at the target");
+            Assert.That(daily.ClaimMission(0), Is.EqualTo(mission.Definition.crystals));
+            Assert.That(daily.ClaimMission(0), Is.Zero);
+            Assert.That(daily.ClaimMission(7), Is.Zero);
         }
 
         [Test]
         public void A_new_day_resets_missions()
         {
-            DailyRewards d = At(Monday);
-            d.Record(d.Missions[0].Definition.kind, 1e9);
-            d.Observe(Monday.AddDays(1), Utc);
-            Assert.That(d.Missions.All(m => m.Progress == 0 && !m.Claimed), Is.True);
+            DailyRewards daily = MakeDailyAt(Monday);
+            daily.AddMissionProgress(daily.Missions[0].Definition.kind, 1e9);
+            daily.UpdateClock(Monday.AddDays(1), Utc);
+            Assert.That(daily.Missions.All(m => m.Progress == 0 && !m.IsClaimed), Is.True);
         }
 
         // ─── saving ──────────────────────────────────────────────────────
@@ -186,39 +186,39 @@ namespace Driftward.Tests
         [Test]
         public void Daily_progress_survives_save_and_load()
         {
-            DailyRewards d = At(Monday);
-            d.ClaimGift();
-            d.Observe(Monday.AddDays(1), Utc);
-            d.ClaimGift();
-            d.Record(d.Missions[1].Definition.kind, 1);
+            DailyRewards daily = MakeDailyAt(Monday);
+            daily.ClaimGift();
+            daily.UpdateClock(Monday.AddDays(1), Utc);
+            daily.ClaimGift();
+            daily.AddMissionProgress(daily.Missions[1].Definition.kind, 1);
             ColonySaveData data = new ColonySaveData { version = ColonySaveData.CurrentVersion };
-            d.WriteTo(data);
+            daily.WriteTo(data);
 
             DailyRewards loaded = new DailyRewards(settings);
             loaded.ReadFrom(JsonUtility.FromJson<ColonySaveData>(JsonUtility.ToJson(data)));
             Assert.That(loaded.Streak, Is.EqualTo(2));
-            Assert.That(loaded.GiftReady, Is.False);
+            Assert.That(loaded.IsGiftReady, Is.False);
             Assert.That(loaded.LatestSeenUtc, Is.EqualTo(Monday.AddDays(1)));
-            Assert.That(loaded.Missions.Select(m => m.Definition.id), Is.EqualTo(d.Missions.Select(m => m.Definition.id)));
+            Assert.That(loaded.Missions.Select(m => m.Definition.id), Is.EqualTo(daily.Missions.Select(m => m.Definition.id)));
             Assert.That(loaded.Missions[1].Progress, Is.EqualTo(1));
             // Loading then seeing the same day keeps the missions.
-            loaded.Observe(Monday.AddDays(1).AddHours(1), Utc);
+            loaded.UpdateClock(Monday.AddDays(1).AddHours(1), Utc);
             Assert.That(loaded.Missions[1].Progress, Is.EqualTo(1));
             // And the clock guard survives too.
-            loaded.Observe(Monday, Utc);
-            Assert.That(loaded.ClockMovedBack, Is.True);
+            loaded.UpdateClock(Monday, Utc);
+            Assert.That(loaded.HasClockMovedBack, Is.True);
         }
 
         [Test]
         public void A_version_6_save_starts_fresh_with_a_gift_ready()
         {
             ColonySaveData data = JsonUtility.FromJson<ColonySaveData>("{\"version\":6,\"credits\":10,\"crystals\":4}");
-            DailyRewards d = new DailyRewards(settings);
-            d.ReadFrom(data);
-            d.Observe(Monday, Utc);
-            Assert.That(d.GiftReady, Is.True);
-            Assert.That(d.NextStreakDay, Is.EqualTo(1));
-            Assert.That(d.Missions.Count, Is.EqualTo(3));
+            DailyRewards daily = new DailyRewards(settings);
+            daily.ReadFrom(data);
+            daily.UpdateClock(Monday, Utc);
+            Assert.That(daily.IsGiftReady, Is.True);
+            Assert.That(daily.NextStreakDay, Is.EqualTo(1));
+            Assert.That(daily.Missions.Count, Is.EqualTo(3));
         }
 
         [Test]
@@ -232,14 +232,14 @@ namespace Driftward.Tests
         [Test]
         public void Panel_text()
         {
-            DailyRewards d = At(Monday);
-            Assert.That(DailyPanel.ButtonText(d), Is.EqualTo("Daily: gift ready!"));
-            StringAssert.Contains("Day 1 of the week: 3 Crystals", DailyPanel.GiftText(d));
-            d.ClaimGift();
-            Assert.That(DailyPanel.ButtonText(d), Is.EqualTo("Daily: 0/3 missions"));
-            StringAssert.Contains("D7:15", DailyPanel.WeekText(d));
-            d.Record(d.Missions[0].Definition.kind, 1e9);
-            Assert.That(DailyPanel.ButtonText(d), Is.EqualTo("Daily: 1 reward ready!"));
+            DailyRewards daily = MakeDailyAt(Monday);
+            Assert.That(DailyPanel.FormatButtonText(daily), Is.EqualTo("Daily: gift ready!"));
+            StringAssert.Contains("Day 1 of the week: 3 Crystals", DailyPanel.FormatGiftText(daily));
+            daily.ClaimGift();
+            Assert.That(DailyPanel.FormatButtonText(daily), Is.EqualTo("Daily: 0/3 missions"));
+            StringAssert.Contains("D7:15", DailyPanel.FormatWeekText(daily));
+            daily.AddMissionProgress(daily.Missions[0].Definition.kind, 1e9);
+            Assert.That(DailyPanel.FormatButtonText(daily), Is.EqualTo("Daily: 1 reward ready!"));
         }
 
         [Test]
@@ -249,7 +249,7 @@ namespace Driftward.Tests
             Assert.That(asset, Is.Not.Null);
             Assert.That(asset.MissionsPerDay, Is.EqualTo(3));
             Assert.That(asset.GiftByDay.Count, Is.EqualTo(7));
-            Assert.That(asset.GiftFor(7), Is.GreaterThan(asset.GiftFor(6)));
+            Assert.That(asset.GetGift(7), Is.GreaterThan(asset.GetGift(6)));
             Assert.That(asset.MissionPool.Select(m => m.kind).Distinct().Count(), Is.GreaterThanOrEqualTo(3));
             Assert.That(asset.MissionPool.Select(m => m.id).Distinct().Count(), Is.EqualTo(asset.MissionPool.Count));
         }

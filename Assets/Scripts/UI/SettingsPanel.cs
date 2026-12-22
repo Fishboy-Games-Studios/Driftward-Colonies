@@ -13,6 +13,7 @@ using Driftward.Settings;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.Serialization;
 
 namespace Driftward.UI
 {
@@ -22,19 +23,19 @@ namespace Driftward.UI
     ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      MonoBehaviour
     ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      economy             ColonyEconomy
-    ┃      canvas              RectTransform   the shell is built on it
-    ┃      shell               UiShell
-    ┃      showPlaytestTools   bool            true, editor and dev builds only
-    ┃      IsConfirmingReset   bool            "are you sure?" showing
-    ┃      ResetWarning        const string
+    ┃      economy                   ColonyEconomy
+    ┃      canvas                    RectTransform   the shell is built on it
+    ┃      shell                     UiShell
+    ┃      shouldShowPlaytestTools   bool            true, editor and dev builds only
+    ┃      IsConfirmingReset         bool            "are you sure?" showing
+    ┃      ResetWarning              const string
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      VolumeText(AudioChannel, float)   →  string
-    ┃      VersionText(string, int)          →  string
-    ┃      SkipText(TimeSpan, double)        →  string
-    ┃      Open()                            →  void
-    ┃      Close()                           →  void
-    ┃      ConfirmReset()                    →  void
+    ┃      FormatVolumeText(AudioChannel, float)  →  string
+    ┃      FormatVersionText(string, int)         →  string
+    ┃      SkipText(TimeSpan, double)             →  string
+    ┃      Open()                                 →  void
+    ┃      Close()                                →  void
+    ┃      ShowResetConfirm()                     →  void
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      one scene object   lives for the scene
     */
@@ -47,7 +48,8 @@ namespace Driftward.UI
 
         [Tooltip("Shows playtest tools: jump to a planet, add credits or Crystals, skip time, show a minigame, replay the intro. " +
                  "Only ever shown in the editor and development builds.")]
-        [SerializeField] private bool showPlaytestTools = true;
+        [FormerlySerializedAs("showPlaytestTools")]
+        [SerializeField] private bool shouldShowPlaytestTools = true;
 
         private UiShell shell;
         private RectTransform popup;
@@ -62,9 +64,9 @@ namespace Driftward.UI
                 return;
             }
 
-            shell = UiShell.For(canvas);
-            RectTransform section = shell.Section(UiTab.Settings, 0, "Settings");
-            ResearchPanel.Header(section, "Settings", Icon.Gear);
+            shell = UiShell.GetOrCreate(canvas);
+            RectTransform section = shell.AddSection(UITab.Settings, 0, "Settings");
+            ResearchPanel.BuildHeader(section, "Settings", Icon.Gear);
 
             RectTransform audio = UiKit.Child(section, "Audio", 330);
             UiKit.Card(audio, Theme.Card, 36f);
@@ -77,9 +79,9 @@ namespace Driftward.UI
             UiKit.Card(about, Theme.Card, 36f);
             UiKit.IconImage(UiKit.Pinned(about, "Icon", new Vector2(0, 0.5f), new Vector2(84, 84), new Vector2(28, 0)), Icon.Planet);
             UiKit.Label(UiKit.Anchored(about, "Version", Vector2.zero, Vector2.one, 136, 16, 28, 16),
-                VersionText(Application.version, ColonySaveData.CurrentVersion), Theme.Body, Theme.SoftText, TextAlignmentOptions.MidlineLeft);
+                FormatVersionText(Application.version, ColonySaveData.CurrentVersion), Theme.Body, Theme.SoftText, TextAlignmentOptions.MidlineLeft);
 
-            if (ShowsPlaytestTools(showPlaytestTools, Debug.isDebugBuild) && economy.Drift != null)
+            if (ShouldShowPlaytestTools(shouldShowPlaytestTools, Debug.isDebugBuild) && economy.Drift != null)
             {
                 BuildPlaytestTools(section);
             }
@@ -91,13 +93,13 @@ namespace Driftward.UI
             UiKit.Label(UiKit.Anchored(danger, "Body", new Vector2(0, 1), new Vector2(1, 1), 30, -118, 30, 76), "Erase this save and begin again.",
                 Theme.Small, Theme.SoftText, TextAlignmentOptions.MidlineLeft, wrap: false);
             RectTransform reset = UiKit.Anchored(danger, "Reset", Vector2.zero, new Vector2(1, 0), 30, 28, 30, -132);
-            UiKit.Secondary(reset, "Reset progress", ConfirmReset, Theme.Body, Theme.Rose);
+            UiKit.Secondary(reset, "Reset progress", ShowResetConfirm, Theme.Body, Theme.Rose);
         }
 
         // ─── playtest tools ──────────────────────────────────────────────
 
         // Release builds never show these, whatever the Inspector says.
-        public static bool ShowsPlaytestTools(bool wanted, bool debugBuild) => wanted && debugBuild;
+        public static bool ShouldShowPlaytestTools(bool wanted, bool debugBuild) => wanted && debugBuild;
 
         private const float PlaytestRowHeight = 104f;
         private const float PlaytestGap = 14f;
@@ -123,75 +125,75 @@ namespace Driftward.UI
 
             for (int row = 0; row * 2 < count; row++)
             {
-                RectTransform line = PlaytestRow(column);
+                RectTransform line = AddPlaytestRow(column);
                 for (int i = row * 2; i < row * 2 + 2 && i < count; i++)
                 {
                     int planetIndex = i;
                     string name = i < types.Count && types[i] != null ? types[i].displayName : $"Planet {i + 1}";
-                    UiKit.Secondary(UiKit.Child(line, name), name, () => JumpTo(planetIndex), Theme.Body, Theme.Sky);
+                    UiKit.Secondary(UiKit.Child(line, name), name, () => StartColonyOn(planetIndex), Theme.Body, Theme.Sky);
                 }
             }
 
-            RectTransform gifts = PlaytestRow(column);
+            RectTransform gifts = AddPlaytestRow(column);
             UiKit.Secondary(UiKit.Child(gifts, "Credits"), "+100K credits", () =>
             {
-                economy.PlaytestGiftCredits(100000);
-                shell.Toast("Added 100K credits for testing.", Icon.Credits);
+                economy.AddPlaytestCredits(100000);
+                shell.ShowToast("Added 100K credits for testing.", Icon.Credits);
             }, Theme.Body, Theme.Sun);
             UiKit.Secondary(UiKit.Child(gifts, "Crystals"), "+500 Crystals", () =>
             {
-                economy.PlaytestGiftCrystals(500);
-                shell.Toast("Added 500 Crystals for testing.", Icon.Crystal);
+                economy.AddPlaytestCrystals(500);
+                shell.ShowToast("Added 500 Crystals for testing.", Icon.Crystal);
             }, Theme.Body, Theme.Violet);
 
-            RectTransform hours = PlaytestRow(column);
+            RectTransform hours = AddPlaytestRow(column);
             UiKit.Secondary(UiKit.Child(hours, "Hour"), "Skip 1 hour", () => Skip(TimeSpan.FromHours(1)), Theme.Body, Theme.Mint);
             UiKit.Secondary(UiKit.Child(hours, "Night"), "Skip 8 hours", () => Skip(TimeSpan.FromHours(8)), Theme.Body, Theme.Mint);
 
-            RectTransform day = PlaytestRow(column);
+            RectTransform day = AddPlaytestRow(column);
             UiKit.Secondary(UiKit.Child(day, "Day"), "Skip 1 day", () => Skip(TimeSpan.FromDays(1)), Theme.Body, Theme.Mint);
-            UiKit.Secondary(UiKit.Child(day, "Minigame"), "Minigame now", OfferMinigame, Theme.Body, Theme.Sky);
+            UiKit.Secondary(UiKit.Child(day, "Minigame"), "Minigame now", ShowMinigame, Theme.Body, Theme.Sky);
 
-            RectTransform story = PlaytestRow(column);
+            RectTransform story = AddPlaytestRow(column);
             UiKit.Secondary(UiKit.Child(story, "Intro"), "Replay the intro", () =>
             {
-                economy.PlaytestReplayIntro();
-                shell.ShowTab(UiTab.Colony);
+                economy.ShowIntroAgain();
+                shell.ShowTab(UITab.Colony);
             }, Theme.Body, Theme.Sky);
         }
 
-        private static RectTransform PlaytestRow(RectTransform column)
+        private static RectTransform AddPlaytestRow(RectTransform column)
         {
             RectTransform line = UiKit.Child(column, "Row", PlaytestRowHeight);
-            HorizontalLayoutGroup h = UiKit.Row(line, Theme.Gap);
-            h.childForceExpandWidth = true;
-            h.childForceExpandHeight = true;
+            HorizontalLayoutGroup row = UiKit.Row(line, Theme.Gap);
+            row.childForceExpandWidth = true;
+            row.childForceExpandHeight = true;
             return line;
         }
 
-        private void JumpTo(int planetIndex)
+        private void StartColonyOn(int planetIndex)
         {
-            economy.PlaytestJumpToPlanet(planetIndex);
-            shell.ShowTab(UiTab.Colony);
+            economy.SkipToPlanet(planetIndex);
+            shell.ShowTab(UITab.Colony);
         }
 
         private void Skip(TimeSpan time)
         {
-            double earned = economy.PlaytestSkipTime(time);
-            shell.Toast(SkipText(time, earned), Icon.Clock);
+            double earned = economy.SkipPlaytestTime(time);
+            shell.ShowToast(SkipText(time, earned), Icon.Clock);
         }
 
-        private void OfferMinigame()
+        private void ShowMinigame()
         {
             MinigameRunner runner = FindAnyObjectByType<MinigameRunner>();
             if (runner == null)
             {
-                shell.Toast("This scene has no minigames.", Icon.Play);
+                shell.ShowToast("This scene has no minigames.", Icon.Play);
                 return;
             }
 
-            runner.OfferNow();
-            shell.ShowTab(UiTab.Colony);
+            runner.SkipToOffer();
+            shell.ShowTab(UITab.Colony);
         }
 
         /*
@@ -209,10 +211,10 @@ namespace Driftward.UI
 
         // ─── text ────────────────────────────────────────────────────────
 
-        public static string VolumeText(AudioChannel channel, float volume) =>
+        public static string FormatVolumeText(AudioChannel channel, float volume) =>
             $"{(channel == AudioChannel.Music ? "Music" : "Sound")}: {(volume <= 0 ? "Off" : $"{Mathf.RoundToInt(volume * 100)}%")}";
 
-        public static string VersionText(string appVersion, int saveVersion) =>
+        public static string FormatVersionText(string appVersion, int saveVersion) =>
             $"Driftward Colonies {(string.IsNullOrEmpty(appVersion) ? "?" : appVersion)}\nSave format {saveVersion}";
 
         public const string ResetWarning =
@@ -226,7 +228,7 @@ namespace Driftward.UI
             Close();
             if (shell != null)
             {
-                shell.ShowTab(UiTab.Settings);
+                shell.ShowTab(UITab.Settings);
             }
         }
 
@@ -255,7 +257,7 @@ namespace Driftward.UI
         ├─ example ───────────────────────────────────────
         │      tap Reset progress  →  IsConfirmingReset true
         */
-        public void ConfirmReset()
+        public void ShowResetConfirm()
         {
             Close();
             if (shell == null)
@@ -264,7 +266,7 @@ namespace Driftward.UI
             }
 
             IsConfirmingReset = true;
-            (RectTransform root, RectTransform card) = shell.Popup("ResetConfirm", 900f, tapOutsideCloses: false);
+            (RectTransform root, RectTransform card) = shell.OpenPopup("ResetConfirm", 900f, tapOutsideCloses: false);
             popup = root;
             RectTransform icon = UiKit.Child(card, "Icon", 120);
             UiKit.IconImage(UiKit.Pinned(icon, "Image", new Vector2(0.5f, 0.5f), new Vector2(110, 110), Vector2.zero), Icon.Flame);
@@ -275,20 +277,20 @@ namespace Driftward.UI
             row.childForceExpandWidth = true;
             row.childForceExpandHeight = true;
             UiKit.Primary(UiKit.Child(buttons, "Keep"), "Keep playing", Close, Theme.Body, Theme.Mint);
-            UiKit.Secondary(UiKit.Child(buttons, "Erase"), "Erase all", DoReset, Theme.Body, Theme.Rose);
+            UiKit.Secondary(UiKit.Child(buttons, "Erase"), "Erase all", RunReset, Theme.Body, Theme.Rose);
         }
 
-        private void DoReset()
+        private void RunReset()
         {
             if (!IsConfirmingReset)
             {
                 return;
             }
 
-            economy.ResetProgress();
+            economy.StartOver();
             Close();
-            shell.ShowTab(UiTab.Colony);
-            shell.Toast("A fresh start. Welcome to your new colony!", Icon.Home);
+            shell.ShowTab(UITab.Colony);
+            shell.ShowToast("A fresh start. Welcome to your new colony!", Icon.Home);
         }
 
         // One volume line: icon, name and value, a bar, and big minus and plus buttons.
@@ -311,14 +313,14 @@ namespace Driftward.UI
             public VolumeRow(RectTransform parent, AudioChannel channel)
             {
                 this.channel = channel;
-                RectTransform rt = UiKit.Child(parent, $"{channel}Volume", 132);
-                UiKit.IconImage(UiKit.Pinned(rt, "Icon", new Vector2(0, 0.5f), new Vector2(64, 64), new Vector2(6, 0)),
+                RectTransform rowRect = UiKit.Child(parent, $"{channel}Volume", 132);
+                UiKit.IconImage(UiKit.Pinned(rowRect, "Icon", new Vector2(0, 0.5f), new Vector2(64, 64), new Vector2(6, 0)),
                     channel == AudioChannel.Music ? Icon.Star : Icon.Sparkle);
-                label = UiKit.Label(UiKit.Anchored(rt, "Label", new Vector2(0, 0.45f), Vector2.one, 90, 0, 260, 0), "", Theme.Body, Theme.Cream,
+                label = UiKit.Label(UiKit.Anchored(rowRect, "Label", new Vector2(0, 0.45f), Vector2.one, 90, 0, 260, 0), "", Theme.Body, Theme.Cream,
                     TextAlignmentOptions.MidlineLeft, heading: true, wrap: false);
-                bar = UiKit.Bar(UiKit.Anchored(rt, "Bar", Vector2.zero, new Vector2(1, 0.45f), 90, 20, 260, 14), Theme.Mint, null, 10f);
-                down = UiKit.Secondary(UiKit.Pinned(rt, "Down", new Vector2(1, 0.5f), new Vector2(112, 112), new Vector2(-128, 0)), null, () => Nudge(-1));
-                up = UiKit.Secondary(UiKit.Pinned(rt, "Up", new Vector2(1, 0.5f), new Vector2(112, 112), new Vector2(0, 0)), null, () => Nudge(1));
+                bar = UiKit.Bar(UiKit.Anchored(rowRect, "Bar", Vector2.zero, new Vector2(1, 0.45f), 90, 20, 260, 14), Theme.Mint, null, 10f);
+                down = UiKit.Secondary(UiKit.Pinned(rowRect, "Down", new Vector2(1, 0.5f), new Vector2(112, 112), new Vector2(-128, 0)), null, () => UpdateVolume(-1));
+                up = UiKit.Secondary(UiKit.Pinned(rowRect, "Up", new Vector2(1, 0.5f), new Vector2(112, 112), new Vector2(0, 0)), null, () => UpdateVolume(1));
                 UiKit.IconImage(UiKit.Fill(down.transform, "Icon", 30), Icon.Minus, true, Theme.Cream);
                 UiKit.IconImage(UiKit.Fill(up.transform, "Icon", 30), Icon.Plus, true, Theme.Cream);
                 down.GetComponent<ButtonLook>().Refresh();
@@ -326,22 +328,22 @@ namespace Driftward.UI
                 Refresh(false);
             }
 
-            private void Nudge(int steps)
+            private void UpdateVolume(int steps)
             {
-                DeviceSettings.Current.Nudge(channel, steps);
+                DeviceSettings.Current.AddVolumeSteps(channel, steps);
                 Refresh(true);
             }
 
             private void Refresh(bool pop)
             {
-                float volume = DeviceSettings.Current.Volume(channel);
-                UiKit.Set(label, VolumeText(channel, volume));
+                float volume = DeviceSettings.Current.GetVolume(channel);
+                UiKit.TrySetText(label, FormatVolumeText(channel, volume));
                 bar.Value = volume;
                 down.interactable = volume > 0.001f;
                 up.interactable = volume < 0.999f;
                 if (pop)
                 {
-                    Juice.Pop(label.rectTransform, 0.1f);
+                    Juice.PlayPop(label.rectTransform, 0.1f);
                 }
             }
         }

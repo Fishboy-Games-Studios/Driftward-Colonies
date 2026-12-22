@@ -104,7 +104,7 @@ namespace Driftward.Tests
                 yield return WaitForSave(5);
 
                 Assert.That(File.Exists(SaveSystem.DefaultPath), Is.True, $"no autosave in round {round}");
-                Assert.That(Saved().credits, Is.GreaterThanOrEqualTo(atLeast));
+                Assert.That(LoadSave().credits, Is.GreaterThanOrEqualTo(atLeast));
                 File.Delete(SaveSystem.DefaultPath);
             }
         }
@@ -127,7 +127,7 @@ namespace Driftward.Tests
 
             economy.SendMessage("OnApplicationPause", true);
 
-            Assert.That(Saved().credits, Is.EqualTo(economy.Credits).Within(1e-6));
+            Assert.That(LoadSave().credits, Is.EqualTo(economy.Credits).Within(1e-6));
         }
 
         [Test]
@@ -138,7 +138,7 @@ namespace Driftward.Tests
 
             economy.SendMessage("OnApplicationQuit");
 
-            Assert.That(Saved().credits, Is.EqualTo(economy.Credits).Within(1e-6));
+            Assert.That(LoadSave().credits, Is.EqualTo(economy.Credits).Within(1e-6));
         }
 
         [Test]
@@ -150,7 +150,7 @@ namespace Driftward.Tests
             Assert.That(economy.TryBuyBuilding(1), Is.True);
 
             string id = economy.Model.GetDefinition(1).id;
-            Assert.That(Saved().buildings.Single(b => b.id == id).count, Is.EqualTo(1));
+            Assert.That(LoadSave().buildings.Single(b => b.id == id).count, Is.EqualTo(1));
         }
 
         // ─── starting again ──────────────────────────────────────────────
@@ -239,13 +239,13 @@ namespace Driftward.Tests
             economy.Resumed += () => resumed = true;
             double before = economy.Credits;
 
-            LeaveInBackground(economy, TimeSpan.FromHours(2));
+            SkipTimeInBackground(economy, TimeSpan.FromHours(2));
 
             Assert.That(economy.CreditsPerSecond, Is.GreaterThan(0));
             Assert.That(economy.LastOfflineEarnings, Is.EqualTo(economy.CreditsPerSecond * 7200).Within(1).Percent);
             Assert.That(economy.Credits, Is.EqualTo(before + economy.LastOfflineEarnings).Within(1e-6));
             Assert.That(economy.LastOfflineDuration.TotalHours, Is.EqualTo(2).Within(0.01));
-            Assert.That(Saved().credits, Is.EqualTo(economy.Credits).Within(1e-6), "the pay is saved at once");
+            Assert.That(LoadSave().credits, Is.EqualTo(economy.Credits).Within(1e-6), "the pay is saved at once");
             Assert.That(resumed, Is.True, "the HUD is told, so it can say welcome back");
         }
 
@@ -254,7 +254,7 @@ namespace Driftward.Tests
         {
             ColonyEconomy economy = OpenGame();
 
-            LeaveInBackground(economy, TimeSpan.FromDays(3));
+            SkipTimeInBackground(economy, TimeSpan.FromDays(3));
 
             double limitSeconds = economy.Model.MaxOfflineHours * 3600;
             Assert.That(economy.LastOfflineEarnings, Is.EqualTo(economy.CreditsPerSecond * limitSeconds).Within(1).Percent);
@@ -264,7 +264,7 @@ namespace Driftward.Tests
         public void Time_in_the_background_is_never_paid_twice()
         {
             ColonyEconomy economy = OpenGame();
-            LeaveInBackground(economy, TimeSpan.FromHours(2));
+            SkipTimeInBackground(economy, TimeSpan.FromHours(2));
             double credits = economy.Credits;
 
             economy.SendMessage("OnApplicationPause", false);
@@ -295,7 +295,7 @@ namespace Driftward.Tests
             ColonyEconomy economy = OpenGame();
             double credits = economy.Credits;
 
-            LeaveInBackground(economy, TimeSpan.FromHours(-5));
+            SkipTimeInBackground(economy, TimeSpan.FromHours(-5));
 
             Assert.That(economy.LastOfflineEarnings, Is.EqualTo(0));
             Assert.That(economy.LastOfflineDuration, Is.EqualTo(TimeSpan.Zero));
@@ -315,7 +315,7 @@ namespace Driftward.Tests
             CloseGame();
             OpenGame();
 
-            Assert.That(Saved(), Is.Not.Null, "the fresh colony saves normally");
+            Assert.That(LoadSave(), Is.Not.Null, "the fresh colony saves normally");
             Assert.That(File.ReadAllText(SaveSystem.DefaultPath + SaveSystem.UnreadableSuffix), Is.EqualTo(damaged));
         }
 
@@ -331,7 +331,7 @@ namespace Driftward.Tests
 
             economy.Model.AddCredits(500);
             economy.SaveNow();
-            Assert.That(Saved().credits, Is.EqualTo(economy.Credits).Within(1e-6), "the leftover file doesn't block the next save");
+            Assert.That(LoadSave().credits, Is.EqualTo(economy.Credits).Within(1e-6), "the leftover file doesn't block the next save");
         }
 
         // ─── helpers ─────────────────────────────────────────────────────
@@ -339,24 +339,24 @@ namespace Driftward.Tests
         private ColonyEconomy OpenGame(float autoSaveInterval = 600)
         {
             // Inactive until its fields are set, because Awake loads the save.
-            GameObject go = new GameObject("Colony");
-            go.SetActive(false);
-            colonies.Add(go);
-            ColonyEconomy economy = go.AddComponent<ColonyEconomy>();
-            Set(economy, "catalog", Asset<BuildingCatalog>("BuildingCatalog"));
-            Set(economy, "driftSettings", Asset<DriftSettings>("DriftSettings"));
-            Set(economy, "researchSettings", Asset<ResearchSettings>("ResearchSettings"));
-            Set(economy, "dailySettings", Asset<DailySettings>("DailySettings"));
+            GameObject colony = new GameObject("Colony");
+            colony.SetActive(false);
+            colonies.Add(colony);
+            ColonyEconomy economy = colony.AddComponent<ColonyEconomy>();
+            Set(economy, "catalog", LoadAsset<BuildingCatalog>("BuildingCatalog"));
+            Set(economy, "driftSettings", LoadAsset<DriftSettings>("DriftSettings"));
+            Set(economy, "researchSettings", LoadAsset<ResearchSettings>("ResearchSettings"));
+            Set(economy, "dailySettings", LoadAsset<DailySettings>("DailySettings"));
             Set(economy, "autoSaveInterval", autoSaveInterval);
-            go.SetActive(true);
+            colony.SetActive(true);
             return economy;
         }
 
         private void CloseGame()
         {
-            foreach (GameObject go in colonies)
+            foreach (GameObject colony in colonies)
             {
-                Object.DestroyImmediate(go);
+                Object.DestroyImmediate(colony);
             }
 
             colonies.Clear();
@@ -375,14 +375,14 @@ namespace Driftward.Tests
         }
 
         // Pauses the app, then winds its pause time back as if it had sat in the background.
-        private static void LeaveInBackground(ColonyEconomy economy, TimeSpan time)
+        private static void SkipTimeInBackground(ColonyEconomy economy, TimeSpan time)
         {
             economy.SendMessage("OnApplicationPause", true);
             Set(economy, "pausedAtUtc", (DateTime?)(economy.Now - time));
             economy.SendMessage("OnApplicationPause", false);
         }
 
-        private static ColonySaveData Saved() => SaveSystem.Load(SaveSystem.DefaultPath);
+        private static ColonySaveData LoadSave() => SaveSystem.Load(SaveSystem.DefaultPath);
 
         private static IEnumerator WaitForSave(float seconds)
         {
@@ -400,7 +400,7 @@ namespace Driftward.Tests
         private static void Set(ColonyEconomy economy, string field, object value) =>
             typeof(ColonyEconomy).GetField(field, Private).SetValue(economy, value);
 
-        private static T Asset<T>(string name) where T : ScriptableObject
+        private static T LoadAsset<T>(string name) where T : ScriptableObject
         {
 #if UNITY_EDITOR
             T asset = UnityEditor.AssetDatabase.LoadAssetAtPath<T>($"Assets/Data/{name}.asset");

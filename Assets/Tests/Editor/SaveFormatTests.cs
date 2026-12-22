@@ -123,9 +123,9 @@ namespace Driftward.Tests
         [Test]
         public void Every_save_version_has_a_sample()
         {
-            for (int v = 1; v <= ColonySaveData.CurrentVersion; v++)
+            for (int version = 1; version <= ColonySaveData.CurrentVersion; version++)
             {
-                Assert.That(Samples.ContainsKey(v), $"No sample save for version {v}. Add one to SaveFormatTests.Samples, copied from a real save file.");
+                Assert.That(Samples.ContainsKey(version), $"No sample save for version {version}. Add one to SaveFormatTests.Samples, copied from a real save file.");
             }
         }
 
@@ -145,8 +145,8 @@ namespace Driftward.Tests
         {
             Loaded game = LoadSample(1);
 
-            Assert.That(game.Model.Credits, Is.EqualTo(120.5 + ColonyEconomyModel.Version1UpgradeRefund(3)).Within(1e-6));
-            Assert.That(Owned(game.Model, "sun_catcher"), Is.EqualTo(0));
+            Assert.That(game.Model.Credits, Is.EqualTo(120.5 + ColonyEconomyModel.GetVersion1UpgradeRefund(3)).Within(1e-6));
+            Assert.That(GetOwned(game.Model, "sun_catcher"), Is.EqualTo(0));
         }
 
         [Test]
@@ -155,8 +155,8 @@ namespace Driftward.Tests
             Loaded game = LoadSample(2);
 
             Assert.That(game.Model.Credits, Is.EqualTo(300).Within(1e-6));
-            Assert.That(Owned(game.Model, "sun_catcher"), Is.EqualTo(4));
-            Assert.That(Owned(game.Model, "cozy_home"), Is.EqualTo(2));
+            Assert.That(GetOwned(game.Model, "sun_catcher"), Is.EqualTo(4));
+            Assert.That(GetOwned(game.Model, "cozy_home"), Is.EqualTo(2));
         }
 
         [TestCase(3), TestCase(4), TestCase(5), TestCase(6), TestCase(7), TestCase(8), TestCase(9), TestCase(10)]
@@ -164,8 +164,8 @@ namespace Driftward.Tests
         {
             Loaded game = LoadSample(version);
 
-            Assert.That(Owned(game.Model, "sun_catcher"), Is.EqualTo(5));
-            Assert.That(Owned(game.Model, "dew_collector"), Is.EqualTo(3));
+            Assert.That(GetOwned(game.Model, "sun_catcher"), Is.EqualTo(5));
+            Assert.That(GetOwned(game.Model, "dew_collector"), Is.EqualTo(3));
         }
 
         [TestCase(4), TestCase(5), TestCase(6), TestCase(7), TestCase(8), TestCase(9), TestCase(10)]
@@ -199,7 +199,7 @@ namespace Driftward.Tests
             Assert.That(game.Drift.PastColonies[0].PlanetName, Is.EqualTo("Tidewell"));
             Assert.That(game.Drift.PastColonies[0].LevelReached, Is.EqualTo(2));
             Assert.That(game.Drift.PastColonies[0].ResearchDone, Is.EqualTo(version >= 6 ? 2 : 0));
-            Assert.That(game.Drift.Council.Select(l => l.Id), Is.EqualTo(new[] { "gardener", "engineer" }));
+            Assert.That(game.Drift.Council.Select(l => l.ID), Is.EqualTo(new[] { "gardener", "engineer" }));
             Assert.That(game.Drift.Council.Select(l => (int)l.Rarity), Is.EqualTo(new[] { 2, 4 }));
         }
 
@@ -255,14 +255,14 @@ namespace Driftward.Tests
         {
             Loaded game = LoadSample(version);
 
-            Assert.That(game.Tutorial.Done, Is.False);
+            Assert.That(game.Tutorial.IsDone, Is.False);
             Assert.That((int)game.Tutorial.Step, Is.EqualTo(2));
         }
 
         [TestCase(1), TestCase(7)]
         public void Players_from_before_the_tutorial_skip_it(int version)
         {
-            Assert.That(LoadSample(version).Tutorial.Done, Is.True);
+            Assert.That(LoadSample(version).Tutorial.IsDone, Is.True);
         }
 
         [TestCase(9), TestCase(10)]
@@ -270,13 +270,13 @@ namespace Driftward.Tests
         {
             Loaded game = LoadSample(version);
 
-            Assert.That(game.Model.GetChosenUpgrade(IndexOf(game.Model, "sun_catcher"))?.id, Is.EqualTo("mirror_array"));
+            Assert.That(game.Model.GetChosenUpgrade(FindIndex(game.Model, "sun_catcher"))?.id, Is.EqualTo("mirror_array"));
         }
 
         [TestCase(1), TestCase(9), TestCase(10)]
         public void Players_from_before_the_story_or_who_read_it_skip_it(int version)
         {
-            Assert.That(LoadSample(version).Intro.Seen, Is.True);
+            Assert.That(LoadSample(version).Intro.IsSeen, Is.True);
         }
 
         // ─── writing ─────────────────────────────────────────────────────
@@ -336,7 +336,7 @@ namespace Driftward.Tests
 
             Assert.That(data, Is.Not.Null);
             Assert.That(data.credits, Is.EqualTo(77).Within(1e-6));
-            Assert.That(File.ReadAllText(SaveSystem.NewerCopyPath(path, newer)), Is.EqualTo(json));
+            Assert.That(File.ReadAllText(SaveSystem.GetNewerCopyPath(path, newer)), Is.EqualTo(json));
         }
 
         [Test]
@@ -402,16 +402,16 @@ namespace Driftward.Tests
             game.Daily.ReadFrom(save);
             game.Tutorial.ReadFrom(save);
             game.Intro.ReadFrom(save);
-            game.Model = new ColonyEconomyModel(new EconomySettings(), catalog.Buildings, catalog.Rules, game.Drift.Modifiers(), game.Drift.Planet);
+            game.Model = new ColonyEconomyModel(new EconomySettings(), catalog.Buildings, catalog.Rules, game.Drift.GetModifiers(), game.Drift.Planet);
             game.Research.ReadFrom(save);
-            game.Model.SetExtraModifiers(ColonyEconomy.ResearchModifiers(game.Research, game.Drift));
+            game.Model.SetExtraModifiers(ColonyEconomy.GetResearchModifiers(game.Research, game.Drift));
             game.Model.LoadFrom(save);
             return game;
         }
 
         private static string Write(Loaded game)
         {
-            ColonySaveData data = game.Model.ToSaveData(new DateTime(SavedAt, DateTimeKind.Utc));
+            ColonySaveData data = game.Model.CreateSaveData(new DateTime(SavedAt, DateTimeKind.Utc));
             game.Drift.WriteTo(data);
             game.Research.WriteTo(data);
             game.Daily.WriteTo(data);
@@ -420,7 +420,7 @@ namespace Driftward.Tests
             return JsonUtility.ToJson(data);
         }
 
-        private static int IndexOf(ColonyEconomyModel model, string id)
+        private static int FindIndex(ColonyEconomyModel model, string id)
         {
             for (int i = 0; i < model.BuildingCount; i++)
             {
@@ -434,6 +434,6 @@ namespace Driftward.Tests
             return -1;
         }
 
-        private static int Owned(ColonyEconomyModel model, string id) => model.GetOwned(IndexOf(model, id));
+        private static int GetOwned(ColonyEconomyModel model, string id) => model.GetOwned(FindIndex(model, id));
     }
 }

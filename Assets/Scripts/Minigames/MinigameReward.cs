@@ -18,9 +18,9 @@ namespace Driftward.Minigames
     ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      static class
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      Base(int, int, float)             →  int
-    ┃      Base(MinigameDefinition, float)   →  int
-    ┃      Doubled(int)                      →  int
+    ┃      GetBaseReward(int, int, float)            →  int
+    ┃      GetBaseReward(MinigameDefinition, float)  →  int
+    ┃      GetDoubledReward(int)                     →  int
     */
     public static class MinigameReward
     {
@@ -30,16 +30,16 @@ namespace Driftward.Minigames
         ├─ example ───────────────────────────────────────
         │      2, 8, score 0.5  →  5
         */
-        public static int Base(int minReward, int maxReward, float score)
+        public static int GetBaseReward(int minReward, int maxReward, float score)
         {
-            float s = float.IsNaN(score) ? 0f : Math.Max(0f, Math.Min(1f, score));
-            return (int)Math.Round(minReward + (maxReward - minReward) * s, MidpointRounding.AwayFromZero);
+            float clampedScore = float.IsNaN(score) ? 0f : Math.Max(0f, Math.Min(1f, score));
+            return (int)Math.Round(minReward + (maxReward - minReward) * clampedScore, MidpointRounding.AwayFromZero);
         }
 
-        public static int Base(MinigameDefinition definition, float score) =>
-            Base(definition.minReward, definition.maxReward, score);
+        public static int GetBaseReward(MinigameDefinition definition, float score) =>
+            GetBaseReward(definition.minReward, definition.maxReward, score);
 
-        public static int Doubled(int baseReward) => baseReward * 2;
+        public static int GetDoubledReward(int baseReward) => baseReward * 2;
     }
 
     /*
@@ -51,9 +51,9 @@ namespace Driftward.Minigames
     ┃      Paid             int   0 until paid
     ┃      IsWaitingForAd   bool
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      CanDouble(IRewardedAds)             →  bool
-    ┃      Collect()                           →  void
-    ┃      Double(IRewardedAds, Action<int>)   →  void
+    ┃      CanDouble(IRewardedAds)                    →  bool
+    ┃      ClaimBaseReward()                          →  void
+    ┃      ShowAdToDouble(IRewardedAds, Action<int>)  →  void
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      MinigameRunner   one per finished round
     */
@@ -62,10 +62,10 @@ namespace Driftward.Minigames
         private readonly ICrystalWallet wallet;
         private readonly string reason;
 
-        public MinigameRound(ICrystalWallet wallet, string minigameId, int baseReward)
+        public MinigameRound(ICrystalWallet wallet, string minigameID, int baseReward)
         {
             this.wallet = wallet;
-            reason = "minigame:" + minigameId;
+            reason = "minigame:" + minigameID;
             BaseReward = Math.Max(0, baseReward);
         }
 
@@ -79,7 +79,7 @@ namespace Driftward.Minigames
 
         public bool CanDouble(IRewardedAds ads) => !IsPaid && !IsWaitingForAd && ads != null && ads.IsReady;
 
-        public void Collect() => Pay(BaseReward);
+        public void ClaimBaseReward() => AddPayment(BaseReward);
 
         /*
         ┌─ MinigameRound ─────────────────────────────────
@@ -90,7 +90,7 @@ namespace Driftward.Minigames
         ├─ example ───────────────────────────────────────
         │      base 5, ad closed early  →  pays 5
         */
-        public void Double(IRewardedAds ads, Action<int> onPaid = null)
+        public void ShowAdToDouble(IRewardedAds ads, Action<int> onPaid = null)
         {
             if (!CanDouble(ads))
             {
@@ -101,12 +101,12 @@ namespace Driftward.Minigames
             ads.Show(watched =>
             {
                 IsWaitingForAd = false;
-                Pay(watched ? MinigameReward.Doubled(BaseReward) : BaseReward);
+                AddPayment(watched ? MinigameReward.GetDoubledReward(BaseReward) : BaseReward);
                 onPaid?.Invoke(Paid);
             });
         }
 
-        private void Pay(int crystals)
+        private void AddPayment(int crystals)
         {
             if (IsPaid)
             {

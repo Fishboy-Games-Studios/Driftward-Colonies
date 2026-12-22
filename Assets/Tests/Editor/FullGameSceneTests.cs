@@ -45,33 +45,33 @@ namespace Driftward.Tests
             }
         }
 
-        private IEnumerable<T> All<T>() where T : Component =>
+        private IEnumerable<T> FindAll<T>() where T : Component =>
             scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<T>(true));
 
-        private T One<T>() where T : Component
+        private T FindSingle<T>() where T : Component
         {
-            List<T> found = All<T>().ToList();
+            List<T> found = FindAll<T>().ToList();
             Assert.That(found.Count, Is.EqualTo(1), $"expected one {typeof(T).Name}");
             return found[0];
         }
 
-        private static UnityEngine.Object Field(Component c, string name)
+        private static UnityEngine.Object GetReferencedObject(Component component, string name)
         {
-            SerializedProperty p = new SerializedObject(c).FindProperty(name);
-            Assert.That(p, Is.Not.Null, $"{c.GetType().Name} has no field {name}");
-            return p.objectReferenceValue;
+            SerializedProperty property = new SerializedObject(component).FindProperty(name);
+            Assert.That(property, Is.Not.Null, $"{component.GetType().Name} has no field {name}");
+            return property.objectReferenceValue;
         }
 
         [Test]
         public void The_economy_has_every_settings_asset_and_saves()
         {
-            ColonyEconomy economy = One<ColonyEconomy>();
+            ColonyEconomy economy = FindSingle<ColonyEconomy>();
             foreach (string field in new[] { "catalog", "driftSettings", "researchSettings", "dailySettings" })
             {
-                Assert.That(Field(economy, field), Is.Not.Null, field);
+                Assert.That(GetReferencedObject(economy, field), Is.Not.Null, field);
             }
 
-            Assert.That(new SerializedObject(economy).FindProperty("useSaveFile").boolValue, Is.True, "the full game keeps progress");
+            Assert.That(new SerializedObject(economy).FindProperty("shouldUseSaveFile").boolValue, Is.True, "the full game keeps progress");
         }
 
         private static readonly Type[] Panels =
@@ -83,31 +83,31 @@ namespace Driftward.Tests
         [Test]
         public void Every_panel_is_there_once_and_points_at_the_economy()
         {
-            ColonyEconomy economy = One<ColonyEconomy>();
+            ColonyEconomy economy = FindSingle<ColonyEconomy>();
             foreach (Type type in Panels)
             {
                 List<Component> found = scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren(type, true)).ToList();
                 Assert.That(found.Count, Is.EqualTo(1), $"expected one {type.Name}");
-                Assert.That(Field(found[0], "economy"), Is.SameAs(economy), $"{type.Name}.economy");
+                Assert.That(GetReferencedObject(found[0], "economy"), Is.SameAs(economy), $"{type.Name}.economy");
             }
         }
 
         [Test]
         public void Every_panel_that_draws_from_code_has_the_canvas()
         {
-            Canvas canvas = All<Canvas>().Single(c => c.isRootCanvas);
+            Canvas canvas = FindAll<Canvas>().Single(c => c.isRootCanvas);
             foreach (Type type in Panels.Where(t => new SerializedObject(scene.GetRootGameObjects()
                          .SelectMany(g => g.GetComponentsInChildren(t, true)).First()).FindProperty("canvas") != null))
             {
                 Component panel = scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren(type, true)).First();
-                Assert.That(Field(panel, "canvas"), Is.SameAs(canvas.transform), $"{type.Name}.canvas");
+                Assert.That(GetReferencedObject(panel, "canvas"), Is.SameAs(canvas.transform), $"{type.Name}.canvas");
             }
         }
 
         [Test]
         public void Every_minigame_is_in_the_rotation()
         {
-            MinigameRunner runner = One<MinigameRunner>();
+            MinigameRunner runner = FindSingle<MinigameRunner>();
             SerializedProperty list = new SerializedObject(runner).FindProperty("minigames");
             List<UnityEngine.Object> inScene = new List<UnityEngine.Object>();
             for (int i = 0; i < list.arraySize; i++)
@@ -127,20 +127,20 @@ namespace Driftward.Tests
         [Test]
         public void Taps_reach_the_UI_and_there_is_a_main_camera()
         {
-            Assert.That(All<EventSystem>().Count(), Is.EqualTo(1));
-            Assert.That(All<Camera>().Count(c => c.CompareTag("MainCamera")), Is.EqualTo(1));
+            Assert.That(FindAll<EventSystem>().Count(), Is.EqualTo(1));
+            Assert.That(FindAll<Camera>().Count(c => c.CompareTag("MainCamera")), Is.EqualTo(1));
         }
 
         [Test]
         public void The_top_down_camera_is_wired_to_the_zoom_views()
         {
-            TopDownCamera rig = One<TopDownCamera>();
-            Camera main = All<Camera>().Single(c => c.CompareTag("MainCamera"));
-            CameraZoomOut link = One<CameraZoomOut>();
+            TopDownCamera rig = FindSingle<TopDownCamera>();
+            Camera main = FindAll<Camera>().Single(c => c.CompareTag("MainCamera"));
+            CameraZoomOut link = FindSingle<CameraZoomOut>();
 
-            Assert.That(Field(rig, "targetCamera"), Is.SameAs(main));
-            Assert.That(Field(link, "topDownCamera"), Is.SameAs(rig));
-            Assert.That(Field(link, "zoomPanel"), Is.SameAs(One<ZoomPanel>()));
+            Assert.That(GetReferencedObject(rig, "targetCamera"), Is.SameAs(main));
+            Assert.That(GetReferencedObject(link, "topDownCamera"), Is.SameAs(rig));
+            Assert.That(GetReferencedObject(link, "zoomPanel"), Is.SameAs(FindSingle<ZoomPanel>()));
         }
 
         [Test]
@@ -148,9 +148,9 @@ namespace Driftward.Tests
         {
             foreach (GameObject root in scene.GetRootGameObjects())
             {
-                foreach (Transform t in root.GetComponentsInChildren<Transform>(true))
+                foreach (Transform child in root.GetComponentsInChildren<Transform>(true))
                 {
-                    Assert.That(GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(t.gameObject), Is.EqualTo(0), t.name);
+                    Assert.That(GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(child.gameObject), Is.EqualTo(0), child.name);
                 }
             }
         }
@@ -168,9 +168,9 @@ namespace Driftward.Tests
         [Test]
         public void Zooming_out_past_the_furthest_camera_zoom_is_noticed()
         {
-            Assert.That(TopDownCamera.PushesPastFurthest(18, 19, 18), Is.True);
-            Assert.That(TopDownCamera.PushesPastFurthest(17, 19, 18), Is.False, "not yet at the furthest zoom");
-            Assert.That(TopDownCamera.PushesPastFurthest(18, 17, 18), Is.False, "zooming back in");
+            Assert.That(TopDownCamera.IsPushingPastFurthest(18, 19, 18), Is.True);
+            Assert.That(TopDownCamera.IsPushingPastFurthest(17, 19, 18), Is.False, "not yet at the furthest zoom");
+            Assert.That(TopDownCamera.IsPushingPastFurthest(18, 17, 18), Is.False, "zooming back in");
         }
 
         [Test]

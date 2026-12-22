@@ -14,65 +14,65 @@ namespace Driftward.Tests
     // The short story shown the very first time the game opens.
     public class StoryIntroTests
     {
-        private static StoryIntro Fresh()
+        private static StoryIntro MakeFreshIntro()
         {
-            StoryIntro s = new StoryIntro();
-            s.ReadFrom(null);
-            return s;
+            StoryIntro intro = new StoryIntro();
+            intro.ReadFrom(null);
+            return intro;
         }
 
         [Test]
         public void A_brand_new_player_sees_the_story_from_the_first_line()
         {
-            StoryIntro s = Fresh();
+            StoryIntro intro = MakeFreshIntro();
 
-            Assert.That(s.Seen, Is.False);
-            Assert.That(s.Index, Is.EqualTo(0));
-            Assert.That(s.Line, Is.EqualTo(StoryIntro.Lines[0]));
-            Assert.That(s.ButtonText, Is.EqualTo("Next"));
+            Assert.That(intro.IsSeen, Is.False);
+            Assert.That(intro.Index, Is.EqualTo(0));
+            Assert.That(intro.Line, Is.EqualTo(StoryIntro.Lines[0]));
+            Assert.That(intro.ButtonText, Is.EqualTo("Next"));
         }
 
         [Test]
         public void Next_walks_every_line_and_the_last_one_ends_it()
         {
-            StoryIntro s = Fresh();
+            StoryIntro intro = MakeFreshIntro();
 
             for (int i = 1; i < StoryIntro.Lines.Length; i++)
             {
-                Assert.That(s.Next(), Is.False);
-                Assert.That(s.Line, Is.EqualTo(StoryIntro.Lines[i]));
+                Assert.That(intro.TryFinishStory(), Is.False);
+                Assert.That(intro.Line, Is.EqualTo(StoryIntro.Lines[i]));
             }
 
-            Assert.That(s.ButtonText, Is.EqualTo("Begin"));
-            Assert.That(s.Next(), Is.True);
-            Assert.That(s.Seen, Is.True);
-            Assert.That(s.Next(), Is.False);
+            Assert.That(intro.ButtonText, Is.EqualTo("Begin"));
+            Assert.That(intro.TryFinishStory(), Is.True);
+            Assert.That(intro.IsSeen, Is.True);
+            Assert.That(intro.TryFinishStory(), Is.False);
         }
 
         [Test]
         public void Skip_ends_it_for_good()
         {
-            StoryIntro s = Fresh();
-            s.Next();
-            s.Skip();
+            StoryIntro intro = MakeFreshIntro();
+            intro.TryFinishStory();
+            intro.Skip();
 
-            Assert.That(s.Seen, Is.True);
-            Assert.That(s.Next(), Is.False);
+            Assert.That(intro.IsSeen, Is.True);
+            Assert.That(intro.TryFinishStory(), Is.False);
         }
 
         [Test]
         public void Seeing_it_is_saved_so_it_never_shows_again()
         {
-            StoryIntro s = Fresh();
-            s.Skip();
+            StoryIntro intro = MakeFreshIntro();
+            intro.Skip();
             ColonySaveData data = new ColonySaveData { version = ColonySaveData.CurrentVersion };
-            s.WriteTo(data);
+            intro.WriteTo(data);
 
             StoryIntro loaded = new StoryIntro();
             loaded.ReadFrom(data);
 
             Assert.That(data.introSeen, Is.True);
-            Assert.That(loaded.Seen, Is.True);
+            Assert.That(loaded.IsSeen, Is.True);
         }
 
         [Test]
@@ -81,7 +81,7 @@ namespace Driftward.Tests
             StoryIntro loaded = new StoryIntro();
             loaded.ReadFrom(new ColonySaveData { version = ColonySaveData.CurrentVersion, introSeen = false });
 
-            Assert.That(loaded.Seen, Is.False);
+            Assert.That(loaded.IsSeen, Is.False);
         }
 
         [Test]
@@ -90,20 +90,20 @@ namespace Driftward.Tests
             StoryIntro loaded = new StoryIntro();
             loaded.ReadFrom(new ColonySaveData { version = 9 });
 
-            Assert.That(loaded.Seen, Is.True);
+            Assert.That(loaded.IsSeen, Is.True);
         }
 
         [Test]
         public void Replay_shows_the_story_again_from_the_first_line()
         {
-            StoryIntro s = Fresh();
-            s.Next();
-            s.Skip();
+            StoryIntro intro = MakeFreshIntro();
+            intro.TryFinishStory();
+            intro.Skip();
 
-            s.Replay();
+            intro.ShowAgain();
 
-            Assert.That(s.Seen, Is.False);
-            Assert.That(s.Index, Is.EqualTo(0));
+            Assert.That(intro.IsSeen, Is.False);
+            Assert.That(intro.Index, Is.EqualTo(0));
         }
 
         [Test]

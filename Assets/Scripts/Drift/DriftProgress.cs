@@ -27,7 +27,7 @@ namespace Driftward.Drift
     ┃      SecondsPlayed   double
     ┃      ResearchDone    int   items finished in its lab
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      Bonus(LegacySettings)   →  ColonyModifiers
+    ┃      GetBonus(LegacySettings)  →  ColonyModifiers
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      DriftProgress.Drift, ReadFrom   kept for every later colony
     */
@@ -57,15 +57,15 @@ namespace Driftward.Drift
         ├─ example ───────────────────────────────────────
         │      Village (level 2), 1 project, no research  →  +12.5% credits
         */
-        public ColonyModifiers Bonus(LegacySettings legacy)
+        public ColonyModifiers GetBonus(LegacySettings legacy)
         {
-            ColonyModifiers m = new ColonyModifiers();
-            m.Add(new ColonyEffect(EffectKind.Credits,
+            ColonyModifiers modifiers = new ColonyModifiers();
+            modifiers.Add(new ColonyEffect(EffectKind.Credits,
                 legacy.creditsPerLevel * LevelReached + legacy.creditsPerProject * ProjectsDone + legacy.creditsPerResearch * ResearchDone));
-            m.Add(new ColonyEffect(EffectKind.ResearchSpeed, legacy.researchSpeedPerResearch * ResearchDone));
-            m.Add(new ColonyEffect(EffectKind.ProjectSpeed, legacy.projectSpeedPerLevel * LevelReached));
-            m.Add(new ColonyEffect(EffectKind.StartingCredits, legacy.startingCreditsPerLevel * LevelReached));
-            return m;
+            modifiers.Add(new ColonyEffect(EffectKind.ResearchSpeed, legacy.researchSpeedPerResearch * ResearchDone));
+            modifiers.Add(new ColonyEffect(EffectKind.ProjectSpeed, legacy.projectSpeedPerLevel * LevelReached));
+            modifiers.Add(new ColonyEffect(EffectKind.StartingCredits, legacy.startingCreditsPerLevel * LevelReached));
+            return modifiers;
         }
     }
 
@@ -80,12 +80,12 @@ namespace Driftward.Drift
     ┃      Planet, NextPlanet   PlanetRules        from DriftSettings.PlanetType
     ┃      Seed                 int                same draw when reopened
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      DriftRequirement(ColonyEconomyModel)                  →  string, "" when ready
-    ┃      Modifiers()                                           →  ColonyModifiers
-    ┃      DrawFor(ColonyEconomyModel)                           →  List<Leader>
-    ┃      Drift(ColonyEconomyModel, IEnumerable<Leader>, int)   →  bool
-    ┃      WriteTo(ColonySaveData)                               →  void
-    ┃      ReadFrom(ColonySaveData)                              →  void
+    ┃      DescribeDriftRequirement(ColonyEconomyModel)            →  string, "" when ready
+    ┃      GetModifiers()                                          →  ColonyModifiers
+    ┃      DrawFor(ColonyEconomyModel)                             →  List<Leader>
+    ┃      TryDrift(ColonyEconomyModel, IEnumerable<Leader>, int)  →  bool
+    ┃      WriteTo(ColonySaveData)                                 →  void
+    ┃      ReadFrom(ColonySaveData)                                →  void
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      ColonyEconomy   saved with the colony
     */
@@ -98,18 +98,18 @@ namespace Driftward.Drift
         public DriftProgress(DriftSettings settings, int seed = 0)
         {
             this.settings = settings ?? throw new ArgumentNullException(nameof(settings));
-            Seed = seed != 0 ? seed : NewSeed();
+            Seed = seed != 0 ? seed : CreateSeed();
         }
 
         public DriftSettings Settings => settings;
 
         public int PlanetIndex { get; private set; }
 
-        public string PlanetName => settings.PlanetName(PlanetIndex);
+        public string PlanetName => settings.GetPlanetName(PlanetIndex);
 
-        public PlanetRules Planet => settings.PlanetType(PlanetIndex);
+        public PlanetRules Planet => settings.GetPlanetType(PlanetIndex);
 
-        public PlanetRules NextPlanet => settings.PlanetType(PlanetIndex + 1);
+        public PlanetRules NextPlanet => settings.GetPlanetType(PlanetIndex + 1);
 
         public int ColonyNumber => past.Count + 1;
 
@@ -117,7 +117,7 @@ namespace Driftward.Drift
 
         public IReadOnlyList<Leader> Council => council;
 
-        public int Seats => settings.Council.SeatsFor(ColonyNumber);
+        public int Seats => settings.Council.GetSeats(ColonyNumber);
 
         public int Seed { get; private set; }
 
@@ -129,7 +129,7 @@ namespace Driftward.Drift
         ├─ example ───────────────────────────────────────
         │      at Outpost  →  "Reach Village to drift."; ready  →  ""
         */
-        public string DriftRequirement(ColonyEconomyModel model)
+        public string DescribeDriftRequirement(ColonyEconomyModel model)
         {
             if (CanDrift(model))
             {
@@ -140,31 +140,31 @@ namespace Driftward.Drift
             return $"Reach {level} to drift.";
         }
 
-        public ColonyModifiers LegacyBonus()
+        public ColonyModifiers GetLegacyBonus()
         {
-            ColonyModifiers m = new ColonyModifiers();
-            foreach (PastColony p in past)
+            ColonyModifiers modifiers = new ColonyModifiers();
+            foreach (PastColony pastColony in past)
             {
-                m.Add(p.Bonus(settings.Legacy));
+                modifiers.Add(pastColony.GetBonus(settings.Legacy));
             }
 
-            return m;
+            return modifiers;
         }
 
-        public ColonyModifiers Modifiers()
+        public ColonyModifiers GetModifiers()
         {
-            ColonyModifiers m = LegacyBonus();
-            m.Add(Planet.effects);
+            ColonyModifiers modifiers = GetLegacyBonus();
+            modifiers.Add(Planet.effects);
             foreach (Leader leader in council)
             {
-                leader.AddTo(m);
+                leader.AddTo(modifiers);
             }
 
-            return m;
+            return modifiers;
         }
 
-        public double ProgressPoints(ColonyEconomyModel model) =>
-            model == null ? 0 : settings.Council.ProgressPoints(model.Level, model.SecondsPlayed);
+        public double GetProgressPoints(ColonyEconomyModel model) =>
+            model == null ? 0 : settings.Council.GetProgressPoints(model.Level, model.SecondsPlayed);
 
         /*
         ┌─ DriftProgress ─────────────────────────────────
@@ -173,7 +173,7 @@ namespace Driftward.Drift
         │      same seed, more progress  →  same leaders, rarer or equal
         */
         public List<Leader> DrawFor(ColonyEconomyModel model) =>
-            CouncilDraw.Draw(settings.Leaders, settings.Council, ProgressPoints(model), unchecked(Seed * 31 + PlanetIndex));
+            CouncilDraw.Draw(settings.Leaders, settings.Council, GetProgressPoints(model), unchecked(Seed * 31 + PlanetIndex));
 
         /*
         ┌─ DriftProgress ─────────────────────────────────
@@ -185,7 +185,7 @@ namespace Driftward.Drift
         ├─ out ───────────────────────────────────────────
         │      bool   false and no change when it can't drift yet
         */
-        public bool Drift(ColonyEconomyModel model, IEnumerable<Leader> chosen, int researchDone = 0)
+        public bool TryDrift(ColonyEconomyModel model, IEnumerable<Leader> chosen, int researchDone = 0)
         {
             if (!CanDrift(model))
             {
@@ -198,7 +198,7 @@ namespace Driftward.Drift
             if (chosen != null)
             {
                 // One of each kind of leader; the new colony's seat count applies.
-                foreach (Leader leader in chosen.Where(l => l != null).GroupBy(l => l.Id).Select(g => g.First()).Take(Seats))
+                foreach (Leader leader in chosen.Where(l => l != null).GroupBy(l => l.ID).Select(g => g.First()).Take(Seats))
                 {
                     council.Add(leader);
                 }
@@ -211,7 +211,7 @@ namespace Driftward.Drift
         ┌─ DriftProgress ─────────────────────────────────
         │  moves straight to a planet, for playtesting; past and council kept
         */
-        public void JumpToPlanet(int planetIndex)
+        public void SetPlanetIndex(int planetIndex)
         {
             PlanetIndex = Math.Max(0, planetIndex);
         }
@@ -231,7 +231,7 @@ namespace Driftward.Drift
                 secondsPlayed = p.SecondsPlayed,
                 researchDone = p.ResearchDone,
             }).ToList();
-            data.council = council.Select(l => new LeaderSave { id = l.Id, rarity = (int)l.Rarity }).ToList();
+            data.council = council.Select(l => new LeaderSave { id = l.ID, rarity = (int)l.Rarity }).ToList();
         }
 
         /*
@@ -258,27 +258,27 @@ namespace Driftward.Drift
 
             if (data.pastColonies != null)
             {
-                foreach (PastColonySave p in data.pastColonies.Where(p => p != null))
+                foreach (PastColonySave savedColony in data.pastColonies.Where(p => p != null))
                 {
-                    past.Add(new PastColony(p.planetIndex, p.planetName, p.levelReached, p.projectsDone, p.secondsPlayed, p.researchDone));
+                    past.Add(new PastColony(savedColony.planetIndex, savedColony.planetName, savedColony.levelReached, savedColony.projectsDone, savedColony.secondsPlayed, savedColony.researchDone));
                 }
             }
 
             if (data.council != null)
             {
-                foreach (LeaderSave l in data.council.Where(l => l != null))
+                foreach (LeaderSave savedLeader in data.council.Where(l => l != null))
                 {
-                    LeaderArchetype a = settings.FindLeader(l.id);
-                    int rarity = Math.Max(0, Math.Min((int)Rarity.Legendary, l.rarity));
-                    if (a != null && council.All(c => c.Id != a.id))
+                    LeaderArchetype archetype = settings.FindLeader(savedLeader.id);
+                    int rarity = Math.Max(0, Math.Min((int)Rarity.Legendary, savedLeader.rarity));
+                    if (archetype != null && council.All(c => c.ID != archetype.id))
                     {
-                        council.Add(new Leader(a, (Rarity)rarity, settings.Council));
+                        council.Add(new Leader(archetype, (Rarity)rarity, settings.Council));
                     }
                 }
             }
         }
 
-        private static int NewSeed()
+        private static int CreateSeed()
         {
             int seed = Guid.NewGuid().GetHashCode();
             return seed == 0 ? 1 : seed;

@@ -58,11 +58,11 @@ namespace Driftward.Drift
     ┃      leaders              List<LeaderArchetype>
     ┃      DefaultPlanetNames   string[]            "Driftward Prime", "Glimmerfrost" …
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      Create(int, IEnumerable<string>, IEnumerable<LeaderArchetype>, …)   →  DriftSettings
-    ┃      PlanetName(int)                                                     →  string
-    ┃      PlanetType(int)                                                     →  PlanetRules, Meadow if none set
-    ┃      FindLeader(string)                                                  →  LeaderArchetype
-    ┃      DefaultLeaders()                                                    →  List<LeaderArchetype>
+    ┃      Create(int, IEnumerable<string>, IEnumerable<LeaderArchetype>, …)  →  DriftSettings
+    ┃      GetPlanetName(int)                                                 →  string
+    ┃      GetPlanetType(int)                                                 →  PlanetRules, Meadow if none set
+    ┃      FindLeader(string)                                                 →  LeaderArchetype
+    ┃      CreateDefaultLeaders()                                             →  List<LeaderArchetype>
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      Assets > Create > Driftward > Drift Settings   asset file
     */
@@ -92,7 +92,7 @@ namespace Driftward.Drift
         public IReadOnlyList<string> PlanetNames => planetNames;
         public IReadOnlyList<PlanetRules> PlanetTypes => planetTypes;
 
-        public PlanetRules PlanetType(int index)
+        public PlanetRules GetPlanetType(int index)
         {
             if (planetTypes == null || planetTypes.Count == 0)
             {
@@ -105,14 +105,14 @@ namespace Driftward.Drift
         public static DriftSettings Create(int minLevelToDrift, IEnumerable<string> planetNames, IEnumerable<LeaderArchetype> leaders,
             LegacySettings legacy = null, CouncilSettings council = null, IEnumerable<PlanetRules> planetTypes = null)
         {
-            DriftSettings s = CreateInstance<DriftSettings>();
-            s.planetTypes = new List<PlanetRules>(planetTypes ?? Array.Empty<PlanetRules>());
-            s.minLevelToDrift = minLevelToDrift;
-            s.planetNames = new List<string>(planetNames ?? Array.Empty<string>());
-            s.leaders = new List<LeaderArchetype>(leaders ?? Array.Empty<LeaderArchetype>());
-            s.legacy = legacy ?? new LegacySettings();
-            s.council = council ?? new CouncilSettings();
-            return s;
+            DriftSettings settings = CreateInstance<DriftSettings>();
+            settings.planetTypes = new List<PlanetRules>(planetTypes ?? Array.Empty<PlanetRules>());
+            settings.minLevelToDrift = minLevelToDrift;
+            settings.planetNames = new List<string>(planetNames ?? Array.Empty<string>());
+            settings.leaders = new List<LeaderArchetype>(leaders ?? Array.Empty<LeaderArchetype>());
+            settings.legacy = legacy ?? new LegacySettings();
+            settings.council = council ?? new CouncilSettings();
+            return settings;
         }
 
         /*
@@ -121,7 +121,7 @@ namespace Driftward.Drift
         ├─ example ───────────────────────────────────────
         │      8 names, index 9  →  "Mossmere II"
         */
-        public string PlanetName(int index)
+        public string GetPlanetName(int index)
         {
             index = Math.Max(0, index);
             if (planetNames == null || planetNames.Count == 0)
@@ -131,23 +131,23 @@ namespace Driftward.Drift
 
             string name = planetNames[index % planetNames.Count];
             int lap = index / planetNames.Count;
-            return lap == 0 ? name : $"{name} {Roman(lap + 1)}";
+            return lap == 0 ? name : $"{name} {FormatRomanNumeral(lap + 1)}";
         }
 
         public LeaderArchetype FindLeader(string id)
         {
-            foreach (LeaderArchetype a in leaders)
+            foreach (LeaderArchetype archetype in leaders)
             {
-                if (a != null && a.id == id)
+                if (archetype != null && archetype.id == id)
                 {
-                    return a;
+                    return archetype;
                 }
             }
 
             return null;
         }
 
-        public static List<LeaderArchetype> DefaultLeaders() => new List<LeaderArchetype>
+        public static List<LeaderArchetype> CreateDefaultLeaders() => new List<LeaderArchetype>
         {
             new LeaderArchetype("gardener", "Gardener",
                 new[] { new ColonyEffect(EffectKind.ResourceOutput, 0.2, ResourceType.Harvest) },
@@ -181,10 +181,10 @@ namespace Driftward.Drift
         public static readonly string[] DefaultPlanetNames =
             { "Driftward Prime", "Glimmerfrost", "Amberdune", "Tidewell", "Mossmere", "Snowhollow", "Sunscatter", "Brightreach" };
 
-        private static string Roman(int n)
+        private static string FormatRomanNumeral(int number)
         {
-            string[] r = { "", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X" };
-            return n < r.Length ? r[n] : n.ToString();
+            string[] numerals = { "", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X" };
+            return number < numerals.Length ? numerals[number] : number.ToString();
         }
     }
 }

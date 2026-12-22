@@ -29,11 +29,11 @@ namespace Driftward.UI
     ┃      shell          UiShell
     ┃      missionCards   Dictionary<int, MissionCard>   by mission index
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      TimeUntilNewDay()        →  TimeSpan, to local midnight
-    ┃      ButtonText(…)            →  string
-    ┃      GiftText(…)              →  string
-    ┃      WeekText(DailyRewards)   →  string
-    ┃      MissionText(…)           →  string
+    ┃      GetTimeUntilNewDay()          →  TimeSpan, to local midnight
+    ┃      FormatButtonText(…)           →  string
+    ┃      FormatGiftText(…)             →  string
+    ┃      FormatWeekText(DailyRewards)  →  string
+    ┃      FormatMissionText(…)          →  string
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      one scene object   lives for the scene
     */
@@ -66,27 +66,27 @@ namespace Driftward.UI
                 return;
             }
 
-            shell = UiShell.For(canvas);
-            section = shell.Section(UiTab.Daily, 0, "Daily");
-            ResearchPanel.Header(section, "Daily", Icon.Gift);
-            Rebuild();
+            shell = UiShell.GetOrCreate(canvas);
+            section = shell.AddSection(UITab.Daily, 0, "Daily");
+            ResearchPanel.BuildHeader(section, "Daily", Icon.Gift);
+            BuildCards();
         }
 
         // Builds the gift and mission cards for the current day.
-        private void Rebuild()
+        private void BuildCards()
         {
-            DailyRewards d = economy.Daily;
-            builtDay = d.Today;
-            builtFor = d;
+            DailyRewards daily = economy.Daily;
+            builtDay = daily.Today;
+            builtFor = daily;
             for (int i = section.childCount - 1; i >= 1; i--)
             {
                 Destroy(section.GetChild(i).gameObject);
             }
 
             missionCards.Clear();
-            if (d.GiftReady)
+            if (daily.IsGiftReady)
             {
-                BuildGift(d);
+                BuildGift(daily);
             }
 
             giftDone = UiKit.Child(section, "GiftClaimed", 104);
@@ -94,7 +94,7 @@ namespace Driftward.UI
             UiKit.IconImage(UiKit.Pinned(giftDone, "Icon", new Vector2(0, 0.5f), new Vector2(64, 64), new Vector2(24, 0)), Icon.Check);
             giftDoneText = UiKit.Label(UiKit.Anchored(giftDone, "Text", Vector2.zero, Vector2.one, 108, 10, 30, 10), "", Theme.Body,
                 Theme.SoftText, TextAlignmentOptions.MidlineLeft);
-            giftDone.gameObject.SetActive(!d.GiftReady);
+            giftDone.gameObject.SetActive(!daily.IsGiftReady);
 
             missionsHeader = UiKit.Child(section, "MissionsTitle", 72);
             UiKit.Label(UiKit.Anchored(missionsHeader, "Title", Vector2.zero, Vector2.one, 4, 0, 200, 0), "Today's missions", Theme.Heading,
@@ -104,11 +104,11 @@ namespace Driftward.UI
 
             missionList = UiKit.Child(section, "Missions");
             UiKit.Column(missionList, 14f, null, fitHeight: false);
-            for (int i = 0; i < d.Missions.Count; i++)
+            for (int i = 0; i < daily.Missions.Count; i++)
             {
-                if (!d.Missions[i].Claimed)
+                if (!daily.Missions[i].IsClaimed)
                 {
-                    missionCards[i] = new MissionCard(missionList, d.Missions[i], i, this);
+                    missionCards[i] = new MissionCard(missionList, daily.Missions[i], i, this);
                 }
             }
 
@@ -122,17 +122,17 @@ namespace Driftward.UI
             allDone.gameObject.SetActive(missionCards.Count == 0);
         }
 
-        private void BuildGift(DailyRewards d)
+        private void BuildGift(DailyRewards daily)
         {
             giftCard = UiKit.Child(section, "Gift", 430);
             UiKit.Card(giftCard, Theme.CardRaised, 36f, Theme.WithAlpha(Theme.Coral, 0.8f));
             RectTransform tile = UiKit.Pinned(giftCard, "Tile", new Vector2(0, 1), new Vector2(104, 104), new Vector2(28, -26));
             UiKit.IconTile(tile, Icon.Gift, Theme.Coral, 30f, 16f);
-            Tween.Run(tile, "wiggle", 1.2f, k => tile.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(k * Mathf.PI * 4) * 6f * (1 - k)), Ease.Linear);
+            Tween.Run(tile, "wiggle", 1.2f, k => tile.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(k * Mathf.PI * 4) * 6f * (1 - k)), Ease.ApplyLinear);
             UiKit.Label(UiKit.Anchored(giftCard, "Title", new Vector2(0, 1), new Vector2(1, 1), 156, -84, 30, 28), "Login gift", Theme.Heading,
                 Theme.Cream, TextAlignmentOptions.MidlineLeft, heading: true);
             UiKit.Label(UiKit.Anchored(giftCard, "Day", new Vector2(0, 1), new Vector2(1, 1), 156, -130, 30, 86),
-                $"Day {d.NextStreakDay} of {d.Settings.GiftByDay.Count}: come back each day for bigger gifts", Theme.Small, Theme.SoftText,
+                $"Day {daily.NextStreakDay} of {daily.Settings.GiftByDay.Count}: come back each day for bigger gifts", Theme.Small, Theme.SoftText,
                 TextAlignmentOptions.MidlineLeft);
 
             // The week: one bubble per day with its Crystals.
@@ -140,8 +140,8 @@ namespace Driftward.UI
             HorizontalLayoutGroup row = UiKit.Row(week, 10, null, TextAnchor.MiddleCenter);
             row.childForceExpandWidth = true;
             row.childForceExpandHeight = true;
-            int today = d.NextStreakDay;
-            for (int day = 1; day <= d.Settings.GiftByDay.Count; day++)
+            int today = daily.NextStreakDay;
+            for (int day = 1; day <= daily.Settings.GiftByDay.Count; day++)
             {
                 RectTransform cell = UiKit.Child(week, $"Day{day}");
                 bool past = day < today, now = day == today;
@@ -155,13 +155,13 @@ namespace Driftward.UI
                 else
                 {
                     UiKit.IconImage(UiKit.Pinned(cell, "Icon", new Vector2(0.5f, 0), new Vector2(30, 30), new Vector2(-18, 14)), Icon.Crystal);
-                    UiKit.Label(UiKit.Anchored(cell, "Amount", new Vector2(0.5f, 0), new Vector2(1, 0.6f), 0, 8, 4, 0), d.Settings.GiftFor(day).ToString(),
+                    UiKit.Label(UiKit.Anchored(cell, "Amount", new Vector2(0.5f, 0), new Vector2(1, 0.6f), 0, 8, 4, 0), daily.Settings.GetGift(day).ToString(),
                         Theme.Small, now ? Theme.NightDeep : Theme.Cream, TextAlignmentOptions.MidlineLeft, heading: true, wrap: false);
                 }
             }
 
             RectTransform claim = UiKit.Anchored(giftCard, "Claim", new Vector2(0, 0), new Vector2(1, 0), 28, 26, 28, -130);
-            UiKit.Primary(claim, $"Claim {d.NextGift} Crystals", () => ClaimGift(claim));
+            UiKit.Primary(claim, $"Claim {daily.NextGift} Crystals", () => ClaimGift(claim));
             UiKit.IconImage(UiKit.Pinned(claim, "Icon", new Vector2(0, 0.5f), new Vector2(60, 60), new Vector2(28, 0)), Icon.Crystal);
         }
 
@@ -173,10 +173,10 @@ namespace Driftward.UI
                 return;
             }
 
-            shell.Float(from.position, $"+{crystals} Crystals", Theme.Sky, Theme.Title);
+            shell.ShowFloatingText(from.position, $"+{crystals} Crystals", Theme.Sky, Theme.Title);
             RectTransform card = giftCard;
             giftCard = null;
-            Juice.SlideOut(card, 0.4f, () =>
+            Juice.PlaySlideOut(card, 0.4f, () =>
             {
                 if (card != null)
                 {
@@ -186,7 +186,7 @@ namespace Driftward.UI
                 if (giftDone != null)
                 {
                     giftDone.gameObject.SetActive(true);
-                    Juice.PopIn(giftDone);
+                    Juice.PlayPopIn(giftDone);
                 }
             });
         }
@@ -199,17 +199,17 @@ namespace Driftward.UI
                 return;
             }
 
-            shell.Float(from.position, $"+{crystals} Crystals", Theme.Sky, Theme.Title);
+            shell.ShowFloatingText(from.position, $"+{crystals} Crystals", Theme.Sky, Theme.Title);
             if (missionCards.TryGetValue(index, out MissionCard card))
             {
                 missionCards.Remove(index);
-                card.Leave(() =>
+                card.Remove(() =>
                 {
                     if (missionCards.Count == 0 && allDone != null)
                     {
                         allDone.gameObject.SetActive(true);
-                        Juice.PopIn(allDone);
-                        shell.Celebrate("Missions complete!", "Every mission done for today. New ones tomorrow.", Icon.Sparkle);
+                        Juice.PlayPopIn(allDone);
+                        shell.ShowCelebration("Missions complete!", "Every mission done for today. New ones tomorrow.", Icon.Sparkle);
                     }
                 });
             }
@@ -217,39 +217,39 @@ namespace Driftward.UI
 
         private void Update()
         {
-            DailyRewards d = economy.Daily;
-            if (d == null || shell == null)
+            DailyRewards daily = economy.Daily;
+            if (daily == null || shell == null)
             {
                 return;
             }
 
-            if (d != builtFor || d.Today != builtDay)
+            if (daily != builtFor || daily.Today != builtDay)
             {
-                Rebuild();
+                BuildCards();
             }
 
-            int ready = (d.GiftReady ? 1 : 0) + d.Missions.Count(m => m.CanClaim);
-            shell.SetBadge(UiTab.Daily, ready > 0 ? ready.ToString() : null);
+            int ready = (daily.IsGiftReady ? 1 : 0) + daily.Missions.Count(m => m.CanClaim);
+            shell.SetBadge(UITab.Daily, ready > 0 ? ready.ToString() : null);
 
-            string tomorrow = ColonyHUD.FormatDuration(TimeUntilNewDay());
-            int nextDay = d.Settings.GiftByDay.Count > 0 ? (d.Streak % d.Settings.GiftByDay.Count) + 1 : 1;
-            UiKit.Set(giftDoneText, $"Gift collected. Day {nextDay} gift in {tomorrow}");
-            UiKit.Set(allDoneText, $"New missions in {tomorrow}. Your colony keeps growing meanwhile.");
+            string tomorrow = ColonyHUD.FormatDuration(GetTimeUntilNewDay());
+            int nextDay = daily.Settings.GiftByDay.Count > 0 ? (daily.Streak % daily.Settings.GiftByDay.Count) + 1 : 1;
+            UiKit.TrySetText(giftDoneText, $"Gift collected. Day {nextDay} gift in {tomorrow}");
+            UiKit.TrySetText(allDoneText, $"New missions in {tomorrow}. Your colony keeps growing meanwhile.");
             int left = missionCards.Count;
-            UiKit.Set(missionsCount, left > 0 ? $"{left} to go" : "");
+            UiKit.TrySetText(missionsCount, left > 0 ? $"{left} to go" : "");
             foreach (MissionCard card in missionCards.Values)
             {
                 card.Refresh();
             }
         }
 
-        public static System.TimeSpan TimeUntilNewDay()
+        public static System.TimeSpan GetTimeUntilNewDay()
         {
             System.DateTime now = System.DateTime.Now;
             return now.Date.AddDays(1) - now;
         }
 
-        private static Icon MissionIcon(MissionKind kind)
+        private static Icon GetMissionIcon(MissionKind kind)
         {
             switch (kind)
             {
@@ -268,30 +268,30 @@ namespace Driftward.UI
         ┃  shows one mission's progress and Claim button
         ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
         ┃      Refresh()       →  void
-        ┃      Leave(Action)   →  void, slides out then calls back
+        ┃      Remove(Action)  →  void, slides out then calls back
         ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
         ┃      DailyPanel   one per mission today
         */
         private sealed class MissionCard
         {
             private readonly Mission mission;
-            private readonly RectTransform rt;
+            private readonly RectTransform cardRect;
             private readonly Image border;
             private readonly ProgressBar bar;
             private readonly TextMeshProUGUI progress;
             private readonly RectTransform claim;
             private readonly RectTransform reward;
-            private bool shownReady;
+            private bool isReadyShown;
 
             public MissionCard(RectTransform parent, Mission mission, int index, DailyPanel panel)
             {
                 this.mission = mission;
-                rt = UiKit.Child(parent, $"Mission{index}", 168);
-                RectTransform body = UiKit.Fill(rt, "Body");
+                cardRect = UiKit.Child(parent, $"Mission{index}", 168);
+                RectTransform body = UiKit.Fill(cardRect, "Body");
                 UiKit.Card(body, Theme.Card, 32f);
                 border = body.Find("Border").GetComponent<Image>();
                 UiKit.IconTile(UiKit.Pinned(body, "Tile", new Vector2(0, 0.5f), new Vector2(104, 104), new Vector2(22, 0)),
-                    MissionIcon(mission.Definition.kind), Theme.Sky, 26f, 18f);
+                    GetMissionIcon(mission.Definition.kind), Theme.Sky, 26f, 18f);
                 UiKit.Label(UiKit.Anchored(body, "Text", new Vector2(0, 0.42f), Vector2.one, 146, 0, 250, 16), mission.Definition.Describe(),
                     Theme.Body, Theme.Cream, TextAlignmentOptions.MidlineLeft, heading: true);
                 bar = UiKit.Bar(UiKit.Anchored(body, "Bar", new Vector2(0, 0), new Vector2(1, 0), 146, 30, 250, -48), Theme.Sky, null, 9f);
@@ -305,44 +305,44 @@ namespace Driftward.UI
                     Theme.Heading, Theme.Sky, TextAlignmentOptions.MidlineLeft, heading: true, wrap: false);
 
                 claim = UiKit.Pinned(body, "Claim", new Vector2(1, 0.5f), new Vector2(214, 112), new Vector2(-22, 0));
-                RectTransform c = claim;
-                UiKit.Primary(claim, $"Claim +{mission.Definition.crystals}", () => panel.ClaimMission(index, c), Theme.Body);
+                RectTransform claimRect = claim;
+                UiKit.Primary(claim, $"Claim +{mission.Definition.crystals}", () => panel.ClaimMission(index, claimRect), Theme.Body);
                 Refresh();
             }
 
             public void Refresh()
             {
                 bar.Value = (float)mission.Fraction;
-                UiKit.Set(progress, $"{ColonyHUD.FormatNumber(System.Math.Floor(mission.Progress))} / {ColonyHUD.FormatNumber(mission.Definition.target)}");
+                UiKit.TrySetText(progress, $"{ColonyHUD.FormatNumber(System.Math.Floor(mission.Progress))} / {ColonyHUD.FormatNumber(mission.Definition.target)}");
                 bool ready = mission.CanClaim;
-                if (ready != shownReady || !claim.gameObject.activeSelf && ready)
+                if (ready != isReadyShown || !claim.gameObject.activeSelf && ready)
                 {
-                    shownReady = ready;
+                    isReadyShown = ready;
                     claim.gameObject.SetActive(ready);
                     reward.gameObject.SetActive(!ready);
                     border.color = ready ? Theme.Coral : Theme.Line;
                     bar.SetColor(ready ? Theme.Mint : Theme.Sky);
                     if (ready)
                     {
-                        Juice.PopIn(claim);
+                        Juice.PlayPopIn(claim);
                     }
                 }
             }
 
-            public void Leave(System.Action done)
+            public void Remove(System.Action done)
             {
-                LayoutElement le = rt.GetComponent<LayoutElement>();
-                float h = le.preferredHeight;
-                Juice.SlideOut(rt, 0.32f, () =>
+                LayoutElement le = cardRect.GetComponent<LayoutElement>();
+                float startHeight = le.preferredHeight;
+                Juice.PlaySlideOut(cardRect, 0.32f, () =>
                 {
-                    Tween.Run(rt, "collapse", 0.22f, k =>
+                    Tween.Run(cardRect, "collapse", 0.22f, k =>
                     {
-                        le.preferredHeight = le.minHeight = Mathf.Lerp(h, 0, k);
-                    }, Ease.OutCubic, () =>
+                        le.preferredHeight = le.minHeight = Mathf.Lerp(startHeight, 0, k);
+                    }, Ease.ApplyOutCubic, () =>
                     {
-                        if (rt != null)
+                        if (cardRect != null)
                         {
-                            Object.Destroy(rt.gameObject);
+                            Object.Destroy(cardRect.gameObject);
                         }
 
                         done?.Invoke();
@@ -353,25 +353,25 @@ namespace Driftward.UI
 
         // ─── text, static so the tests can check it ──────────────────────
 
-        public static string ButtonText(DailyRewards d)
+        public static string FormatButtonText(DailyRewards daily)
         {
-            if (d.GiftReady)
+            if (daily.IsGiftReady)
             {
                 return "Daily: gift ready!";
             }
 
-            int ready = d.Missions.Count(m => m.CanClaim);
+            int ready = daily.Missions.Count(m => m.CanClaim);
             if (ready > 0)
             {
                 return ready == 1 ? "Daily: 1 reward ready!" : $"Daily: {ready} rewards ready!";
             }
 
-            return $"Daily: {d.Missions.Count(m => m.Claimed)}/{d.Missions.Count} missions";
+            return $"Daily: {daily.Missions.Count(m => m.IsClaimed)}/{daily.Missions.Count} missions";
         }
 
-        public static string GiftText(DailyRewards d) => d.GiftReady
-            ? $"<b>Login gift</b>\nDay {d.NextStreakDay} of the week: {d.NextGift} Crystals"
-            : $"<b>Login gift</b>\nCome back tomorrow for day {(d.Streak % d.Settings.GiftByDay.Count) + 1}";
+        public static string FormatGiftText(DailyRewards daily) => daily.IsGiftReady
+            ? $"<b>Login gift</b>\nDay {daily.NextStreakDay} of the week: {daily.NextGift} Crystals"
+            : $"<b>Login gift</b>\nCome back tomorrow for day {(daily.Streak % daily.Settings.GiftByDay.Count) + 1}";
 
         /*
         ┌─ DailyPanel ────────────────────────────────────
@@ -379,20 +379,20 @@ namespace Driftward.UI
         ├─ example ───────────────────────────────────────
         │      day 1 claimed  →  "<color=#7A5FD9><b>D1:3</b></color>  D2:3  D3:4 …"
         */
-        public static string WeekText(DailyRewards d)
+        public static string FormatWeekText(DailyRewards daily)
         {
-            int reached = d.GiftReady ? (d.NextStreakDay - 1) % d.Settings.GiftByDay.Count : ((d.Streak - 1) % d.Settings.GiftByDay.Count) + 1;
-            return string.Join("  ", Enumerable.Range(1, d.Settings.GiftByDay.Count).Select(day =>
+            int reached = daily.IsGiftReady ? (daily.NextStreakDay - 1) % daily.Settings.GiftByDay.Count : ((daily.Streak - 1) % daily.Settings.GiftByDay.Count) + 1;
+            return string.Join("  ", Enumerable.Range(1, daily.Settings.GiftByDay.Count).Select(day =>
             {
-                string text = $"D{day}:{d.Settings.GiftFor(day)}";
+                string text = $"D{day}:{daily.Settings.GetGift(day)}";
                 return day <= reached ? $"<color=#7A5FD9><b>{text}</b></color>" : text;
             }));
         }
 
-        public static string MissionText(Mission m)
+        public static string FormatMissionText(Mission mission)
         {
-            string progress = $"{ColonyHUD.FormatNumber(System.Math.Floor(m.Progress))}/{ColonyHUD.FormatNumber(m.Definition.target)}";
-            return $"{m.Definition.Describe()}\n<size=24>{progress}  ({m.Definition.crystals} Crystals)</size>";
+            string progress = $"{ColonyHUD.FormatNumber(System.Math.Floor(mission.Progress))}/{ColonyHUD.FormatNumber(mission.Definition.target)}";
+            return $"{mission.Definition.Describe()}\n<size=24>{progress}  ({mission.Definition.crystals} Crystals)</size>";
         }
     }
 }

@@ -20,8 +20,8 @@ namespace Driftward.UI
     ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      static class
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      Open(UiShell, ColonyEconomy, int)   →  void
-    ┃      Summary(BuildingUpgrade)            →  string
+    ┃      Open(UiShell, ColonyEconomy, int)  →  void
+    ┃      FormatSummary(BuildingUpgrade)     →  string
     */
     public static class UpgradePopup
     {
@@ -34,38 +34,38 @@ namespace Driftward.UI
             }
 
             BuildingDefinition building = model.GetDefinition(index);
-            (RectTransform root, RectTransform card) = shell.Popup("UpgradePopup", 960f);
+            (RectTransform root, RectTransform card) = shell.OpenPopup("UpgradePopup", 960f);
 
             RectTransform head = UiKit.Child(card, "Head", 130);
             UiKit.IconTile(UiKit.Pinned(head, "Tile", new Vector2(0, 0.5f), new Vector2(120, 120), Vector2.zero),
                 Icons.ForBuilding(building.id), Icons.BuildingTint(building.id));
             UiKit.Label(UiKit.Anchored(head, "Title", Vector2.zero, Vector2.one, 140, 0, 0, 0),
-                $"Upgrade your {ColonyGoals.Plural(building.displayName, 2)}", Theme.Title, Theme.Cream, TextAlignmentOptions.MidlineLeft, heading: true);
+                $"Upgrade your {ColonyGoals.FormatPlural(building.displayName, 2)}", Theme.Title, Theme.Cream, TextAlignmentOptions.MidlineLeft, heading: true);
 
             UiKit.Label(UiKit.Child(card, "Intro", 110),
                 $"Pick one for this colony. It changes all {model.GetOwned(index)} of them, and can't be swapped. Your next colony picks again.",
                 Theme.Body, Theme.SoftText, TextAlignmentOptions.Center);
 
-            for (int c = 0; c < model.GetUpgradeCount(index); c++)
+            for (int choice = 0; choice < model.GetUpgradeCount(index); choice++)
             {
-                Option(shell, economy, root, card, index, c);
+                BuildOption(shell, economy, root, card, index, choice);
             }
 
             RectTransform later = UiKit.Child(card, "Later", Theme.ButtonHeight);
             UiKit.Secondary(later, "Decide later", () => shell.ClosePopup(root));
         }
 
-        private static void Option(UiShell shell, ColonyEconomy economy, RectTransform root, RectTransform card, int index, int choice)
+        private static void BuildOption(UiShell shell, ColonyEconomy economy, RectTransform root, RectTransform card, int index, int choice)
         {
             ColonyEconomyModel model = economy.Model;
-            BuildingUpgrade u = model.GetUpgrade(index, choice);
+            BuildingUpgrade upgrade = model.GetUpgrade(index, choice);
             RectTransform box = UiKit.Child(card, $"Option{choice}", 300);
             UiKit.Card(box, Theme.CardRaised, 34f, Theme.WithAlpha(Theme.Violet, 0.5f));
-            UiKit.Label(UiKit.Anchored(box, "Name", new Vector2(0, 1), new Vector2(1, 1), 28, -74, 28, 20), u.displayName, Theme.Heading,
+            UiKit.Label(UiKit.Anchored(box, "Name", new Vector2(0, 1), new Vector2(1, 1), 28, -74, 28, 20), upgrade.displayName, Theme.Heading,
                 Theme.Cream, TextAlignmentOptions.MidlineLeft, heading: true, wrap: false);
-            UiKit.Label(UiKit.Anchored(box, "Description", new Vector2(0, 1), new Vector2(1, 1), 28, -158, 28, 78), u.description, Theme.Body,
+            UiKit.Label(UiKit.Anchored(box, "Description", new Vector2(0, 1), new Vector2(1, 1), 28, -158, 28, 78), upgrade.description, Theme.Body,
                 Theme.SoftText, TextAlignmentOptions.TopLeft);
-            UiKit.Label(UiKit.Anchored(box, "Effect", new Vector2(0, 0), new Vector2(1, 0), 28, 22, 330, -110), Summary(u), Theme.Small,
+            UiKit.Label(UiKit.Anchored(box, "Effect", new Vector2(0, 0), new Vector2(1, 0), 28, 22, 330, -110), FormatSummary(upgrade), Theme.Small,
                 Theme.Mint, TextAlignmentOptions.MidlineLeft);
 
             double cost = model.GetUpgradeCost(index, choice);
@@ -75,7 +75,7 @@ namespace Driftward.UI
                 if (economy.TryChooseUpgrade(index, choice))
                 {
                     shell.ClosePopup(root);
-                    shell.Celebrate(u.displayName, $"Every {model.GetDefinition(index).displayName} is now {ColonyGoals.Article(u.displayName)} {u.displayName}.",
+                    shell.ShowCelebration(upgrade.displayName, $"Every {model.GetDefinition(index).displayName} is now {ColonyGoals.GetArticle(upgrade.displayName)} {upgrade.displayName}.",
                         Icons.ForBuilding(model.GetDefinition(index).id));
                 }
             }, Theme.Body);
@@ -83,7 +83,7 @@ namespace Driftward.UI
             PressBounce bounce = button.GetComponent<PressBounce>();
             if (bounce != null)
             {
-                bounce.OnRefused = () => shell.Toast($"Need {ColonyHUD.FormatNumber(System.Math.Ceiling(cost - economy.Model.Credits))} more credits.", Icon.Credits);
+                bounce.OnRefused = () => shell.ShowToast($"Need {ColonyHUD.FormatNumber(System.Math.Ceiling(cost - economy.Model.Credits))} more credits.", Icon.Credits);
             }
         }
 
@@ -93,50 +93,50 @@ namespace Driftward.UI
         ├─ example ───────────────────────────────────────
         │      ×1.6 output  →  "+60% output"
         */
-        public static string Summary(BuildingUpgrade u)
+        public static string FormatSummary(BuildingUpgrade upgrade)
         {
             List<string> parts = new List<string>();
-            if (System.Math.Abs(u.outputMultiplier - 1) > 1e-6)
+            if (System.Math.Abs(upgrade.outputMultiplier - 1) > 1e-6)
             {
-                parts.Add($"{Percent(u.outputMultiplier)} output");
+                parts.Add($"{FormatPercent(upgrade.outputMultiplier)} output");
             }
 
-            if (u.useMultiplier <= 1e-6)
+            if (upgrade.useMultiplier <= 1e-6)
             {
                 parts.Add("needs nothing to run");
             }
-            else if (System.Math.Abs(u.useMultiplier - 1) > 1e-6)
+            else if (System.Math.Abs(upgrade.useMultiplier - 1) > 1e-6)
             {
-                parts.Add($"{Percent(u.useMultiplier)} inputs");
+                parts.Add($"{FormatPercent(upgrade.useMultiplier)} inputs");
             }
 
-            if (System.Math.Abs(u.cheersMultiplier - 1) > 1e-6)
+            if (System.Math.Abs(upgrade.cheersMultiplier - 1) > 1e-6)
             {
-                parts.Add($"{Percent(u.cheersMultiplier)} cheer");
+                parts.Add($"{FormatPercent(upgrade.cheersMultiplier)} cheer");
             }
 
-            if (u.extraCheers > 0)
+            if (upgrade.extraCheers > 0)
             {
-                parts.Add($"cheers up {Number(u.extraCheers)} each");
+                parts.Add($"cheers up {FormatDecimal(upgrade.extraCheers)} each");
             }
 
-            if (u.extraCredits > 0)
+            if (upgrade.extraCredits > 0)
             {
-                parts.Add($"+{Number(u.extraCredits)} credits/sec each");
+                parts.Add($"+{FormatDecimal(upgrade.extraCredits)} credits/sec each");
             }
 
-            if (u.extraMakes != null)
+            if (upgrade.extraMakes != null)
             {
-                foreach (ResourceAmount a in u.extraMakes)
+                foreach (ResourceAmount made in upgrade.extraMakes)
                 {
-                    if (a != null && a.amount > 0)
+                    if (made != null && made.amount > 0)
                     {
-                        parts.Add($"+{Number(a.amount)} {a.resource}/sec each");
+                        parts.Add($"+{FormatDecimal(made.amount)} {made.resource}/sec each");
                     }
                 }
             }
 
-            if (u.glowsAtNight)
+            if (upgrade.isGlowingAtNight)
             {
                 parts.Add("glows at night");
             }
@@ -150,12 +150,12 @@ namespace Driftward.UI
             return char.ToUpperInvariant(text[0]) + text.Substring(1);
         }
 
-        private static string Percent(double multiplier)
+        private static string FormatPercent(double multiplier)
         {
-            double p = (multiplier - 1) * 100;
-            return (p >= 0 ? "+" : "-") + System.Math.Abs(p).ToString("0", CultureInfo.InvariantCulture) + "%";
+            double percent = (multiplier - 1) * 100;
+            return (percent >= 0 ? "+" : "-") + System.Math.Abs(percent).ToString("0", CultureInfo.InvariantCulture) + "%";
         }
 
-        private static string Number(double value) => value.ToString("0.#", CultureInfo.InvariantCulture);
+        private static string FormatDecimal(double value) => value.ToString("0.#", CultureInfo.InvariantCulture);
     }
 }

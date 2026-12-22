@@ -23,8 +23,8 @@ namespace Driftward.UI
     ┃      canvas    RectTransform   the shell is built on it
     ┃      shell     UiShell
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      Acknowledge()   →  void
-    ┃      Skip()          →  void
+    ┃      OnAcknowledgeClicked()  →  void
+    ┃      Skip()                  →  void
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      one scene object   lives for the scene
     */
@@ -52,17 +52,17 @@ namespace Driftward.UI
                 return;
             }
 
-            shell = UiShell.For(canvas);
+            shell = UiShell.GetOrCreate(canvas);
 
             // The first-launch story plays before the coach card appears.
-            UiKit.GetOrAdd<StoryIntroPanel>(gameObject).Init(economy, canvas);
+            UiKit.GetOrAdd<StoryIntroPanel>(gameObject).SetUp(economy, canvas);
         }
 
         private void Update()
         {
-            Tutorial t = economy.Tutorial;
-            bool storyFirst = economy.Intro != null && !economy.Intro.Seen;
-            if (t == null || t.Done || storyFirst || economy.Model == null || shell == null)
+            Tutorial tutorial = economy.Tutorial;
+            bool storyFirst = economy.Intro != null && !economy.Intro.IsSeen;
+            if (tutorial == null || tutorial.IsDone || storyFirst || economy.Model == null || shell == null)
             {
                 Hide();
                 return;
@@ -80,21 +80,21 @@ namespace Driftward.UI
             }
 
             nextRefresh = Time.unscaledTime + 0.25f;
-            string now = t.Text(ColonyGoals.Next(economy.Model).Text);
-            if (UiKit.Set(text, now) && shownText != null)
+            string now = tutorial.GetText(ColonyGoals.GetNextGoal(economy.Model).Text);
+            if (UiKit.TrySetText(text, now) && shownText != null)
             {
-                Juice.Pop(card, 0.04f);
+                Juice.PlayPop(card, 0.04f);
             }
 
             shownText = now;
-            string label = t.ButtonText;
+            string label = tutorial.ButtonText;
             bool hasNext = label != null;
             if (nextRect.gameObject.activeSelf != hasNext)
             {
                 nextRect.gameObject.SetActive(hasNext);
                 if (hasNext)
                 {
-                    Juice.PopIn(nextRect);
+                    Juice.PlayPopIn(nextRect);
                 }
             }
 
@@ -116,10 +116,10 @@ namespace Driftward.UI
             text = UiKit.Label(textRect, "", Theme.Body, Theme.Cream, TextAlignmentOptions.MidlineLeft);
 
             nextRect = UiKit.Pinned(card, "Next", new Vector2(1, 1), new Vector2(230, Theme.ButtonHeight), new Vector2(-22, -22));
-            next = UiKit.Primary(nextRect, "", Acknowledge, Theme.Body);
+            next = UiKit.Primary(nextRect, "", OnAcknowledgeClicked, Theme.Body);
             RectTransform skip = UiKit.Pinned(card, "Skip", new Vector2(1, 0), new Vector2(230, 96), new Vector2(-22, 10));
             UiKit.Button(skip, "Skip tutorial", Theme.Small, new Color(0, 0, 0, 0), Skip).GetComponentInChildren<TextMeshProUGUI>().color = Theme.SoftText;
-            Juice.PopIn(card);
+            Juice.PlayPopIn(card);
             ShowLevelCard(false);
             nextRefresh = 0;
             shownText = null;
@@ -146,9 +146,9 @@ namespace Driftward.UI
             }
         }
 
-        public void Acknowledge()
+        public void OnAcknowledgeClicked()
         {
-            if (economy.Tutorial != null && economy.Tutorial.Acknowledge())
+            if (economy.Tutorial != null && economy.Tutorial.TryAdvanceOnTap())
             {
                 economy.SaveNow();
                 nextRefresh = 0;

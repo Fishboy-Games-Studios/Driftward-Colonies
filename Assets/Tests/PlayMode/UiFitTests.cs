@@ -68,7 +68,7 @@ namespace Driftward.Tests
             ColonyEconomy economy = Object.FindAnyObjectByType<ColonyEconomy>();
             if (economy != null)
             {
-                NoSaving(economy);
+                StopSaving(economy);
             }
 
             RestoreSave();
@@ -78,10 +78,10 @@ namespace Driftward.Tests
             SceneManager.SetActiveScene(empty);
             for (int i = SceneManager.sceneCount - 1; i >= 0; i--)
             {
-                Scene s = SceneManager.GetSceneAt(i);
-                if (s != empty && s.isLoaded)
+                Scene scene = SceneManager.GetSceneAt(i);
+                if (scene != empty && scene.isLoaded)
                 {
-                    yield return SceneManager.UnloadSceneAsync(s);
+                    yield return SceneManager.UnloadSceneAsync(scene);
                 }
             }
         }
@@ -112,7 +112,7 @@ namespace Driftward.Tests
             ColonyEconomy economy = Object.FindAnyObjectByType<ColonyEconomy>();
             Assert.That(economy, Is.Not.Null);
             // The test's made-up colony must never be written to the save file.
-            NoSaving(economy);
+            StopSaving(economy);
             Canvas canvas = Object.FindAnyObjectByType<ColonyHUD>().GetComponent<Canvas>();
             Assert.That(canvas, Is.Not.Null);
 
@@ -122,7 +122,7 @@ namespace Driftward.Tests
             canvas.renderMode = RenderMode.WorldSpace;
             canvasRect.localScale = Vector3.one;
             canvasRect.sizeDelta = Screens[0].canvas;
-            yield return Frames(3);
+            yield return WaitFrames(3);
 
             // The first-launch story, every line, on a fresh colony.
             StoryIntroPanel story = Object.FindAnyObjectByType<StoryIntroPanel>();
@@ -130,70 +130,70 @@ namespace Driftward.Tests
             Assert.That(story.IsShowing, Is.True, "a new player should see the story first");
             for (int i = 0; i < StoryIntro.Lines.Length - 1; i++)
             {
-                yield return CheckAllSizes(canvasRect, $"story line {i + 1}", null);
-                story.Next();
+                yield return FindFitProblemsAtAllSizes(canvasRect, $"story line {i + 1}", null);
+                story.ShowNextLine();
                 yield return new WaitForSecondsRealtime(0.6f);
             }
 
-            yield return CheckAllSizes(canvasRect, "story last line", null);
-            story.Next();
-            Assert.That(economy.Intro.Seen, Is.True);
+            yield return FindFitProblemsAtAllSizes(canvasRect, "story last line", null);
+            story.ShowNextLine();
+            Assert.That(economy.Intro.IsSeen, Is.True);
             yield return new WaitForSecondsRealtime(0.6f);
 
             // Then the tutorial's coach card.
-            yield return CheckAllSizes(canvasRect, "tutorial", null);
+            yield return FindFitProblemsAtAllSizes(canvasRect, "tutorial", null);
             economy.Tutorial?.Skip();
 
-            WorstCase(economy);
-            yield return Frames(3);
+            LoadWorstCase(economy);
+            yield return WaitFrames(3);
             UiShell shell = UiShell.Instance;
             Assert.That(shell, Is.Not.Null);
 
-            foreach (UiTab tab in System.Enum.GetValues(typeof(UiTab)))
+            foreach (UITab tab in System.Enum.GetValues(typeof(UITab)))
             {
-                yield return CheckAllSizes(canvasRect, $"{tab} tab", () => shell.ShowTab(tab));
+                yield return FindFitProblemsAtAllSizes(canvasRect, $"{tab} tab", () => shell.ShowTab(tab));
             }
 
-            yield return CheckAllSizes(canvasRect, "toast", () =>
-                shell.Toast("Needs 999.99Qa more credits. Play minigames and claim your daily gifts to get there!", Icon.Credits));
-            yield return CheckAllSizes(canvasRect, "celebration", () =>
-                shell.Celebrate("Terraforming finished!", "Rainbow Bridge is done: +999% Water, +999% Harvest and +999% Happiness.", Icon.Planet));
-            yield return CheckAllSizes(canvasRect, "council draw", () => Call(Object.FindAnyObjectByType<DriftPanel>(), "OpenDraw"));
-            yield return CheckAllSizes(canvasRect, "reset popup", () => Object.FindAnyObjectByType<SettingsPanel>().ConfirmReset());
-            yield return CheckAllSizes(canvasRect, "planet view", () => Object.FindAnyObjectByType<ZoomPanel>().Show(ZoomLevel.Planet));
-            yield return CheckAllSizes(canvasRect, "galaxy view", () => Object.FindAnyObjectByType<ZoomPanel>().Show(ZoomLevel.Galaxy));
+            yield return FindFitProblemsAtAllSizes(canvasRect, "toast", () =>
+                shell.ShowToast("Needs 999.99Qa more credits. Play minigames and claim your daily gifts to get there!", Icon.Credits));
+            yield return FindFitProblemsAtAllSizes(canvasRect, "celebration", () =>
+                shell.ShowCelebration("Terraforming finished!", "Rainbow Bridge is done: +999% Water, +999% Harvest and +999% Happiness.", Icon.Planet));
+            yield return FindFitProblemsAtAllSizes(canvasRect, "council draw", () => RunMethod(Object.FindAnyObjectByType<DriftPanel>(), "OpenDraw"));
+            yield return FindFitProblemsAtAllSizes(canvasRect, "reset popup", () => Object.FindAnyObjectByType<SettingsPanel>().ShowResetConfirm());
+            yield return FindFitProblemsAtAllSizes(canvasRect, "planet view", () => Object.FindAnyObjectByType<ZoomPanel>().Show(ZoomLevel.Planet));
+            yield return FindFitProblemsAtAllSizes(canvasRect, "galaxy view", () => Object.FindAnyObjectByType<ZoomPanel>().Show(ZoomLevel.Galaxy));
             Object.FindAnyObjectByType<ZoomPanel>().Show(ZoomLevel.Colony);
 
             MinigameRunner runner = Object.FindAnyObjectByType<MinigameRunner>();
-            yield return CheckAllSizes(canvasRect, "minigame bubble", () => runner.OfferNow());
+            yield return FindFitProblemsAtAllSizes(canvasRect, "minigame bubble", () => runner.SkipToOffer());
             for (int i = 0; i < 6; i++)
             {
                 int index = i;
-                yield return CheckAllSizes(canvasRect, $"minigame {i + 1}", () => PlayMinigame(runner, index, false));
-                Call(runner, "Close");
+                yield return FindFitProblemsAtAllSizes(canvasRect, $"minigame {i + 1}", () => PlayMinigame(runner, index, false));
+                RunMethod(runner, "Close");
             }
 
-            yield return CheckAllSizes(canvasRect, "minigame result", () => PlayMinigame(runner, 0, true));
-            Call(runner, "Close");
+            yield return FindFitProblemsAtAllSizes(canvasRect, "minigame result", () => PlayMinigame(runner, 0, true));
+            RunMethod(runner, "Close");
 
             // Claim every mission: the cards leave and the "all done" card shows.
             ClaimEverything(economy);
             yield return new WaitForSecondsRealtime(1.5f);
-            yield return CheckAllSizes(canvasRect, "daily, all done", () => shell.ShowTab(UiTab.Daily));
+            yield return FindFitProblemsAtAllSizes(canvasRect, "daily, all done", () => shell.ShowTab(UITab.Daily));
 
             Assert.That(problems, Is.Empty, string.Join("\n", problems.Distinct().Take(40)));
         }
 
-        private static void NoSaving(ColonyEconomy economy) =>
-            typeof(ColonyEconomy).GetField("useSaveFile", All).SetValue(economy, false);
+        private static void StopSaving(ColonyEconomy economy) =>
+            typeof(ColonyEconomy).GetField("shouldUseSaveFile", All).SetValue(economy, false);
 
         [UnityTest]
         public IEnumerator The_check_catches_text_that_does_not_fit_and_wrong_fonts()
         {
-            GameObject go = new GameObject("FitCheck", typeof(RectTransform), typeof(Canvas));
-            RectTransform root = (RectTransform)go.transform;
+            GameObject canvasObject = new GameObject("FitCheck", typeof(RectTransform), typeof(Canvas));
+            RectTransform root = (RectTransform)canvasObject.transform;
             root.sizeDelta = new Vector2(1080, 1920);
-            go.GetComponent<Canvas>().renderMode = RenderMode.WorldSpace;
+            canvasObject.GetComponent<Canvas>().renderMode = RenderMode.WorldSpace;
             for (int i = 0; i < 6; i++)
             {
                 UiKit.Label(UiKit.Box(root, "Fine", new Vector2(600, 80), new Vector2(0, i * 100)), "Short", Theme.Body, Color.white);
@@ -204,8 +204,8 @@ namespace Driftward.Tests
             TextMeshProUGUI offScale = UiKit.Label(UiKit.Box(root, "OffScale", new Vector2(600, 120), new Vector2(0, -300)), "Big", 50f, Color.white);
             yield return null;
 
-            Check(root, "self-check");
-            Object.Destroy(go);
+            FindFitProblems(root, "self-check");
+            Object.Destroy(canvasObject);
             Assert.That(problems.Any(p => p.Contains("TooLong")), Is.True, "missed text that doesn't fit");
             Assert.That(problems.Any(p => p.Contains("OffScale") && p.Contains("type scale")), Is.True, "missed a size off the type scale");
             Assert.That(problems.Any(p => p.Contains("Fine")), Is.False, string.Join("\n", problems));
@@ -217,30 +217,30 @@ namespace Driftward.Tests
 
         // Huge numbers everywhere, a high level, most research done with
         // the community choice waiting, and lots of Crystals.
-        private static void WorstCase(ColonyEconomy economy)
+        private static void LoadWorstCase(ColonyEconomy economy)
         {
-            ColonyEconomyModel m = economy.Model;
+            ColonyEconomyModel model = economy.Model;
             ColonySaveData data = new ColonySaveData
             {
                 version = ColonySaveData.CurrentVersion,
                 credits = 9.9999e17,
                 crystals = 999999,
-                level = m.LevelCount - 1,
+                level = model.LevelCount - 1,
                 projectsDone = 1,
                 secondsPlayed = 9e6,
             };
 
-            for (int i = 0; i < m.BuildingCount; i++)
+            for (int i = 0; i < model.BuildingCount; i++)
             {
-                data.buildings.Add(new BuildingSaveEntry { id = m.GetDefinition(i).id, count = 9999 });
+                data.buildings.Add(new BuildingSaveEntry { id = model.GetDefinition(i).id, count = 9999 });
             }
 
             ResearchLab lab = economy.Research;
             if (lab != null)
             {
-                data.researchDone.AddRange(lab.Settings.InBranch(ResearchBranch.Community).Select(r => r.id));
-                data.researchDone.Add(lab.Settings.InBranch(ResearchBranch.Nature).First().id);
-                data.researchCurrent = lab.Settings.InBranch(ResearchBranch.Nature).Skip(1).First().id;
+                data.researchDone.AddRange(lab.Settings.GetItemsInBranch(ResearchBranch.Community).Select(r => r.id));
+                data.researchDone.Add(lab.Settings.GetItemsInBranch(ResearchBranch.Nature).First().id);
+                data.researchCurrent = lab.Settings.GetItemsInBranch(ResearchBranch.Nature).Skip(1).First().id;
                 data.researchProgress = 1;
             }
 
@@ -249,42 +249,42 @@ namespace Driftward.Tests
             economy.Model.Tick(1);
             foreach (MissionKind kind in System.Enum.GetValues(typeof(MissionKind)))
             {
-                economy.Daily?.Record(kind, 0.5);
+                economy.Daily?.AddMissionProgress(kind, 0.5);
             }
         }
 
         private static void ClaimEverything(ColonyEconomy economy)
         {
-            DailyRewards d = economy.Daily;
+            DailyRewards daily = economy.Daily;
             foreach (MissionKind kind in System.Enum.GetValues(typeof(MissionKind)))
             {
-                d.Record(kind, 1e12);
+                daily.AddMissionProgress(kind, 1e12);
             }
 
             economy.ClaimDailyGift();
             Object.FindAnyObjectByType<DailyPanel>();
-            for (int i = 0; i < d.Missions.Count; i++)
+            for (int i = 0; i < daily.Missions.Count; i++)
             {
-                Call(Object.FindAnyObjectByType<DailyPanel>(), "ClaimMission", i, UiShell.Instance.FloatLayer);
+                RunMethod(Object.FindAnyObjectByType<DailyPanel>(), "ClaimMission", i, UiShell.Instance.FloatLayer);
             }
         }
 
         private static void PlayMinigame(MinigameRunner runner, int index, bool finished)
         {
-            runner.OfferNow();
+            runner.SkipToOffer();
             typeof(MinigameSchedule).GetProperty("OfferedGame").GetSetMethod(true).Invoke(runner.Schedule, new object[] { index });
-            Call(runner, "Play");
+            RunMethod(runner, "Play");
             if (finished)
             {
                 object game = typeof(MinigameRunner).GetField("game", All).GetValue(runner);
-                game.GetType().GetMethod("Finish", All | BindingFlags.FlattenHierarchy).Invoke(game, null);
+                game.GetType().GetMethod("StopRound", All | BindingFlags.FlattenHierarchy).Invoke(game, null);
             }
         }
 
         // ─── checking ────────────────────────────────────────────────────
 
         // Opens something, then checks it at each screen size.
-        private IEnumerator CheckAllSizes(RectTransform canvas, string what, System.Action open)
+        private IEnumerator FindFitProblemsAtAllSizes(RectTransform canvas, string what, System.Action open)
         {
             open?.Invoke();
             foreach ((string name, Vector2 size, Rect? safe) in Screens)
@@ -293,91 +293,91 @@ namespace Driftward.Tests
                 SafeAreaFit.Simulated = safe;
                 // Let tweens settle and layouts catch up.
                 yield return new WaitForSecondsRealtime(0.7f);
-                int n = Check(canvas, $"{what} at {name}");
-                Assert.That(n, Is.GreaterThan(5), $"{what} at {name}: too few labels on screen to check");
-                Debug.Log($"[UiFit] {what} at {name}: checked {n} labels");
+                int labelCount = FindFitProblems(canvas, $"{what} at {name}");
+                Assert.That(labelCount, Is.GreaterThan(5), $"{what} at {name}: too few labels on screen to check");
+                Debug.Log($"[UiFit] {what} at {name}: checked {labelCount} labels");
             }
 
             canvas.sizeDelta = Screens[0].canvas;
             SafeAreaFit.Simulated = null;
             UiShell.CloseAllForShots();
-            yield return Frames(2);
+            yield return WaitFrames(2);
         }
 
-        private int Check(RectTransform canvas, string where)
+        private int FindFitProblems(RectTransform canvas, string where)
         {
             Canvas.ForceUpdateCanvases();
             int checkedLabels = 0;
-            foreach (TMP_Text t in canvas.GetComponentsInChildren<TMP_Text>(false))
+            foreach (TMP_Text label in canvas.GetComponentsInChildren<TMP_Text>(false))
             {
-                if (!t.isActiveAndEnabled || string.IsNullOrWhiteSpace(t.text) || t.canvasRenderer.GetInheritedAlpha() < 0.05f)
+                if (!label.isActiveAndEnabled || string.IsNullOrWhiteSpace(label.text) || label.canvasRenderer.GetInheritedAlpha() < 0.05f)
                 {
                     continue;
                 }
 
-                string id = $"{where}: {Path(t.transform)} \"{Short(t.text)}\"";
-                if (!Theme.IsThemeFont(t.font))
+                string id = $"{where}: {FormatPath(label.transform)} \"{FormatShortText(label.text)}\"";
+                if (!Theme.IsThemeFont(label.font))
                 {
-                    problems.Add($"{id} uses the font {(t.font != null ? t.font.name : "none")}");
+                    problems.Add($"{id} uses the font {(label.font != null ? label.font.name : "none")}");
                 }
 
-                float size = t.enableAutoSizing ? t.fontSizeMax : t.fontSize;
+                float size = label.enableAutoSizing ? label.fontSizeMax : label.fontSize;
                 if (!TypeScale.Any(s => Mathf.Abs(s - size) < 0.01f))
                 {
                     problems.Add($"{id} has size {size}, which isn't on the type scale");
                 }
 
-                Rect r = t.rectTransform.rect;
-                if (r.width < 1f || r.height < 1f)
+                Rect box = label.rectTransform.rect;
+                if (box.width < 1f || box.height < 1f)
                 {
                     continue;
                 }
 
                 checkedLabels++;
-                t.ForceMeshUpdate(true, true);
-                Vector2 used = t.textBounds.size;
-                if (t.isTextOverflowing)
+                label.ForceMeshUpdate(true, true);
+                Vector2 used = label.textBounds.size;
+                if (label.isTextOverflowing)
                 {
-                    problems.Add($"{id} overflows its box ({r.width:0}x{r.height:0})");
+                    problems.Add($"{id} overflows its box ({box.width:0}x{box.height:0})");
                 }
-                else if (t.textInfo.characterCount > 0 && (used.x > r.width + 2f || used.y > r.height + 2f))
+                else if (label.textInfo.characterCount > 0 && (used.x > box.width + 2f || used.y > box.height + 2f))
                 {
-                    problems.Add($"{id} needs {used.x:0}x{used.y:0} but its box is {r.width:0}x{r.height:0}");
+                    problems.Add($"{id} needs {used.x:0}x{used.y:0} but its box is {box.width:0}x{box.height:0}");
                 }
             }
 
             return checkedLabels;
         }
 
-        private static IEnumerator Frames(int n)
+        private static IEnumerator WaitFrames(int frameCount)
         {
-            for (int i = 0; i < n; i++)
+            for (int i = 0; i < frameCount; i++)
             {
                 yield return null;
             }
         }
 
-        private static void Call(object target, string method, params object[] args)
+        private static void RunMethod(object target, string method, params object[] args)
         {
-            MethodInfo m = target.GetType().GetMethods(All).First(x => x.Name == method && x.GetParameters().Length == args.Length);
-            m.Invoke(target, args);
+            MethodInfo methodInfo = target.GetType().GetMethods(All).First(x => x.Name == method && x.GetParameters().Length == args.Length);
+            methodInfo.Invoke(target, args);
         }
 
-        private static string Path(Transform t)
+        private static string FormatPath(Transform transform)
         {
             List<string> names = new List<string>();
-            for (int i = 0; i < 4 && t != null; i++, t = t.parent)
+            for (int i = 0; i < 4 && transform != null; i++, transform = transform.parent)
             {
-                names.Insert(0, t.name);
+                names.Insert(0, transform.name);
             }
 
             return string.Join("/", names);
         }
 
-        private static string Short(string s)
+        private static string FormatShortText(string text)
         {
-            s = s.Replace("\n", " ");
-            return s.Length > 40 ? s.Substring(0, 40) + "..." : s;
+            text = text.Replace("\n", " ");
+            return text.Length > 40 ? text.Substring(0, 40) + "..." : text;
         }
     }
 }

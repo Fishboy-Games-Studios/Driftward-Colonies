@@ -43,8 +43,8 @@ namespace Driftward.Minigames
     ┃      Sequence          IReadOnlyList<int>   bud indexes 0 to Buds-1
     ┃      CorrectTaps       int                  over all sequences
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      Tap(int)    →  BloomTap
-    ┃      TotalTaps   →  int, 12 for a perfect game
+    ┃      OnBudTapped(int)  →  BloomTap
+    ┃      TotalTaps         →  int, 12 for a perfect game
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      GreenhouseBloomMinigame, tests   one per round
     */
@@ -60,7 +60,7 @@ namespace Driftward.Minigames
         public GreenhouseBloomRules(System.Random random)
         {
             this.random = random;
-            NewSequence();
+            MakeSequence();
         }
 
         public int Round { get; private set; }
@@ -78,9 +78,9 @@ namespace Driftward.Minigames
             get
             {
                 int total = 0;
-                foreach (int n in SequenceLengths)
+                foreach (int length in SequenceLengths)
                 {
-                    total += n;
+                    total += length;
                 }
 
                 return total;
@@ -89,7 +89,7 @@ namespace Driftward.Minigames
 
         public float Score => Mathf.Clamp01(CorrectTaps / (float)TotalTaps);
 
-        public BloomTap Tap(int bud)
+        public BloomTap ApplyTap(int bud)
         {
             if (IsOver)
             {
@@ -98,7 +98,7 @@ namespace Driftward.Minigames
 
             if (bud != sequence[position])
             {
-                NextRound();
+                StartNextRound();
                 return BloomTap.Wrong;
             }
 
@@ -109,18 +109,18 @@ namespace Driftward.Minigames
                 return BloomTap.Correct;
             }
 
-            NextRound();
+            StartNextRound();
             return BloomTap.RoundComplete;
         }
 
-        private void NextRound()
+        private void StartNextRound()
         {
             Round++;
-            NewSequence();
+            MakeSequence();
         }
 
         // No bud twice in a row, so every step is visible.
-        private void NewSequence()
+        private void MakeSequence()
         {
             position = 0;
             sequence.Clear();
@@ -167,25 +167,25 @@ namespace Driftward.Minigames
         private readonly Image[] buds = new Image[GreenhouseBloomRules.Buds];
         private GreenhouseBloomRules rules;
         private float showStarted;
-        private bool showing;
+        private bool isShowing;
         private int lit = -1;
         private float litUntil;
         private Color litColor;
 
         public override string Status =>
-            rules == null || rules.IsOver ? "" : showing ? "Watch the buds..." : $"Your turn! Sequence {rules.Round + 1} of {GreenhouseBloomRules.SequenceLengths.Length}";
+            rules == null || rules.IsOver ? "" : isShowing ? "Watch the buds..." : $"Your turn! Sequence {rules.Round + 1} of {GreenhouseBloomRules.SequenceLengths.Length}";
 
         protected override void OnBegin()
         {
             rules = new GreenhouseBloomRules(Random);
-            MinigameLook.Backdrop(Area, "Greenhouse", Theme.Hex("#1f5a4d"));
+            MinigameLook.AddBackdrop(Area, "Greenhouse", Theme.Hex("#1f5a4d"));
             for (int i = 0; i < GreenhouseBloomRules.Buds; i++)
             {
                 int bud = i;
                 float x = (i % 3 - 1) * 270f;
                 float y = i < 3 ? 150f : -150f;
-                RectTransform rt = UiKit.Box(Area, "Bud", new Vector2(175, 175), new Vector2(x, y));
-                Button button = MinigameLook.IconButton(rt, Icon.Flower, Bud, () => Tap(bud), colorByGame: true);
+                RectTransform budRect = UiKit.Box(Area, "Bud", new Vector2(175, 175), new Vector2(x, y));
+                Button button = MinigameLook.AddIconButton(budRect, Icon.Flower, Bud, () => OnBudTapped(bud), colorByGame: true);
                 buds[i] = (Image)button.targetGraphic;
             }
 
@@ -194,7 +194,7 @@ namespace Driftward.Minigames
 
         private void StartShow()
         {
-            showing = true;
+            isShowing = true;
             showStarted = Elapsed + 0.4f;
         }
 
@@ -205,15 +205,15 @@ namespace Driftward.Minigames
                 buds[i].color = Bud;
             }
 
-            if (showing)
+            if (isShowing)
             {
-                float t = Elapsed - showStarted;
-                int step = t < 0 ? -1 : Mathf.FloorToInt(t / (StepSeconds + GapSeconds));
+                float showSeconds = Elapsed - showStarted;
+                int step = showSeconds < 0 ? -1 : Mathf.FloorToInt(showSeconds / (StepSeconds + GapSeconds));
                 if (step >= rules.Sequence.Count)
                 {
-                    showing = false;
+                    isShowing = false;
                 }
-                else if (step >= 0 && t - step * (StepSeconds + GapSeconds) < StepSeconds)
+                else if (step >= 0 && showSeconds - step * (StepSeconds + GapSeconds) < StepSeconds)
                 {
                     buds[rules.Sequence[step]].color = Bloom;
                 }
@@ -227,14 +227,14 @@ namespace Driftward.Minigames
             }
         }
 
-        private void Tap(int bud)
+        private void OnBudTapped(int bud)
         {
-            if (showing || IsFinished)
+            if (isShowing || IsFinished)
             {
                 return;
             }
 
-            BloomTap result = rules.Tap(bud);
+            BloomTap result = rules.ApplyTap(bud);
             if (result == BloomTap.Ignored)
             {
                 return;
@@ -245,7 +245,7 @@ namespace Driftward.Minigames
             litColor = result == BloomTap.Wrong ? Miss : Bloom;
             if (rules.IsOver)
             {
-                Finish();
+                StopRound();
             }
             else if (result != BloomTap.Correct)
             {

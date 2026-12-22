@@ -37,21 +37,21 @@ namespace Driftward.Onboarding
     ┏━ Tutorial ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃  teaches following the goal line in four skippable steps
     ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      FollowGoalBuys   const int      2
-    ┃      StepCount        const int      4
-    ┃      Step             TutorialStep   Welcome at start
-    ┃      Done             bool           finished or skipped, never comes back
-    ┃      BoughtThisStep   int
-    ┃      WaitsForTap      bool           Welcome and WrapUp
-    ┃      ButtonText       string         null when waiting for the game
-    ┃      Changed          event Action
+    ┃      FollowGoalBuys    const int      2
+    ┃      StepCount         const int      4
+    ┃      Step              TutorialStep   Welcome at start
+    ┃      IsDone            bool           finished or skipped, never comes back
+    ┃      BoughtThisStep    int
+    ┃      IsWaitingForTap   bool           Welcome and WrapUp
+    ┃      ButtonText        string         null when waiting for the game
+    ┃      Changed           event Action
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      RecordBuy()                →  bool
-    ┃      Acknowledge()              →  bool
-    ┃      Skip()                     →  void
-    ┃      GoalPart(string)           →  string
-    ┃      Text(string)               →  string
-    ┃      ReadFrom(ColonySaveData)   →  void
+    ┃      TryAdvanceOnBuy()         →  bool
+    ┃      TryAdvanceOnTap()         →  bool
+    ┃      Skip()                    →  void
+    ┃      GetGoalPart(string)       →  string
+    ┃      GetText(string)           →  string
+    ┃      ReadFrom(ColonySaveData)  →  void
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      ColonyEconomy   lives across drifts
     */
@@ -63,11 +63,11 @@ namespace Driftward.Onboarding
 
         public TutorialStep Step { get; private set; } = TutorialStep.Welcome;
 
-        public bool Done { get; private set; }
+        public bool IsDone { get; private set; }
 
         public int BoughtThisStep { get; private set; }
 
-        public bool WaitsForTap => !Done && (Step == TutorialStep.Welcome || Step == TutorialStep.WrapUp);
+        public bool IsWaitingForTap => !IsDone && (Step == TutorialStep.Welcome || Step == TutorialStep.WrapUp);
 
         public event Action Changed;
 
@@ -77,9 +77,9 @@ namespace Driftward.Onboarding
         ├─ example ───────────────────────────────────────
         │      FirstBuilding, 1 buy  →  true, now FollowGoal
         */
-        public bool RecordBuy()
+        public bool TryAdvanceOnBuy()
         {
-            if (Done || (Step != TutorialStep.FirstBuilding && Step != TutorialStep.FollowGoal))
+            if (IsDone || (Step != TutorialStep.FirstBuilding && Step != TutorialStep.FollowGoal))
             {
                 return false;
             }
@@ -92,7 +92,7 @@ namespace Driftward.Onboarding
                 return false;
             }
 
-            Next();
+            StartNextStep();
             return true;
         }
 
@@ -100,32 +100,32 @@ namespace Driftward.Onboarding
         ┌─ Tutorial ──────────────────────────────────────
         │  moves on from a tap step; false on other steps
         */
-        public bool Acknowledge()
+        public bool TryAdvanceOnTap()
         {
-            if (!WaitsForTap)
+            if (!IsWaitingForTap)
             {
                 return false;
             }
 
-            Next();
+            StartNextStep();
             return true;
         }
 
         public void Skip()
         {
-            if (!Done)
+            if (!IsDone)
             {
-                Done = true;
+                IsDone = true;
                 Changed?.Invoke();
             }
         }
 
-        private void Next()
+        private void StartNextStep()
         {
             BoughtThisStep = 0;
             if ((int)Step + 1 >= StepCount)
             {
-                Done = true;
+                IsDone = true;
             }
             else
             {
@@ -143,7 +143,7 @@ namespace Driftward.Onboarding
         ├─ example ───────────────────────────────────────
         │      "Goal: build your first Sun Catcher."  →  "build your first Sun Catcher."
         */
-        public static string GoalPart(string goalLine)
+        public static string GetGoalPart(string goalLine)
         {
             if (string.IsNullOrEmpty(goalLine))
             {
@@ -154,9 +154,9 @@ namespace Driftward.Onboarding
             return goalLine.StartsWith(prefix, StringComparison.Ordinal) ? goalLine.Substring(prefix.Length) : goalLine;
         }
 
-        public string Text(string goalLine)
+        public string GetText(string goalLine)
         {
-            string goal = GoalPart(goalLine);
+            string goal = GetGoalPart(goalLine);
             switch (Step)
             {
                 case TutorialStep.Welcome:
@@ -174,14 +174,14 @@ namespace Driftward.Onboarding
             }
         }
 
-        public string ButtonText => !WaitsForTap ? null : Step == TutorialStep.Welcome ? "Let's go" : "Got it";
+        public string ButtonText => !IsWaitingForTap ? null : Step == TutorialStep.Welcome ? "Let's go" : "Got it";
 
         // ─── saving ──────────────────────────────────────────────────────
 
         public void WriteTo(ColonySaveData data)
         {
             data.tutorialStep = (int)Step;
-            data.tutorialDone = Done;
+            data.tutorialDone = IsDone;
         }
 
         /*
@@ -197,19 +197,19 @@ namespace Driftward.Onboarding
             if (data == null)
             {
                 Step = TutorialStep.Welcome;
-                Done = false;
+                IsDone = false;
                 return;
             }
 
             if (data.version < 8)
             {
                 Step = TutorialStep.WrapUp;
-                Done = true;
+                IsDone = true;
                 return;
             }
 
             Step = (TutorialStep)Math.Max(0, Math.Min(StepCount - 1, data.tutorialStep));
-            Done = data.tutorialDone;
+            IsDone = data.tutorialDone;
         }
     }
 }

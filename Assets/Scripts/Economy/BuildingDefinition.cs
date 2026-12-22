@@ -11,6 +11,7 @@
 */
 using System;
 using System.Collections.Generic;
+using UnityEngine.Serialization;
 
 namespace Driftward.Economy
 {
@@ -61,22 +62,22 @@ namespace Driftward.Economy
     ┏━ BuildingDefinition ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃  describes one kind of building; amounts are for one at 100%
     ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      id                       string                  save key, never change once released
-    ┃      displayName              string
-    ┃      description              string                  one line of flavor
-    ┃      purchasable              bool                    true, false for the Colony HQ
-    ┃      startingCount            int                     owned at a new game
-    ┃      baseCost                 double                  10, price of the first
-    ┃      costGrowth               double                  1.15, ×last price each
-    ┃      uses                     List<ResourceAmount>    per second
-    ┃      makes                    List<ResourceAmount>    per second
-    ┃      creditsPerSecond         double
-    ┃      happinessAffectsIncome   bool                    true for homes
-    ┃      cheers                   double                  colonists kept cheerful
-    ┃      requiredLevel            int                     0 = from the start
-    ┃      onlyOnPlanet             string                  planet type id, "" = every planet
-    ┃      glowsAtNight             bool                    Sunlight keeps flowing at night
-    ┃      upgrades                 List<BuildingUpgrade>   two to choose from, empty = none
+    ┃      id                            string                  save key, never change once released
+    ┃      displayName                   string
+    ┃      description                   string                  one line of flavor
+    ┃      isPurchasable                 bool                    true, false for the Colony HQ
+    ┃      startingCount                 int                     owned at a new game
+    ┃      baseCost                      double                  10, price of the first
+    ┃      costGrowth                    double                  1.15, ×last price each
+    ┃      uses                          List<ResourceAmount>    per second
+    ┃      makes                         List<ResourceAmount>    per second
+    ┃      creditsPerSecond              double
+    ┃      isIncomeAffectedByHappiness   bool                    true for homes
+    ┃      cheers                        double                  colonists kept cheerful
+    ┃      requiredLevel                 int                     0 = from the start
+    ┃      onlyOnPlanet                  string                  planet type id, "" = every planet
+    ┃      isGlowingAtNight              bool                    Sunlight keeps flowing at night
+    ┃      upgrades                      List<BuildingUpgrade>   two to choose from, empty = none
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      BuildingCatalog.buildings   serialized in the asset
     */
@@ -89,7 +90,8 @@ namespace Driftward.Economy
 
         public string description;
 
-        public bool purchasable = true;
+        [FormerlySerializedAs("purchasable")]
+        public bool isPurchasable = true;
 
         public int startingCount;
 
@@ -103,7 +105,8 @@ namespace Driftward.Economy
 
         public double creditsPerSecond;
 
-        public bool happinessAffectsIncome;
+        [FormerlySerializedAs("happinessAffectsIncome")]
+        public bool isIncomeAffectedByHappiness;
 
         public double cheers;
 
@@ -111,7 +114,8 @@ namespace Driftward.Economy
 
         public string onlyOnPlanet = "";
 
-        public bool glowsAtNight;
+        [FormerlySerializedAs("glowsAtNight")]
+        public bool isGlowingAtNight;
 
         public List<BuildingUpgrade> upgrades = new List<BuildingUpgrade>();
     }
@@ -130,7 +134,7 @@ namespace Driftward.Economy
     ┃      extraCredits       double                 per second, each
     ┃      extraCheers        double                 colonists, each
     ┃      extraMakes         List<ResourceAmount>   per second, each
-    ┃      glowsAtNight       bool                   Sunlight keeps flowing at night
+    ┃      isGlowingAtNight   bool                   Sunlight keeps flowing at night
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      BuildingDefinition.upgrades   serialized in the catalog asset
     */
@@ -157,7 +161,8 @@ namespace Driftward.Economy
 
         public List<ResourceAmount> extraMakes = new List<ResourceAmount>();
 
-        public bool glowsAtNight;
+        [FormerlySerializedAs("glowsAtNight")]
+        public bool isGlowingAtNight;
 
         public BuildingUpgrade() { }
 

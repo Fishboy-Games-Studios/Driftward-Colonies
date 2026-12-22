@@ -78,7 +78,7 @@ namespace Driftward.Minigames
         protected override void OnBegin()
         {
             shown = foundHere = found = misses = 0;
-            MinigameLook.Backdrop(Area, "Night", Theme.Hex("#111c38"));
+            MinigameLook.AddBackdrop(Area, "Night", Theme.Hex("#111c38"));
             ShowNext();
         }
 
@@ -97,9 +97,9 @@ namespace Driftward.Minigames
 
         private void ShowNext()
         {
-            foreach (GameObject s in stars)
+            foreach (GameObject oldStar in stars)
             {
-                Destroy(s);
+                Destroy(oldStar);
             }
 
             stars.Clear();
@@ -107,7 +107,7 @@ namespace Driftward.Minigames
             foundHere = 0;
             if (shown >= StargazingRules.Constellations)
             {
-                Finish();
+                StopRound();
                 return;
             }
 
@@ -116,13 +116,13 @@ namespace Driftward.Minigames
             List<Vector2> cells = new List<Vector2>();
             const int cols = 3, rows = 4;
             float cw = Area.rect.width / cols, ch = (Area.rect.height - 40) / rows;
-            for (int r = 0; r < rows; r++)
+            for (int row = 0; row < rows; row++)
             {
-                for (int c = 0; c < cols; c++)
+                for (int column = 0; column < cols; column++)
                 {
                     float jx = ((float)Random.NextDouble() - 0.5f) * (cw - StarSize) * 0.6f;
                     float jy = ((float)Random.NextDouble() - 0.5f) * (ch - StarSize) * 0.6f;
-                    cells.Add(new Vector2(-Area.rect.width / 2 + cw * (c + 0.5f) + jx, Area.rect.height / 2 - 20 - ch * (r + 0.5f) + jy));
+                    cells.Add(new Vector2(-Area.rect.width / 2 + cw * (column + 0.5f) + jx, Area.rect.height / 2 - 20 - ch * (row + 0.5f) + jy));
                 }
             }
 
@@ -137,9 +137,9 @@ namespace Driftward.Minigames
                 Image look = (Image)button.targetGraphic;
                 look.sprite = Icons.Get(Icon.Star, true);
                 look.type = Image.Type.Simple;
-                button.GetComponent<ButtonLook>().DriveFill = false;
+                button.GetComponent<ButtonLook>().ShouldDriveFill = false;
                 button.GetComponent<Shadow>().enabled = false;
-                button.onClick.AddListener(() => Tap(star.gameObject, real));
+                button.onClick.AddListener(() => OnStarTapped(star.gameObject, real));
                 stars.Add(star.gameObject);
                 if (real)
                 {
@@ -148,7 +148,7 @@ namespace Driftward.Minigames
             }
         }
 
-        private void Tap(GameObject star, bool real)
+        private void OnStarTapped(GameObject star, bool real)
         {
             if (IsFinished || star == null)
             {
@@ -163,7 +163,7 @@ namespace Driftward.Minigames
                 return;
             }
 
-            MinigameLook.Pop(star.transform, "+1", Theme.Sun);
+            MinigameLook.ShowFloatingText(star.transform, "+1", Theme.Sun);
             twinkling.Remove(star.GetComponent<Image>());
             stars.Remove(star);
             Destroy(star);

@@ -9,6 +9,7 @@ using System;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.Serialization;
 
 namespace Driftward.UI
 {
@@ -41,21 +42,21 @@ namespace Driftward.UI
 
         public static RectTransform Fill(Transform parent, string name, float margin = 0)
         {
-            RectTransform rt = NewRect(parent, name);
-            rt.anchorMin = Vector2.zero;
-            rt.anchorMax = Vector2.one;
-            rt.offsetMin = new Vector2(margin, margin);
-            rt.offsetMax = new Vector2(-margin, -margin);
-            return rt;
+            RectTransform child = NewRect(parent, name);
+            child.anchorMin = Vector2.zero;
+            child.anchorMax = Vector2.one;
+            child.offsetMin = new Vector2(margin, margin);
+            child.offsetMax = new Vector2(-margin, -margin);
+            return child;
         }
 
         public static RectTransform Box(Transform parent, string name, Vector2 size, Vector2 position)
         {
-            RectTransform rt = NewRect(parent, name);
-            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
-            rt.sizeDelta = size;
-            rt.anchoredPosition = position;
-            return rt;
+            RectTransform child = NewRect(parent, name);
+            child.anchorMin = child.anchorMax = new Vector2(0.5f, 0.5f);
+            child.sizeDelta = size;
+            child.anchoredPosition = position;
+            return child;
         }
 
         /*
@@ -65,30 +66,30 @@ namespace Driftward.UI
         public static RectTransform Anchored(Transform parent, string name, Vector2 anchorMin, Vector2 anchorMax,
             float left = 0, float bottom = 0, float right = 0, float top = 0)
         {
-            RectTransform rt = NewRect(parent, name);
-            rt.anchorMin = anchorMin;
-            rt.anchorMax = anchorMax;
-            rt.offsetMin = new Vector2(left, bottom);
-            rt.offsetMax = new Vector2(-right, -top);
-            return rt;
+            RectTransform child = NewRect(parent, name);
+            child.anchorMin = anchorMin;
+            child.anchorMax = anchorMax;
+            child.offsetMin = new Vector2(left, bottom);
+            child.offsetMax = new Vector2(-right, -top);
+            return child;
         }
 
         public static RectTransform Pinned(Transform parent, string name, Vector2 anchor, Vector2 size, Vector2 offset)
         {
-            RectTransform rt = NewRect(parent, name);
-            rt.anchorMin = rt.anchorMax = anchor;
-            rt.pivot = anchor;
-            rt.sizeDelta = size;
-            rt.anchoredPosition = offset;
-            return rt;
+            RectTransform child = NewRect(parent, name);
+            child.anchorMin = child.anchorMax = anchor;
+            child.pivot = anchor;
+            child.sizeDelta = size;
+            child.anchoredPosition = offset;
+            return child;
         }
 
         public static RectTransform Child(Transform parent, string name, float preferredHeight = -1, float preferredWidth = -1, float flexibleWidth = -1)
         {
-            RectTransform rt = NewRect(parent, name);
+            RectTransform child = NewRect(parent, name);
             if (preferredHeight >= 0 || preferredWidth >= 0 || flexibleWidth >= 0)
             {
-                LayoutElement le = rt.gameObject.AddComponent<LayoutElement>();
+                LayoutElement le = child.gameObject.AddComponent<LayoutElement>();
                 le.preferredHeight = preferredHeight;
                 le.minHeight = preferredHeight;
                 le.preferredWidth = preferredWidth;
@@ -99,25 +100,25 @@ namespace Driftward.UI
                 }
             }
 
-            return rt;
+            return child;
         }
 
         // ─── surfaces ────────────────────────────────────────────────────
 
-        public static Image Panel(RectTransform rt, Color color, bool catchTaps = true)
+        public static Image Panel(RectTransform rect, Color color, bool catchTaps = true)
         {
-            Image image = GetOrAdd<Image>(rt.gameObject);
+            Image image = GetOrAdd<Image>(rect.gameObject);
             image.color = color;
             image.raycastTarget = catchTaps;
             return image;
         }
 
-        public static Image Rounded(RectTransform rt, Color color, float radius = Theme.Radius, bool catchTaps = false)
+        public static Image Rounded(RectTransform rect, Color color, float radius = Theme.Radius, bool catchTaps = false)
         {
-            Image image = Panel(rt, color, catchTaps);
+            Image image = Panel(rect, color, catchTaps);
             image.sprite = UiSprites.Rounded;
             image.type = Image.Type.Sliced;
-            image.pixelsPerUnitMultiplier = UiSprites.RadiusMultiplier(radius);
+            image.pixelsPerUnitMultiplier = UiSprites.GetRadiusMultiplier(radius);
             return image;
         }
 
@@ -125,12 +126,12 @@ namespace Driftward.UI
         ┌─ UiKit ─────────────────────────────────────────
         │  adds a rounded card with a border and lip, lifted off the background
         */
-        public static Image Card(RectTransform rt, Color? color = null, float radius = Theme.Radius, Color? border = null, bool lip = true)
+        public static Image Card(RectTransform rect, Color? color = null, float radius = Theme.Radius, Color? border = null, bool lip = true)
         {
-            Image image = Rounded(rt, color ?? Theme.Card, radius);
+            Image image = Rounded(rect, color ?? Theme.Card, radius);
             if (lip)
             {
-                Shadow shadow = rt.gameObject.AddComponent<Shadow>();
+                Shadow shadow = rect.gameObject.AddComponent<Shadow>();
                 shadow.effectColor = new Color(0.01f, 0.07f, 0.09f, 0.55f);
                 shadow.effectDistance = new Vector2(0, -6);
             }
@@ -138,47 +139,47 @@ namespace Driftward.UI
             Color line = border ?? Theme.Line;
             if (line.a > 0)
             {
-                Border(rt, line, radius);
+                Border(rect, line, radius);
             }
 
             return image;
         }
 
-        public static Image Border(RectTransform rt, Color color, float radius = Theme.Radius)
+        public static Image Border(RectTransform rect, Color color, float radius = Theme.Radius)
         {
-            RectTransform b = Fill(rt, "Border");
-            b.SetAsFirstSibling();
-            Image image = b.gameObject.AddComponent<Image>();
+            RectTransform borderRect = Fill(rect, "Border");
+            borderRect.SetAsFirstSibling();
+            Image image = borderRect.gameObject.AddComponent<Image>();
             image.sprite = UiSprites.Outline;
             image.type = Image.Type.Sliced;
-            image.pixelsPerUnitMultiplier = UiSprites.RadiusMultiplier(radius);
+            image.pixelsPerUnitMultiplier = UiSprites.GetRadiusMultiplier(radius);
             image.color = color;
             image.raycastTarget = false;
-            b.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            borderRect.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
             return image;
         }
 
-        public static Image Dot(RectTransform rt, Color color)
+        public static Image Dot(RectTransform rect, Color color)
         {
-            Image image = Panel(rt, color, false);
+            Image image = Panel(rect, color, false);
             image.sprite = UiSprites.Circle;
             image.preserveAspect = true;
             return image;
         }
 
-        public static Image IconImage(RectTransform rt, Icon icon, bool mono = false, Color? tint = null)
+        public static Image IconImage(RectTransform rect, Icon icon, bool mono = false, Color? tint = null)
         {
-            Image image = Panel(rt, tint ?? Color.white, false);
+            Image image = Panel(rect, tint ?? Color.white, false);
             image.sprite = Icons.Get(icon, mono);
             image.preserveAspect = true;
             return image;
         }
 
-        public static Image IconTile(RectTransform rt, Icon icon, Color tint, float radius = 26f, float inset = 16f)
+        public static Image IconTile(RectTransform rect, Icon icon, Color tint, float radius = 26f, float inset = 16f)
         {
-            Rounded(rt, Theme.WithAlpha(tint, 0.2f), radius);
-            Border(rt, Theme.WithAlpha(tint, 0.45f), radius);
-            RectTransform i = Fill(rt, "Icon", inset);
+            Rounded(rect, Theme.WithAlpha(tint, 0.2f), radius);
+            Border(rect, Theme.WithAlpha(tint, 0.45f), radius);
+            RectTransform i = Fill(rect, "Icon", inset);
             return IconImage(i, icon);
         }
 
@@ -188,41 +189,41 @@ namespace Driftward.UI
         ┌─ UiKit ─────────────────────────────────────────
         │  adds theme-font text that shrinks to fit, never below MinSize
         */
-        public static TextMeshProUGUI Text(RectTransform rt, string text, float size, Color color,
+        public static TextMeshProUGUI Text(RectTransform rect, string text, float size, Color color,
             TextAlignmentOptions align = TextAlignmentOptions.Center) =>
-            Label(rt, text, size, color, align, heading: size >= Theme.Heading);
+            Label(rect, text, size, color, align, heading: size >= Theme.Heading);
 
         /*
         ┌─ UiKit ─────────────────────────────────────────
         │  adds a label; fit shrinks it, else the layout sets its height
         */
-        public static TextMeshProUGUI Label(RectTransform rt, string text, float size, Color color,
+        public static TextMeshProUGUI Label(RectTransform rect, string text, float size, Color color,
             TextAlignmentOptions align = TextAlignmentOptions.Left, bool heading = false, bool fit = true, bool wrap = true)
         {
-            TextMeshProUGUI tmp = GetOrAdd<TextMeshProUGUI>(rt.gameObject);
-            tmp.font = heading ? Theme.HeadingFont : Theme.BodyFont;
-            tmp.text = text;
-            tmp.fontSize = size;
-            tmp.color = color;
-            tmp.alignment = align;
-            tmp.raycastTarget = false;
-            tmp.textWrappingMode = wrap ? TextWrappingModes.Normal : TextWrappingModes.NoWrap;
-            tmp.richText = true;
-            tmp.margin = Vector4.zero;
+            TextMeshProUGUI label = GetOrAdd<TextMeshProUGUI>(rect.gameObject);
+            label.font = heading ? Theme.HeadingFont : Theme.BodyFont;
+            label.text = text;
+            label.fontSize = size;
+            label.color = color;
+            label.alignment = align;
+            label.raycastTarget = false;
+            label.textWrappingMode = wrap ? TextWrappingModes.Normal : TextWrappingModes.NoWrap;
+            label.richText = true;
+            label.margin = Vector4.zero;
             if (fit)
             {
-                tmp.enableAutoSizing = true;
-                tmp.fontSizeMax = size;
-                tmp.fontSizeMin = Mathf.Min(size, Theme.MinSize);
-                tmp.overflowMode = TextOverflowModes.Ellipsis;
+                label.enableAutoSizing = true;
+                label.fontSizeMax = size;
+                label.fontSizeMin = Mathf.Min(size, Theme.MinSize);
+                label.overflowMode = TextOverflowModes.Ellipsis;
             }
             else
             {
-                tmp.enableAutoSizing = false;
-                tmp.overflowMode = TextOverflowModes.Overflow;
+                label.enableAutoSizing = false;
+                label.overflowMode = TextOverflowModes.Overflow;
             }
 
-            return tmp;
+            return label;
         }
 
         /*
@@ -231,7 +232,7 @@ namespace Driftward.UI
         ├─ example ───────────────────────────────────────
         │      same text as shown  →  false
         */
-        public static bool Set(TMP_Text label, string text)
+        public static bool TrySetText(TMP_Text label, string text)
         {
             if (label == null || label.text == text)
             {
@@ -248,18 +249,18 @@ namespace Driftward.UI
         ┌─ UiKit ─────────────────────────────────────────
         │  adds a rounded button that bounces and mutes when switched off
         */
-        public static Button Button(RectTransform rt, string label, float fontSize, Color color, Action onClick)
+        public static Button Button(RectTransform rect, string label, float fontSize, Color color, Action onClick)
         {
-            float radius = Mathf.Min(Theme.Radius, rt.rect.height > 0 ? rt.rect.height / 2 : Theme.Radius);
-            Image image = Rounded(rt, color, radius, catchTaps: true);
+            float radius = Mathf.Min(Theme.Radius, rect.rect.height > 0 ? rect.rect.height / 2 : Theme.Radius);
+            Image image = Rounded(rect, color, radius, catchTaps: true);
             if (color.a > 0.05f)
             {
-                Shadow lip = rt.gameObject.AddComponent<Shadow>();
+                Shadow lip = rect.gameObject.AddComponent<Shadow>();
                 lip.effectColor = new Color(0.01f, 0.07f, 0.09f, 0.6f);
                 lip.effectDistance = new Vector2(0, -6);
             }
 
-            Button button = rt.gameObject.AddComponent<Button>();
+            Button button = rect.gameObject.AddComponent<Button>();
             button.targetGraphic = image;
             button.transition = Selectable.Transition.None;
             if (onClick != null)
@@ -269,40 +270,40 @@ namespace Driftward.UI
 
             if (label != null)
             {
-                Label(Fill(rt, "Label", 10), label, fontSize > 0 ? fontSize : Theme.Heading, OnColor(color),
+                Label(Fill(rect, "Label", 10), label, fontSize > 0 ? fontSize : Theme.Heading, OnColor(color),
                     TextAlignmentOptions.Center, heading: true);
             }
 
             if (color.a > 0.05f)
             {
-                rt.gameObject.AddComponent<ButtonLook>().Fill = color;
-                rt.gameObject.AddComponent<PressBounce>();
+                rect.gameObject.AddComponent<ButtonLook>().Fill = color;
+                rect.gameObject.AddComponent<PressBounce>();
             }
 
             return button;
         }
 
-        public static Button Primary(RectTransform rt, string label, Action onClick, float fontSize = Theme.Heading, Color? color = null) =>
-            Button(rt, label, fontSize, color ?? Theme.Coral, onClick);
+        public static Button Primary(RectTransform rect, string label, Action onClick, float fontSize = Theme.Heading, Color? color = null) =>
+            Button(rect, label, fontSize, color ?? Theme.Coral, onClick);
 
-        public static Button Secondary(RectTransform rt, string label, Action onClick, float fontSize = Theme.Body, Color? accent = null)
+        public static Button Secondary(RectTransform rect, string label, Action onClick, float fontSize = Theme.Body, Color? accent = null)
         {
-            Button b = Button(rt, label, fontSize, Theme.CardRaised, onClick);
-            Border(rt, accent.HasValue ? WithAlphaOf(accent.Value, 0.8f) : Theme.Line,
-                Mathf.Min(Theme.Radius, rt.rect.height > 0 ? rt.rect.height / 2 : Theme.Radius));
+            Button button = Button(rect, label, fontSize, Theme.CardRaised, onClick);
+            Border(rect, accent.HasValue ? WithAlphaOf(accent.Value, 0.8f) : Theme.Line,
+                Mathf.Min(Theme.Radius, rect.rect.height > 0 ? rect.rect.height / 2 : Theme.Radius));
             if (accent.HasValue)
             {
-                Transform l = rt.Find("Label");
-                if (l != null)
+                Transform labelTransform = rect.Find("Label");
+                if (labelTransform != null)
                 {
-                    l.GetComponent<TextMeshProUGUI>().color = accent.Value;
+                    labelTransform.GetComponent<TextMeshProUGUI>().color = accent.Value;
                 }
             }
 
-            return b;
+            return button;
         }
 
-        private static Color WithAlphaOf(Color c, float a) => new Color(c.r, c.g, c.b, a);
+        private static Color WithAlphaOf(Color color, float alpha) => new Color(color.r, color.g, color.b, alpha);
 
         /*
         ┌─ UiKit ─────────────────────────────────────────
@@ -330,62 +331,62 @@ namespace Driftward.UI
 
         // ─── bars and lists ──────────────────────────────────────────────
 
-        public static ProgressBar Bar(RectTransform rt, Color fill, Color? track = null, float radius = 12f)
+        public static ProgressBar Bar(RectTransform rect, Color fill, Color? track = null, float radius = 12f)
         {
-            Rounded(rt, track ?? Theme.WithAlpha(Theme.NightDeep, 0.75f), radius);
-            RectTransform f = Fill(rt, "Fill", 0);
-            f.anchorMax = new Vector2(0, 1);
-            Image fi = Rounded(f, fill, radius);
-            ProgressBar bar = rt.gameObject.AddComponent<ProgressBar>();
-            bar.FillRect = f;
+            Rounded(rect, track ?? Theme.WithAlpha(Theme.NightDeep, 0.75f), radius);
+            RectTransform fillRect = Fill(rect, "Fill", 0);
+            fillRect.anchorMax = new Vector2(0, 1);
+            Image fi = Rounded(fillRect, fill, radius);
+            ProgressBar bar = rect.gameObject.AddComponent<ProgressBar>();
+            bar.FillRect = fillRect;
             bar.FillImage = fi;
             return bar;
         }
 
-        public static VerticalLayoutGroup Column(RectTransform rt, float spacing = Theme.Gap, RectOffset padding = null, bool fitHeight = true)
+        public static VerticalLayoutGroup Column(RectTransform rect, float spacing = Theme.Gap, RectOffset padding = null, bool fitHeight = true)
         {
-            VerticalLayoutGroup v = rt.gameObject.AddComponent<VerticalLayoutGroup>();
-            v.spacing = spacing;
-            v.padding = padding ?? new RectOffset(0, 0, 0, 0);
-            v.childControlWidth = true;
-            v.childControlHeight = true;
-            v.childForceExpandWidth = true;
-            v.childForceExpandHeight = false;
+            VerticalLayoutGroup layout = rect.gameObject.AddComponent<VerticalLayoutGroup>();
+            layout.spacing = spacing;
+            layout.padding = padding ?? new RectOffset(0, 0, 0, 0);
+            layout.childControlWidth = true;
+            layout.childControlHeight = true;
+            layout.childForceExpandWidth = true;
+            layout.childForceExpandHeight = false;
             if (fitHeight)
             {
-                ContentSizeFitter fit = rt.gameObject.AddComponent<ContentSizeFitter>();
+                ContentSizeFitter fit = rect.gameObject.AddComponent<ContentSizeFitter>();
                 fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
             }
 
-            return v;
+            return layout;
         }
 
-        public static HorizontalLayoutGroup Row(RectTransform rt, float spacing = Theme.Gap, RectOffset padding = null,
+        public static HorizontalLayoutGroup Row(RectTransform rect, float spacing = Theme.Gap, RectOffset padding = null,
             TextAnchor align = TextAnchor.MiddleLeft)
         {
-            HorizontalLayoutGroup h = rt.gameObject.AddComponent<HorizontalLayoutGroup>();
-            h.spacing = spacing;
-            h.padding = padding ?? new RectOffset(0, 0, 0, 0);
-            h.childAlignment = align;
-            h.childControlWidth = true;
-            h.childControlHeight = true;
-            h.childForceExpandWidth = false;
-            h.childForceExpandHeight = false;
-            return h;
+            HorizontalLayoutGroup layout = rect.gameObject.AddComponent<HorizontalLayoutGroup>();
+            layout.spacing = spacing;
+            layout.padding = padding ?? new RectOffset(0, 0, 0, 0);
+            layout.childAlignment = align;
+            layout.childControlWidth = true;
+            layout.childControlHeight = true;
+            layout.childForceExpandWidth = false;
+            layout.childForceExpandHeight = false;
+            return layout;
         }
 
         /*
         ┌─ UiKit ─────────────────────────────────────────
         │  fills a rect with a vertical scroll list; returns its content
         */
-        public static RectTransform Scroll(RectTransform rt, RectOffset padding = null, float spacing = Theme.Gap)
+        public static RectTransform Scroll(RectTransform rect, RectOffset padding = null, float spacing = Theme.Gap)
         {
-            ScrollRect scroll = rt.gameObject.AddComponent<ScrollRect>();
+            ScrollRect scroll = rect.gameObject.AddComponent<ScrollRect>();
             scroll.horizontal = false;
             scroll.movementType = ScrollRect.MovementType.Elastic;
             scroll.scrollSensitivity = 40f;
             scroll.decelerationRate = 0.12f;
-            RectTransform viewport = Fill(rt, "Viewport");
+            RectTransform viewport = Fill(rect, "Viewport");
             viewport.gameObject.AddComponent<RectMask2D>();
             Image catcher = Panel(viewport, new Color(0, 0, 0, 0));
             catcher.raycastTarget = true;
@@ -404,19 +405,19 @@ namespace Driftward.UI
         ┌─ UiKit ─────────────────────────────────────────
         │  gets a component or adds it; ?? misses Unity's fake null
         */
-        public static T GetOrAdd<T>(GameObject go) where T : Component
+        public static T GetOrAdd<T>(GameObject gameObject) where T : Component
         {
-            T c = go.GetComponent<T>();
-            return c != null ? c : go.AddComponent<T>();
+            T component = gameObject.GetComponent<T>();
+            return component != null ? component : gameObject.AddComponent<T>();
         }
 
         private static RectTransform NewRect(Transform parent, string name)
         {
-            GameObject go = new GameObject(name, typeof(RectTransform));
-            go.layer = parent != null ? parent.gameObject.layer : 5;
-            RectTransform rt = (RectTransform)go.transform;
-            rt.SetParent(parent, false);
-            return rt;
+            GameObject gameObject = new GameObject(name, typeof(RectTransform));
+            gameObject.layer = parent != null ? parent.gameObject.layer : 5;
+            RectTransform rect = (RectTransform)gameObject.transform;
+            rect.SetParent(parent, false);
+            return rect;
         }
     }
 
@@ -430,8 +431,8 @@ namespace Driftward.UI
     ┃      FillImage   Image
     ┃      Value       float   0..1, eased
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      Snap(float)       →  void, no easing
-    ┃      SetColor(Color)   →  void
+    ┃      SetValueInstantly(float)  →  void, no easing
+    ┃      SetColor(Color)           →  void
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      UiKit.Bar   lives with the bar
     */
@@ -455,17 +456,17 @@ namespace Driftward.UI
             }
         }
 
-        public void Snap(float value)
+        public void SetValueInstantly(float value)
         {
             target = Mathf.Clamp01(value);
             Show(target);
         }
 
-        public void SetColor(Color c)
+        public void SetColor(Color color)
         {
-            if (FillImage != null && FillImage.color != c)
+            if (FillImage != null && FillImage.color != color)
             {
-                FillImage.color = c;
+                FillImage.color = color;
             }
         }
 
@@ -478,13 +479,13 @@ namespace Driftward.UI
             }
         }
 
-        private void Show(float v)
+        private void Show(float fraction)
         {
-            shown = v;
+            shown = fraction;
             if (FillRect != null)
             {
-                FillRect.anchorMax = new Vector2(v, 1);
-                FillImage.enabled = v > 0.001f;
+                FillRect.anchorMax = new Vector2(fraction, 1);
+                FillImage.enabled = fraction > 0.001f;
             }
         }
     }
@@ -495,8 +496,8 @@ namespace Driftward.UI
     ┣━ type ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      MonoBehaviour
     ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      Fill        Color   while tappable
-    ┃      DriveFill   bool    true, false when a minigame colors it
+    ┃      Fill              Color   while tappable
+    ┃      ShouldDriveFill   bool    true, false when a minigame colors it
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      SetFill(Color)   →  void
     ┃      Refresh()        →  void
@@ -507,7 +508,8 @@ namespace Driftward.UI
     {
         public Color Fill;
 
-        public bool DriveFill = true;
+        [FormerlySerializedAs("DriveFill")]
+        public bool ShouldDriveFill = true;
         private Button button;
         private Image image;
         private TMP_Text[] labels;
@@ -522,11 +524,11 @@ namespace Driftward.UI
             image = GetComponent<Image>();
         }
 
-        public void SetFill(Color c)
+        public void SetFill(Color color)
         {
-            if (Fill != c)
+            if (Fill != color)
             {
-                Fill = c;
+                Fill = color;
                 state = -1;
             }
         }
@@ -590,7 +592,7 @@ namespace Driftward.UI
                 }
             }
 
-            if (DriveFill)
+            if (ShouldDriveFill)
             {
                 image.color = on ? Fill : Theme.Disabled;
             }

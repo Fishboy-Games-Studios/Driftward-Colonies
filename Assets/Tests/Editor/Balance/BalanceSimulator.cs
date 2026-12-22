@@ -33,11 +33,11 @@ namespace Driftward.Tests.Balance
     ┃      Modifiers              ColonyModifiers                   null for none, simulates a drifted colony
     ┃      EverySecond            Action<ColonyEconomyModel, int>   hook for systems bots skip, like research
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      Run(Strategy, int)   →  Result
-    ┃      Describe(Result)     →  string
-    ┃      Timeline(Result)     →  List<NewThing>
-    ┃      BiggestGap(Result)   →  (int from, int to)
-    ┃      Duration(int)        →  string
+    ┃      Run(Strategy, int)      →  Result
+    ┃      Describe(Result)        →  string
+    ┃      BuildTimeline(Result)   →  List<NewThing>
+    ┃      FindBiggestGap(Result)  →  (int from, int to)
+    ┃      FormatDuration(int)     →  string
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      BalanceSimTests   one per test run
     */
@@ -73,9 +73,9 @@ namespace Driftward.Tests.Balance
 
         public int MinigameEverySeconds { get; set; } = 600;
 
-        private static bool IsGuided(Strategy s) => s == Strategy.Guided || s == Strategy.GuidedTimeSkip || s == Strategy.GuidedSunny;
+        private static bool IsGuided(Strategy strategy) => strategy == Strategy.Guided || strategy == Strategy.GuidedTimeSkip || strategy == Strategy.GuidedSunny;
 
-        private static bool PlaysMinigames(Strategy s) => s == Strategy.GuidedTimeSkip || s == Strategy.GuidedSunny;
+        private static bool ShouldPlayMinigames(Strategy strategy) => strategy == Strategy.GuidedTimeSkip || strategy == Strategy.GuidedSunny;
 
         private static readonly int[] ReportMinutes = { 1, 3, 5, 15, 30, 60, 120, 180 };
         private static readonly ResourceType[] Resources = (ResourceType[])Enum.GetValues(typeof(ResourceType));
@@ -154,21 +154,21 @@ namespace Driftward.Tests.Balance
             ColonyEconomyModel model = new ColonyEconomyModel(settings, buildings, rules, Modifiers);
             Result result = new Result { Strategy = strategy, Seconds = seconds };
             Dictionary<ResourceType, int> shortRun = new Dictionary<ResourceType, int>();
-            foreach (ResourceType r in Resources)
+            foreach (ResourceType resource in Resources)
             {
-                result.ShortSeconds[r] = 0;
-                result.ShortSpells[r] = 0;
-                result.LongestShortSpell[r] = 0;
-                result.LowestSatisfaction[r] = 1;
-                result.BadShortSeconds[r] = 0;
-                shortRun[r] = 0;
+                result.ShortSeconds[resource] = 0;
+                result.ShortSpells[resource] = 0;
+                result.LongestShortSpell[resource] = 0;
+                result.LowestSatisfaction[resource] = 1;
+                result.BadShortSeconds[resource] = 0;
+                shortRun[resource] = 0;
             }
 
             int lastPurchase = 0;
-            Record(model, result, 0);
+            UpdateFirstTimes(model, result, 0);
 
             double crystalPart = 0;
-            for (int t = 1; t <= seconds; t++)
+            for (int second = 1; second <= seconds; second++)
             {
                 double earning = model.BoostedCreditsPerSecond;
                 result.TotalCredits += earning;
@@ -178,11 +178,11 @@ namespace Driftward.Tests.Balance
                 }
 
                 model.Tick(1);
-                EverySecond?.Invoke(model, t);
+                EverySecond?.Invoke(model, second);
 
-                if (PlaysMinigames(strategy))
+                if (ShouldPlayMinigames(strategy))
                 {
-                    if (t % MinigameEverySeconds == 0)
+                    if (second % MinigameEverySeconds == 0)
                     {
                         // Fractions carry over, so 5.5 a game pays 5, 6, 5, 6...
                         crystalPart += CrystalsPerMinigame;
@@ -211,64 +211,64 @@ namespace Driftward.Tests.Balance
                 // Every strategy starts the next project as soon as it can
                 // pay; the guided player waits until the goal line says so.
                 if (model.CanStartProject &&
-                    (!IsGuided(strategy) || ColonyGoals.Next(model).Kind == GoalKind.StartProject) &&
+                    (!IsGuided(strategy) || ColonyGoals.GetNextGoal(model).Kind == GoalKind.StartProject) &&
                     model.TryStartProject())
                 {
-                    result.ProjectStartedAt[model.CurrentProject.id] = t;
-                    lastPurchase = NoteAction(result, t, lastPurchase);
+                    result.ProjectStartedAt[model.CurrentProject.id] = second;
+                    lastPurchase = UpdateLongestWait(result, second, lastPurchase);
                 }
 
                 int guard = 0;
                 int pick;
-                while (guard++ < 50 && (pick = Choose(model, strategy)) >= 0 && model.TryBuy(pick))
+                while (guard++ < 50 && (pick = FindNextPurchase(model, strategy)) >= 0 && model.TryBuy(pick))
                 {
                     result.Purchases++;
                     string id = buildings[pick].id;
                     if (!result.FirstBoughtAt.ContainsKey(id))
                     {
-                        result.FirstBoughtAt[id] = t;
+                        result.FirstBoughtAt[id] = second;
                     }
 
-                    lastPurchase = NoteAction(result, t, lastPurchase);
+                    lastPurchase = UpdateLongestWait(result, second, lastPurchase);
                 }
 
-                Record(model, result, t);
+                UpdateFirstTimes(model, result, second);
 
-                foreach (ResourceType r in Resources)
+                foreach (ResourceType resource in Resources)
                 {
-                    bool isShort = model.GetDemand(r) > 0 && model.GetSatisfaction(r) < 0.999;
+                    bool isShort = model.GetDemand(resource) > 0 && model.GetSatisfaction(resource) < 0.999;
                     if (isShort)
                     {
-                        if (t > 60)
+                        if (second > 60)
                         {
-                            result.LowestSatisfaction[r] = Math.Min(result.LowestSatisfaction[r], model.GetSatisfaction(r));
+                            result.LowestSatisfaction[resource] = Math.Min(result.LowestSatisfaction[resource], model.GetSatisfaction(resource));
                         }
 
-                        if (model.GetSatisfaction(r) < 0.8)
+                        if (model.GetSatisfaction(resource) < 0.8)
                         {
-                            result.BadShortSeconds[r]++;
+                            result.BadShortSeconds[resource]++;
                         }
 
-                        result.ShortSeconds[r]++;
-                        if (shortRun[r] == 0)
+                        result.ShortSeconds[resource]++;
+                        if (shortRun[resource] == 0)
                         {
-                            result.ShortSpells[r]++;
+                            result.ShortSpells[resource]++;
                         }
 
-                        shortRun[r]++;
-                        result.LongestShortSpell[r] = Math.Max(result.LongestShortSpell[r], shortRun[r]);
+                        shortRun[resource]++;
+                        result.LongestShortSpell[resource] = Math.Max(result.LongestShortSpell[resource], shortRun[resource]);
                     }
                     else
                     {
-                        shortRun[r] = 0;
+                        shortRun[resource] = 0;
                     }
                 }
 
-                if (t % 60 == 0 && ReportMinutes.Contains(t / 60))
+                if (second % 60 == 0 && ReportMinutes.Contains(second / 60))
                 {
-                    result.CreditsPerSecondAtMinute[t / 60] = model.CreditsPerSecond;
-                    result.PopulationAtMinute[t / 60] = model.Population;
-                    result.HappinessAtMinute[t / 60] = model.Happiness;
+                    result.CreditsPerSecondAtMinute[second / 60] = model.CreditsPerSecond;
+                    result.PopulationAtMinute[second / 60] = model.Population;
+                    result.HappinessAtMinute[second / 60] = model.Happiness;
                 }
             }
 
@@ -289,10 +289,10 @@ namespace Driftward.Tests.Balance
         }
 
         // A purchase or project start at time t: tracks the longest wait between them.
-        private static int NoteAction(Result result, int t, int lastAction)
+        private static int UpdateLongestWait(Result result, int second, int lastAction)
         {
-            int wait = t - lastAction;
-            if (t <= 3600 && wait > result.LongestWaitFirstHour)
+            int wait = second - lastAction;
+            if (second <= 3600 && wait > result.LongestWaitFirstHour)
             {
                 result.LongestWaitFirstHour = wait;
             }
@@ -300,20 +300,20 @@ namespace Driftward.Tests.Balance
             if (wait > result.LongestWaitSeconds)
             {
                 result.LongestWaitSeconds = wait;
-                result.LongestWaitEndedAt = t;
+                result.LongestWaitEndedAt = second;
             }
 
-            return t;
+            return second;
         }
 
-        private void Record(ColonyEconomyModel model, Result result, int t)
+        private void UpdateFirstTimes(ColonyEconomyModel model, Result result, int second)
         {
-            for (int p = 0; p < model.ProjectsDone; p++)
+            for (int projectIndex = 0; projectIndex < model.ProjectsDone; projectIndex++)
             {
-                string id = model.GetProject(p).id;
+                string id = model.GetProject(projectIndex).id;
                 if (!result.ProjectDoneAt.ContainsKey(id))
                 {
-                    result.ProjectDoneAt[id] = t;
+                    result.ProjectDoneAt[id] = second;
                 }
             }
 
@@ -321,7 +321,7 @@ namespace Driftward.Tests.Balance
             {
                 if (!result.LevelReachedAt.ContainsKey(level))
                 {
-                    result.LevelReachedAt[level] = t;
+                    result.LevelReachedAt[level] = second;
                 }
             }
 
@@ -330,14 +330,14 @@ namespace Driftward.Tests.Balance
                 string id = buildings[i].id;
                 if (model.IsPurchasable(i) && model.IsUnlocked(i) && !result.UnlockedAt.ContainsKey(id))
                 {
-                    result.UnlockedAt[id] = t;
+                    result.UnlockedAt[id] = second;
                 }
 
                 foreach (int milestone in rules.Milestones)
                 {
                     if (model.GetOwned(i) >= milestone && !result.FirstMilestoneAt.ContainsKey(milestone))
                     {
-                        result.FirstMilestoneAt[milestone] = t;
+                        result.FirstMilestoneAt[milestone] = second;
                     }
                 }
             }
@@ -351,24 +351,24 @@ namespace Driftward.Tests.Balance
         ├─ example ───────────────────────────────────────
         │      Cheapest, nothing affordable  →  -1 (wait)
         */
-        private int Choose(ColonyEconomyModel model, Strategy strategy)
+        private int FindNextPurchase(ColonyEconomyModel model, Strategy strategy)
         {
             switch (strategy)
             {
                 case Strategy.Cheapest:
-                    return ChooseCheapest(model);
+                    return FindCheapestPurchase(model);
                 case Strategy.Guided:
                 case Strategy.GuidedTimeSkip:
                 case Strategy.GuidedSunny:
-                    return ChooseGuided(model);
+                    return FindGuidedPurchase(model);
                 default:
-                    return ChooseGreedy(model);
+                    return FindGreedyPurchase(model);
             }
         }
 
-        private static int ChooseGuided(ColonyEconomyModel model)
+        private static int FindGuidedPurchase(ColonyEconomyModel model)
         {
-            ColonyGoal goal = ColonyGoals.Next(model);
+            ColonyGoal goal = ColonyGoals.GetNextGoal(model);
             if (goal.Kind == GoalKind.StartProject)
             {
                 return -1; // Saving up for the project.
@@ -377,9 +377,9 @@ namespace Driftward.Tests.Balance
             if (goal.Kind == GoalKind.ChooseUpgrade)
             {
                 // A new player takes the first upgrade they can pay for.
-                for (int c = 0; c < model.GetUpgradeCount(goal.BuildingIndex); c++)
+                for (int choice = 0; choice < model.GetUpgradeCount(goal.BuildingIndex); choice++)
                 {
-                    if (model.TryChooseUpgrade(goal.BuildingIndex, c))
+                    if (model.TryChooseUpgrade(goal.BuildingIndex, choice))
                     {
                         break;
                     }
@@ -390,13 +390,13 @@ namespace Driftward.Tests.Balance
 
             if (goal.BuildingIndex < 0)
             {
-                return ChooseCheapest(model);
+                return FindCheapestPurchase(model);
             }
 
             return model.CanAfford(goal.BuildingIndex) ? goal.BuildingIndex : -1;
         }
 
-        private static int ChooseCheapest(ColonyEconomyModel model)
+        private static int FindCheapestPurchase(ColonyEconomyModel model)
         {
             int best = -1;
             for (int i = 0; i < model.BuildingCount; i++)
@@ -416,7 +416,7 @@ namespace Driftward.Tests.Balance
         ├─ example ───────────────────────────────────────
         │      no bundle earns yet  →  next unlock step
         */
-        private int ChooseGreedy(ColonyEconomyModel model)
+        private int FindGreedyPurchase(ColonyEconomyModel model)
         {
             double baseRate = model.CreditsPerSecond;
             int bestFirst = -1;
@@ -430,7 +430,7 @@ namespace Driftward.Tests.Balance
                     continue;
                 }
 
-                Plan(model, i, out int first, out double cost, out double gain);
+                ScoreBundle(model, i, out int first, out double cost, out double gain);
                 if (first < 0 || cost <= 0 || gain <= baseRate * 1e-9)
                 {
                     continue;
@@ -447,7 +447,7 @@ namespace Driftward.Tests.Balance
 
             // Working toward the next unlock is worth it when it's cheap next
             // to the best bundle, or when nothing else earns anything.
-            int unlockStep = NextUnlockStep(model);
+            int unlockStep = FindNextUnlockStep(model);
             if (unlockStep >= 0 && (bestFirst < 0 || model.GetCost(unlockStep) * 2 < bestCost))
             {
                 return model.CanAfford(unlockStep) ? unlockStep : -1;
@@ -455,9 +455,9 @@ namespace Driftward.Tests.Balance
 
             // A slow project the next level needs: buy what feeds it when
             // that's cheap next to the best bundle.
-            if (ColonyGoals.ProjectIsHoldingUpTheColony(model))
+            if (ColonyGoals.IsProjectHoldingUpColony(model))
             {
-                int feeder = ColonyGoals.FeederOf(model, model.CurrentProject);
+                int feeder = ColonyGoals.FindBestFeeder(model, model.CurrentProject);
                 if (feeder >= 0 && (bestFirst < 0 || model.GetCost(feeder) * 2 < bestCost))
                 {
                     return model.CanAfford(feeder) ? feeder : -1;
@@ -489,9 +489,9 @@ namespace Driftward.Tests.Balance
         │      cost    double   whole bundle
         │      gain    double   credits/sec gained
         */
-        private void Plan(ColonyEconomyModel model, int target, out int first, out double cost, out double gain)
+        private void ScoreBundle(ColonyEconomyModel model, int target, out int first, out double cost, out double gain)
         {
-            ColonyEconomyModel copy = Copy(model, double.MaxValue / 4);
+            ColonyEconomyModel copy = MakeCopy(model, double.MaxValue / 4);
             double startRate = copy.CreditsPerSecond;
             first = -1;
             cost = 0;
@@ -511,7 +511,7 @@ namespace Driftward.Tests.Balance
                 }
 
                 cost += price;
-                next = SupplierForWorstShortage(copy);
+                next = FindSupplierForWorstShortage(copy);
             }
 
             gain = copy.CreditsPerSecond - startRate;
@@ -523,20 +523,20 @@ namespace Driftward.Tests.Balance
         ├─ example ───────────────────────────────────────
         │      nothing short  →  -1
         */
-        private static int SupplierForWorstShortage(ColonyEconomyModel model)
+        private static int FindSupplierForWorstShortage(ColonyEconomyModel model)
         {
             ResourceType? worst = null;
             double lowest = 0.999;
-            foreach (ResourceType r in Resources)
+            foreach (ResourceType resource in Resources)
             {
-                if (model.GetDemand(r) > 0 && model.GetSatisfaction(r) < lowest)
+                if (model.GetDemand(resource) > 0 && model.GetSatisfaction(resource) < lowest)
                 {
-                    lowest = model.GetSatisfaction(r);
-                    worst = r;
+                    lowest = model.GetSatisfaction(resource);
+                    worst = resource;
                 }
             }
 
-            return worst == null ? -1 : ColonyGoals.BestMakerOf(model, worst.Value);
+            return worst == null ? -1 : ColonyGoals.FindBestMaker(model, worst.Value);
         }
 
         /*
@@ -545,22 +545,22 @@ namespace Driftward.Tests.Balance
         ├─ example ───────────────────────────────────────
         │      everything unlocked  →  -1
         */
-        private static int NextUnlockStep(ColonyEconomyModel model)
+        private static int FindNextUnlockStep(ColonyEconomyModel model)
         {
             for (int i = 0; i < model.BuildingCount; i++)
             {
                 if (model.IsPurchasable(i) && !model.IsUnlocked(i) && !model.IsWaitingForLevel(i))
                 {
-                    return model.PreviousPurchasable(i);
+                    return model.FindPreviousPurchasable(i);
                 }
             }
 
             return -1;
         }
 
-        private ColonyEconomyModel Copy(ColonyEconomyModel model, double credits)
+        private ColonyEconomyModel MakeCopy(ColonyEconomyModel model, double credits)
         {
-            Save.ColonySaveData data = model.ToSaveData(DateTime.UtcNow);
+            Save.ColonySaveData data = model.CreateSaveData(DateTime.UtcNow);
             data.credits = credits;
             ColonyEconomyModel copy = new ColonyEconomyModel(settings, buildings, rules, Modifiers);
             copy.LoadFrom(data);
@@ -569,87 +569,87 @@ namespace Driftward.Tests.Balance
 
         // ─── report ──────────────────────────────────────────────────────
 
-        public string Describe(Result r)
+        public string Describe(Result result)
         {
-            StringBuilder s = new StringBuilder();
-            s.AppendLine($"Strategy: {r.Strategy} ({r.Seconds / 60} simulated minutes, {r.Purchases} purchases)");
-            s.AppendLine("  Building           unlocked   first bought   owned at end");
-            foreach (BuildingDefinition b in buildings)
+            StringBuilder report = new StringBuilder();
+            report.AppendLine($"Strategy: {result.Strategy} ({result.Seconds / 60} simulated minutes, {result.Purchases} purchases)");
+            report.AppendLine("  Building           unlocked   first bought   owned at end");
+            foreach (BuildingDefinition building in buildings)
             {
-                if (!b.purchasable)
+                if (!building.isPurchasable)
                 {
                     continue;
                 }
 
-                s.AppendLine(string.Format(CultureInfo.InvariantCulture, "  {0,-18} {1,8}   {2,12}   {3,6}",
-                    b.displayName, Clock(r.UnlockedAt, b.id), Clock(r.FirstBoughtAt, b.id),
-                    r.FinalCounts.TryGetValue(b.id, out int n) ? n : 0));
+                report.AppendLine(string.Format(CultureInfo.InvariantCulture, "  {0,-18} {1,8}   {2,12}   {3,6}",
+                    building.displayName, FormatTime(result.UnlockedAt, building.id), FormatTime(result.FirstBoughtAt, building.id),
+                    result.FinalCounts.TryGetValue(building.id, out int owned) ? owned : 0));
             }
 
-            s.Append("  Credits/sec:");
-            foreach (KeyValuePair<int, double> kv in r.CreditsPerSecondAtMinute)
+            report.Append("  Credits/sec:");
+            foreach (KeyValuePair<int, double> kv in result.CreditsPerSecondAtMinute)
             {
-                s.Append(string.Format(CultureInfo.InvariantCulture, "  {0}m={1:0.#}", kv.Key, kv.Value));
+                report.Append(string.Format(CultureInfo.InvariantCulture, "  {0}m={1:0.#}", kv.Key, kv.Value));
             }
 
-            s.AppendLine();
+            report.AppendLine();
             if (rules.Levels.Length > 1)
             {
-                s.Append("  Colony level reached:");
+                report.Append("  Colony level reached:");
                 for (int level = 1; level < rules.Levels.Length; level++)
                 {
-                    s.Append(string.Format(CultureInfo.InvariantCulture, "  {0}={1}", rules.Levels[level].displayName,
-                        r.LevelReachedAt.TryGetValue(level, out int at) ? Duration(at) : "never"));
+                    report.Append(string.Format(CultureInfo.InvariantCulture, "  {0}={1}", rules.Levels[level].displayName,
+                        result.LevelReachedAt.TryGetValue(level, out int at) ? FormatDuration(at) : "never"));
                 }
 
-                s.AppendLine();
+                report.AppendLine();
             }
 
             if (rules.Projects.Length > 0)
             {
-                s.Append("  Projects (started / done):");
-                foreach (TerraformProjectDefinition p in rules.Projects)
+                report.Append("  Projects (started / done):");
+                foreach (TerraformProjectDefinition project in rules.Projects)
                 {
-                    s.Append($"  {p.displayName} {Clock(r.ProjectStartedAt, p.id)} / {Clock(r.ProjectDoneAt, p.id)}");
+                    report.Append($"  {project.displayName} {FormatTime(result.ProjectStartedAt, project.id)} / {FormatTime(result.ProjectDoneAt, project.id)}");
                 }
 
-                s.AppendLine();
+                report.AppendLine();
             }
 
-            s.Append("  Population / Happiness:");
-            foreach (KeyValuePair<int, double> kv in r.PopulationAtMinute)
+            report.Append("  Population / Happiness:");
+            foreach (KeyValuePair<int, double> kv in result.PopulationAtMinute)
             {
-                s.Append(string.Format(CultureInfo.InvariantCulture, "  {0}m={1:0}/{2:0}%", kv.Key, kv.Value, 100 * r.HappinessAtMinute[kv.Key]));
+                report.Append(string.Format(CultureInfo.InvariantCulture, "  {0}m={1:0}/{2:0}%", kv.Key, kv.Value, 100 * result.HappinessAtMinute[kv.Key]));
             }
 
-            s.AppendLine();
-            s.AppendLine("  Shortages (share of time short, separate spells, longest spell, lowest level after 1 min, time below 80%):");
+            report.AppendLine();
+            report.AppendLine("  Shortages (share of time short, separate spells, longest spell, lowest level after 1 min, time below 80%):");
             foreach (ResourceType res in Resources)
             {
-                s.AppendLine(string.Format(CultureInfo.InvariantCulture, "    {0,-10} {1,5:0.0}%  {2,4} spells  longest {3,-7}  lowest {4,3:0}%  below 80% for {5}",
-                    res, 100.0 * r.ShortSeconds[res] / r.Seconds, r.ShortSpells[res], Duration(r.LongestShortSpell[res]),
-                    100 * r.LowestSatisfaction[res], Duration(r.BadShortSeconds[res])));
+                report.AppendLine(string.Format(CultureInfo.InvariantCulture, "    {0,-10} {1,5:0.0}%  {2,4} spells  longest {3,-7}  lowest {4,3:0}%  below 80% for {5}",
+                    res, 100.0 * result.ShortSeconds[res] / result.Seconds, result.ShortSpells[res], FormatDuration(result.LongestShortSpell[res]),
+                    100 * result.LowestSatisfaction[res], FormatDuration(result.BadShortSeconds[res])));
             }
 
-            s.Append("  First milestone reached:");
-            foreach (int m in rules.Milestones)
+            report.Append("  First milestone reached:");
+            foreach (int milestone in rules.Milestones)
             {
-                s.Append($"  {m}={Clock(r.FirstMilestoneAt, m)}");
+                report.Append($"  {milestone}={FormatTime(result.FirstMilestoneAt, milestone)}");
             }
 
-            s.AppendLine();
-            s.AppendLine($"  Longest wait between purchases: {Duration(r.LongestWaitFirstHour)} in the first hour, {Duration(r.LongestWaitSeconds)} overall (ending at {Duration(r.LongestWaitEndedAt)})");
-            if (PlaysMinigames(r.Strategy))
+            report.AppendLine();
+            report.AppendLine($"  Longest wait between purchases: {FormatDuration(result.LongestWaitFirstHour)} in the first hour, {FormatDuration(result.LongestWaitSeconds)} overall (ending at {FormatDuration(result.LongestWaitEndedAt)})");
+            if (ShouldPlayMinigames(result.Strategy))
             {
-                double hours = r.Seconds / 3600.0;
-                s.AppendLine(string.Format(CultureInfo.InvariantCulture,
+                double hours = result.Seconds / 3600.0;
+                report.AppendLine(string.Format(CultureInfo.InvariantCulture,
                     "  Crystals: {0} earned ({1:0} an hour, one minigame every {2}), {3} boosts bought, boosts added {4:0.0}% of all credits",
-                    r.CrystalsEarned, r.CrystalsEarned / hours, Duration(MinigameEverySeconds), r.BoostsBought,
-                    r.TotalCredits > 0 ? 100 * r.BoostCredits / r.TotalCredits : 0));
+                    result.CrystalsEarned, result.CrystalsEarned / hours, FormatDuration(MinigameEverySeconds), result.BoostsBought,
+                    result.TotalCredits > 0 ? 100 * result.BoostCredits / result.TotalCredits : 0));
             }
 
-            AppendTimeline(s, r);
-            return s.ToString();
+            WriteTimeline(report, result);
+            return report.ToString();
         }
 
         public const int TimelineMinutes = 120;
@@ -658,9 +658,9 @@ namespace Driftward.Tests.Balance
         ┏━ NewThing ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
         ┃  marks something new for the player at a moment
         ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-        ┃      Seconds   int
-        ┃      What      string   unlock, level or project
-        ┃      Counts    bool     false for project starts
+        ┃      Seconds     int
+        ┃      What        string   unlock, level or project
+        ┃      IsCounted   bool     false for project starts
         ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
         ┃      BalanceSimulator.Timeline   one per event
         */
@@ -670,27 +670,27 @@ namespace Driftward.Tests.Balance
             {
                 Seconds = seconds;
                 What = what;
-                Counts = counts;
+                IsCounted = counts;
             }
 
             public int Seconds { get; }
             public string What { get; }
-            public bool Counts { get; }
+            public bool IsCounted { get; }
         }
 
-        public List<NewThing> Timeline(Result r)
+        public List<NewThing> BuildTimeline(Result result)
         {
             List<NewThing> things = new List<NewThing>();
             int end = TimelineMinutes * 60;
-            foreach (BuildingDefinition b in buildings)
+            foreach (BuildingDefinition building in buildings)
             {
-                if (b.purchasable && r.UnlockedAt.TryGetValue(b.id, out int t) && t > 0 && t <= end)
+                if (building.isPurchasable && result.UnlockedAt.TryGetValue(building.id, out int unlockedAt) && unlockedAt > 0 && unlockedAt <= end)
                 {
-                    things.Add(new NewThing(t, b.displayName, true));
+                    things.Add(new NewThing(unlockedAt, building.displayName, true));
                 }
             }
 
-            foreach (KeyValuePair<int, int> kv in r.LevelReachedAt)
+            foreach (KeyValuePair<int, int> kv in result.LevelReachedAt)
             {
                 if (kv.Value <= end)
                 {
@@ -698,20 +698,20 @@ namespace Driftward.Tests.Balance
                 }
             }
 
-            foreach (TerraformProjectDefinition p in rules.Projects)
+            foreach (TerraformProjectDefinition project in rules.Projects)
             {
-                if (r.ProjectStartedAt.TryGetValue(p.id, out int started) && started <= end)
+                if (result.ProjectStartedAt.TryGetValue(project.id, out int started) && started <= end)
                 {
-                    things.Add(new NewThing(started, $"({p.displayName} started)", false));
+                    things.Add(new NewThing(started, $"({project.displayName} started)", false));
                 }
 
-                if (r.ProjectDoneAt.TryGetValue(p.id, out int done) && done <= end)
+                if (result.ProjectDoneAt.TryGetValue(project.id, out int done) && done <= end)
                 {
-                    things.Add(new NewThing(done, $"{p.displayName} done", true));
+                    things.Add(new NewThing(done, $"{project.displayName} done", true));
                 }
             }
 
-            return things.OrderBy(x => x.Seconds).ThenBy(x => x.Counts ? 0 : 1).ToList();
+            return things.OrderBy(x => x.Seconds).ThenBy(x => x.IsCounted ? 0 : 1).ToList();
         }
 
         /*
@@ -720,14 +720,14 @@ namespace Driftward.Tests.Balance
         ├─ example ───────────────────────────────────────
         │      new things at 300 s and 900 s only  →  (300, 900)
         */
-        public (int from, int to) BiggestGap(Result r)
+        public (int from, int to) FindBiggestGap(Result result)
         {
             int end = TimelineMinutes * 60;
             int last = 0;
             (int from, int to) biggest = (0, 0);
-            foreach (NewThing thing in Timeline(r))
+            foreach (NewThing thing in BuildTimeline(result))
             {
-                if (!thing.Counts)
+                if (!thing.IsCounted)
                 {
                     continue;
                 }
@@ -740,9 +740,9 @@ namespace Driftward.Tests.Balance
                 last = thing.Seconds;
             }
 
-            if (Math.Min(end, r.Seconds) - last > biggest.to - biggest.from)
+            if (Math.Min(end, result.Seconds) - last > biggest.to - biggest.from)
             {
-                biggest = (last, Math.Min(end, r.Seconds));
+                biggest = (last, Math.Min(end, result.Seconds));
             }
 
             return biggest;
@@ -750,22 +750,22 @@ namespace Driftward.Tests.Balance
 
         // "New things, first 2 hours:" with one line per minute something
         // happened, then the biggest gap.
-        private void AppendTimeline(StringBuilder s, Result r)
+        private void WriteTimeline(StringBuilder report, Result result)
         {
-            s.AppendLine($"  New things, first {TimelineMinutes / 60} hours (unlocks, levels, finished projects):");
-            foreach (IGrouping<int, NewThing> minute in Timeline(r).GroupBy(x => x.Seconds / 60))
+            report.AppendLine($"  New things, first {TimelineMinutes / 60} hours (unlocks, levels, finished projects):");
+            foreach (IGrouping<int, NewThing> minute in BuildTimeline(result).GroupBy(x => x.Seconds / 60))
             {
-                s.AppendLine($"    {minute.Key,4}m  {string.Join(", ", minute.Select(x => x.What))}");
+                report.AppendLine($"    {minute.Key,4}m  {string.Join(", ", minute.Select(x => x.What))}");
             }
 
-            (int from, int to) gap = BiggestGap(r);
-            s.AppendLine($"  Biggest gap with nothing new: {Duration(gap.to - gap.from)} (from {Duration(gap.from)} to {Duration(gap.to)})");
+            (int from, int to) gap = FindBiggestGap(result);
+            report.AppendLine($"  Biggest gap with nothing new: {FormatDuration(gap.to - gap.from)} (from {FormatDuration(gap.from)} to {FormatDuration(gap.to)})");
         }
 
-        private static string Clock<TKey>(Dictionary<TKey, int> times, TKey key) =>
-            times.TryGetValue(key, out int t) ? Duration(t) : "never";
+        private static string FormatTime<TKey>(Dictionary<TKey, int> times, TKey key) =>
+            times.TryGetValue(key, out int seconds) ? FormatDuration(seconds) : "never";
 
-        public static string Duration(int seconds) =>
+        public static string FormatDuration(int seconds) =>
             seconds < 60 ? $"{seconds}s" : $"{seconds / 60}m{seconds % 60:00}s";
     }
 }

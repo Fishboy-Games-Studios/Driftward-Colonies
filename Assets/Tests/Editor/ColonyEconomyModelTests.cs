@@ -21,41 +21,41 @@ namespace Driftward.Tests
     // doesn't break them.
     public class ColonyEconomyModelTests
     {
-        private static EconomySettings Settings(double startingCredits = 50) => new EconomySettings
+        private static EconomySettings MakeSettings(double startingCredits = 50) => new EconomySettings
         {
             startingCredits = startingCredits,
             maxOfflineHours = 8,
         };
 
-        private static ResourceAmount A(ResourceType r, double amount) => new ResourceAmount(r, amount);
+        private static ResourceAmount MakeAmount(ResourceType resource, double amount) => new ResourceAmount(resource, amount);
 
-        private static List<ResourceAmount> L(params ResourceAmount[] items) => new List<ResourceAmount>(items);
+        private static List<ResourceAmount> MakeAmounts(params ResourceAmount[] items) => new List<ResourceAmount>(items);
 
-        private static BuildingDefinition B(string id, double cost, double growth, List<ResourceAmount> uses, List<ResourceAmount> makes, double credits = 0) =>
+        private static BuildingDefinition MakeBuilding(string id, double cost, double growth, List<ResourceAmount> uses, List<ResourceAmount> makes, double credits = 0) =>
             new BuildingDefinition { id = id, displayName = id, baseCost = cost, costGrowth = growth, uses = uses, makes = makes, creditsPerSecond = credits };
 
         // A small copy of the real chain: HQ, then Solar -> Ice -> Farm -> Hab.
-        private static List<BuildingDefinition> Colony() => new List<BuildingDefinition>
+        private static List<BuildingDefinition> MakeRoster() => new List<BuildingDefinition>
         {
-            new BuildingDefinition { id = "hq", displayName = "HQ", purchasable = false, startingCount = 1, creditsPerSecond = 3 },
-            B("solar", 10, 1.12, L(), L(A(ResourceType.Sunlight, 4))),
-            B("ice", 25, 1.13, L(A(ResourceType.Sunlight, 2)), L(A(ResourceType.Water, 3))),
-            B("farm", 60, 1.13, L(A(ResourceType.Sunlight, 2), A(ResourceType.Water, 2)), L(A(ResourceType.Harvest, 3))),
-            B("hab", 150, 1.14, L(A(ResourceType.Sunlight, 1), A(ResourceType.Water, 1), A(ResourceType.Harvest, 2)), L(A(ResourceType.Colonists, 5)), 10),
+            new BuildingDefinition { id = "hq", displayName = "HQ", isPurchasable = false, startingCount = 1, creditsPerSecond = 3 },
+            MakeBuilding("solar", 10, 1.12, MakeAmounts(), MakeAmounts(MakeAmount(ResourceType.Sunlight, 4))),
+            MakeBuilding("ice", 25, 1.13, MakeAmounts(MakeAmount(ResourceType.Sunlight, 2)), MakeAmounts(MakeAmount(ResourceType.Water, 3))),
+            MakeBuilding("farm", 60, 1.13, MakeAmounts(MakeAmount(ResourceType.Sunlight, 2), MakeAmount(ResourceType.Water, 2)), MakeAmounts(MakeAmount(ResourceType.Harvest, 3))),
+            MakeBuilding("hab", 150, 1.14, MakeAmounts(MakeAmount(ResourceType.Sunlight, 1), MakeAmount(ResourceType.Water, 1), MakeAmount(ResourceType.Harvest, 2)), MakeAmounts(MakeAmount(ResourceType.Colonists, 5)), 10),
         };
 
         // A plain chain for checking slowdowns: Gen makes Power, Pump turns it
         // into Water, Grow turns that into Food, Eat turns that into credits.
-        private static List<BuildingDefinition> Chain() => new List<BuildingDefinition>
+        private static List<BuildingDefinition> MakeChainRoster() => new List<BuildingDefinition>
         {
-            B("gen", 1, 1, L(), L(A(ResourceType.Sunlight, 2))),
-            B("pump", 1, 1, L(A(ResourceType.Sunlight, 2)), L(A(ResourceType.Water, 2))),
-            B("grow", 1, 1, L(A(ResourceType.Water, 2)), L(A(ResourceType.Harvest, 2))),
-            B("eat", 1, 1, L(A(ResourceType.Harvest, 2)), L(), 10),
+            MakeBuilding("gen", 1, 1, MakeAmounts(), MakeAmounts(MakeAmount(ResourceType.Sunlight, 2))),
+            MakeBuilding("pump", 1, 1, MakeAmounts(MakeAmount(ResourceType.Sunlight, 2)), MakeAmounts(MakeAmount(ResourceType.Water, 2))),
+            MakeBuilding("grow", 1, 1, MakeAmounts(MakeAmount(ResourceType.Water, 2)), MakeAmounts(MakeAmount(ResourceType.Harvest, 2))),
+            MakeBuilding("eat", 1, 1, MakeAmounts(MakeAmount(ResourceType.Harvest, 2)), MakeAmounts(), 10),
         };
 
-        private static ColonyEconomyModel NewModel(List<BuildingDefinition> roster = null, double credits = 50) =>
-            new ColonyEconomyModel(Settings(credits), roster ?? Colony());
+        private static ColonyEconomyModel MakeModel(List<BuildingDefinition> roster = null, double credits = 50) =>
+            new ColonyEconomyModel(MakeSettings(credits), roster ?? MakeRoster());
 
         /*
         ┌─ ColonyEconomyModelTests ───────────────────────
@@ -87,7 +87,7 @@ namespace Driftward.Tests
         [Test]
         public void A_new_game_starts_with_50_credits_and_the_HQ()
         {
-            ColonyEconomyModel model = NewModel();
+            ColonyEconomyModel model = MakeModel();
             Assert.That(model.Credits, Is.EqualTo(50).Within(1e-9));
             Assert.That(model.GetOwned(0), Is.EqualTo(1));
             Assert.That(model.CreditsPerSecond, Is.EqualTo(3).Within(1e-9));
@@ -98,7 +98,7 @@ namespace Driftward.Tests
         [Test]
         public void The_HQ_cannot_be_bought()
         {
-            ColonyEconomyModel model = NewModel(credits: 1e9);
+            ColonyEconomyModel model = MakeModel(credits: 1e9);
             Assert.That(model.IsPurchasable(0), Is.False);
             Assert.That(model.CanAfford(0), Is.False);
             Assert.That(model.TryBuy(0), Is.False);
@@ -108,7 +108,7 @@ namespace Driftward.Tests
         [Test]
         public void An_empty_catalog_still_works()
         {
-            ColonyEconomyModel model = new ColonyEconomyModel(Settings(), null);
+            ColonyEconomyModel model = new ColonyEconomyModel(MakeSettings(), null);
             Assert.That(model.BuildingCount, Is.EqualTo(0));
             Assert.That(model.CreditsPerSecond, Is.EqualTo(0));
             Assert.That(model.TryBuy(0), Is.False);
@@ -119,7 +119,7 @@ namespace Driftward.Tests
         [Test]
         public void Satisfaction_is_supply_over_demand_capped_at_100_percent()
         {
-            ColonyEconomyModel model = NewModel();
+            ColonyEconomyModel model = MakeModel();
             SetCounts(model, 0, ("solar", 1), ("ice", 4)); // 4 Power made, 8 needed.
             Assert.That(model.GetSupply(ResourceType.Sunlight), Is.EqualTo(4).Within(1e-9));
             Assert.That(model.GetDemand(ResourceType.Sunlight), Is.EqualTo(8).Within(1e-9));
@@ -132,7 +132,7 @@ namespace Driftward.Tests
         [Test]
         public void Something_nobody_uses_counts_as_satisfied()
         {
-            ColonyEconomyModel model = NewModel();
+            ColonyEconomyModel model = MakeModel();
             Assert.That(model.GetDemand(ResourceType.Ore), Is.EqualTo(0));
             Assert.That(model.GetSatisfaction(ResourceType.Ore), Is.EqualTo(1));
         }
@@ -140,7 +140,7 @@ namespace Driftward.Tests
         [Test]
         public void A_building_runs_at_its_scarcest_input()
         {
-            ColonyEconomyModel model = NewModel();
+            ColonyEconomyModel model = MakeModel();
             // Power: 8 made, 4 needed (fine). Water: none made, 2 needed (0%).
             SetCounts(model, 0, ("solar", 2), ("farm", 1));
             Assert.That(model.GetEfficiency(3), Is.EqualTo(0).Within(1e-9));
@@ -153,7 +153,7 @@ namespace Driftward.Tests
         [Test]
         public void A_power_shortage_slows_water_then_food_then_credits()
         {
-            ColonyEconomyModel model = NewModel(Chain());
+            ColonyEconomyModel model = MakeModel(MakeChainRoster());
             SetCounts(model, 0, ("gen", 1), ("pump", 2), ("grow", 2), ("eat", 2));
 
             // Power: 2 made, 4 needed, so pumps run at 50%.
@@ -177,9 +177,9 @@ namespace Driftward.Tests
         [Test]
         public void Rates_are_the_same_whatever_order_the_catalog_is_in()
         {
-            List<BuildingDefinition> reversed = Chain();
+            List<BuildingDefinition> reversed = MakeChainRoster();
             reversed.Reverse();
-            ColonyEconomyModel model = NewModel(reversed);
+            ColonyEconomyModel model = MakeModel(reversed);
             SetCounts(model, 0, ("gen", 1), ("pump", 2), ("grow", 2), ("eat", 2));
             Assert.That(model.CreditsPerSecond, Is.EqualTo(10).Within(1e-9));
         }
@@ -187,7 +187,7 @@ namespace Driftward.Tests
         [Test]
         public void A_fed_hab_dome_earns_its_credits()
         {
-            ColonyEconomyModel model = NewModel();
+            ColonyEconomyModel model = MakeModel();
             // Enough of everything for one Hab Dome: Power 4+... made 12, needed 2+2+1 = 5.
             SetCounts(model, 0, ("solar", 3), ("ice", 1), ("farm", 1), ("hab", 1));
             Assert.That(model.GetEfficiency(4), Is.EqualTo(1).Within(1e-9));
@@ -200,7 +200,7 @@ namespace Driftward.Tests
         [Test]
         public void Buying_is_refused_when_player_cannot_afford_it()
         {
-            ColonyEconomyModel model = NewModel(credits: 9);
+            ColonyEconomyModel model = MakeModel(credits: 9);
             Assert.That(model.TryBuy(1), Is.False);
             Assert.That(model.GetOwned(1), Is.EqualTo(0));
             Assert.That(model.Credits, Is.EqualTo(9).Within(1e-9));
@@ -209,7 +209,7 @@ namespace Driftward.Tests
         [Test]
         public void A_bad_building_number_buys_nothing()
         {
-            ColonyEconomyModel model = NewModel(credits: 1000);
+            ColonyEconomyModel model = MakeModel(credits: 1000);
             Assert.That(model.TryBuy(-1), Is.False);
             Assert.That(model.TryBuy(99), Is.False);
             Assert.That(model.Credits, Is.EqualTo(1000).Within(1e-9));
@@ -218,7 +218,7 @@ namespace Driftward.Tests
         [Test]
         public void Each_building_costs_more_than_the_last()
         {
-            ColonyEconomyModel model = NewModel(credits: 1000);
+            ColonyEconomyModel model = MakeModel(credits: 1000);
             Assert.That(model.GetCost(1), Is.EqualTo(10).Within(1e-9));
             Buy(model, 1, 1);
             Assert.That(model.GetCost(1), Is.EqualTo(11.2).Within(1e-9));
@@ -232,7 +232,7 @@ namespace Driftward.Tests
         [Test]
         public void The_first_buyable_building_is_always_unlocked()
         {
-            ColonyEconomyModel model = NewModel();
+            ColonyEconomyModel model = MakeModel();
             Assert.That(model.IsUnlocked(0), Is.True, "the HQ is always shown");
             Assert.That(model.IsUnlocked(1), Is.True);
             Assert.That(model.IsUnlocked(2), Is.False);
@@ -241,7 +241,7 @@ namespace Driftward.Tests
         [Test]
         public void The_next_building_unlocks_at_3_of_the_one_before()
         {
-            ColonyEconomyModel model = NewModel(credits: 1e6);
+            ColonyEconomyModel model = MakeModel(credits: 1e6);
             Buy(model, 1, 2);
             Assert.That(model.IsUnlocked(2), Is.False);
             Assert.That(model.TryBuy(2), Is.False, "a locked building can't be bought");
@@ -257,7 +257,7 @@ namespace Driftward.Tests
         [Test]
         public void An_owned_building_stays_unlocked_if_the_rule_changes()
         {
-            ColonyEconomyModel model = NewModel();
+            ColonyEconomyModel model = MakeModel();
             SetCounts(model, 0, ("farm", 2));
             Assert.That(model.IsUnlocked(3), Is.True);
         }
@@ -265,7 +265,7 @@ namespace Driftward.Tests
         [Test]
         public void The_unlock_count_comes_from_the_rules()
         {
-            ColonyEconomyModel model = new ColonyEconomyModel(Settings(1e6), Colony(), new BuildingRules(1, new[] { 25 }));
+            ColonyEconomyModel model = new ColonyEconomyModel(MakeSettings(1e6), MakeRoster(), new BuildingRules(1, new[] { 25 }));
             Buy(model, 1, 1);
             Assert.That(model.IsUnlocked(2), Is.True);
         }
@@ -284,7 +284,7 @@ namespace Driftward.Tests
         [TestCase(300, 16)]
         public void Milestones_at_25_50_100_200_each_double_output(int count, double expectedMultiplier)
         {
-            ColonyEconomyModel model = NewModel(Chain());
+            ColonyEconomyModel model = MakeModel(MakeChainRoster());
             SetCounts(model, 0, ("gen", count));
 
             Assert.That(model.GetMultiplier(0), Is.EqualTo(expectedMultiplier).Within(1e-9));
@@ -294,7 +294,7 @@ namespace Driftward.Tests
         [Test]
         public void Milestones_double_credits_too()
         {
-            ColonyEconomyModel model = NewModel(Chain());
+            ColonyEconomyModel model = MakeModel(MakeChainRoster());
             SetCounts(model, 0, ("gen", 50), ("pump", 50), ("grow", 50), ("eat", 25));
             // Food is plentiful, so all 25 eaters run fully: 25 x 10 x2 bonus.
             Assert.That(model.CreditsPerSecond, Is.EqualTo(25 * 10 * 2).Within(1e-9));
@@ -309,7 +309,7 @@ namespace Driftward.Tests
         [TestCase(200, -1, 1f)]
         public void Shows_the_next_bonus_and_progress_to_it(int count, int expectedNext, float expectedProgress)
         {
-            ColonyEconomyModel model = NewModel(Chain());
+            ColonyEconomyModel model = MakeModel(MakeChainRoster());
             SetCounts(model, 0, ("gen", count));
             Assert.That(model.GetNextMilestone(0), Is.EqualTo(expectedNext));
             Assert.That(model.GetMilestoneProgress(0), Is.EqualTo(expectedProgress).Within(1e-6));
@@ -327,7 +327,7 @@ namespace Driftward.Tests
         [Test]
         public void Offline_earnings_pay_credits_per_second_for_time_away()
         {
-            ColonyEconomyModel model = NewModel();
+            ColonyEconomyModel model = MakeModel();
             SetCounts(model, 0, ("solar", 3), ("ice", 1), ("farm", 1), ("hab", 1)); // 13 credits/sec
             double earned = model.ApplyOfflineEarnings(TimeSpan.FromMinutes(10));
             Assert.That(earned, Is.EqualTo(13 * 600).Within(1e-6));
@@ -337,7 +337,7 @@ namespace Driftward.Tests
         [Test]
         public void Offline_earnings_are_capped_at_8_hours()
         {
-            ColonyEconomyModel model = NewModel(credits: 0);
+            ColonyEconomyModel model = MakeModel(credits: 0);
             double earned = model.ApplyOfflineEarnings(TimeSpan.FromDays(3));
             Assert.That(earned, Is.EqualTo(3 * 8 * 3600).Within(1e-6));
         }
@@ -345,7 +345,7 @@ namespace Driftward.Tests
         [Test]
         public void Clock_moved_backwards_earns_nothing()
         {
-            ColonyEconomyModel model = NewModel(credits: 0);
+            ColonyEconomyModel model = MakeModel(credits: 0);
             Assert.That(model.ApplyOfflineEarnings(TimeSpan.FromHours(-2)), Is.EqualTo(0));
             Assert.That(model.Credits, Is.EqualTo(0));
         }
@@ -358,17 +358,17 @@ namespace Driftward.Tests
             string path = Path.Combine(Path.GetTempPath(), $"driftward_test_{Guid.NewGuid():N}.json");
             try
             {
-                ColonyEconomyModel model = NewModel(credits: 500);
+                ColonyEconomyModel model = MakeModel(credits: 500);
                 Buy(model, 1, 3);
                 Buy(model, 2, 1);
                 DateTime savedAt = new DateTime(2026, 12, 14, 12, 0, 0, DateTimeKind.Utc);
 
-                SaveSystem.Save(model.ToSaveData(savedAt), path);
+                SaveSystem.Save(model.CreateSaveData(savedAt), path);
                 // Save a second time to exercise replacing an existing file.
-                SaveSystem.Save(model.ToSaveData(savedAt), path);
+                SaveSystem.Save(model.CreateSaveData(savedAt), path);
                 ColonySaveData loaded = SaveSystem.Load(path);
 
-                ColonyEconomyModel restored = NewModel();
+                ColonyEconomyModel restored = MakeModel();
                 restored.LoadFrom(loaded);
                 Assert.That(restored.Credits, Is.EqualTo(model.Credits).Within(1e-9));
                 Assert.That(restored.GetOwned(1), Is.EqualTo(3));
@@ -379,21 +379,21 @@ namespace Driftward.Tests
             }
             finally
             {
-                SaveSystem.Delete(path);
+                SaveSystem.RemoveSave(path);
             }
         }
 
         [Test]
         public void Saves_still_load_after_the_catalog_is_reordered()
         {
-            ColonyEconomyModel model = NewModel(credits: 500);
+            ColonyEconomyModel model = MakeModel(credits: 500);
             Buy(model, 1, 3);
             Buy(model, 2, 1);
-            ColonySaveData data = model.ToSaveData(DateTime.UtcNow);
+            ColonySaveData data = model.CreateSaveData(DateTime.UtcNow);
 
-            List<BuildingDefinition> reordered = Colony();
+            List<BuildingDefinition> reordered = MakeRoster();
             reordered.Reverse();
-            ColonyEconomyModel restored = NewModel(reordered);
+            ColonyEconomyModel restored = MakeModel(reordered);
             restored.LoadFrom(data);
 
             Assert.That(restored.GetDefinition(3).id, Is.EqualTo("solar"));
@@ -404,7 +404,7 @@ namespace Driftward.Tests
         [Test]
         public void Buildings_missing_from_the_catalog_are_skipped_on_load()
         {
-            ColonyEconomyModel model = NewModel();
+            ColonyEconomyModel model = MakeModel();
             SetCounts(model, 5, ("removed_building", 7), ("solar", 3));
             Assert.That(model.GetOwned(1), Is.EqualTo(3));
             Assert.That(model.Credits, Is.EqualTo(5).Within(1e-9));
@@ -413,7 +413,7 @@ namespace Driftward.Tests
         [Test]
         public void The_HQ_count_is_never_taken_from_a_save()
         {
-            ColonyEconomyModel model = NewModel();
+            ColonyEconomyModel model = MakeModel();
             SetCounts(model, 0, ("hq", 40));
             Assert.That(model.GetOwned(0), Is.EqualTo(1));
         }
@@ -426,7 +426,7 @@ namespace Driftward.Tests
                 "{\"version\":1,\"credits\":50.0,\"upgradeLevel\":3,\"savedAtUtcTicks\":639013248000000000}";
             ColonySaveData data = UnityEngine.JsonUtility.FromJson<ColonySaveData>(version1Json);
 
-            ColonyEconomyModel model = NewModel();
+            ColonyEconomyModel model = MakeModel();
             model.LoadFrom(data);
 
             Assert.That(model.Credits, Is.EqualTo(50 + 10 + 11.5 + 13.225).Within(1e-9));
@@ -447,24 +447,24 @@ namespace Driftward.Tests
         [Test]
         public void A_building_row_explains_what_it_uses_and_makes()
         {
-            List<BuildingDefinition> colony = Colony();
-            Assert.That(BuildingRow.FlowLine(colony[1]), Is.EqualTo("Makes 4 Sunlight /sec each"));
-            Assert.That(BuildingRow.FlowLine(colony[3]), Is.EqualTo("Uses 2 Sunlight, 2 Water  ->  Makes 3 Harvest /sec each"));
-            Assert.That(BuildingRow.FlowLine(colony[4]),
+            List<BuildingDefinition> colony = MakeRoster();
+            Assert.That(BuildingRow.FormatFlowLine(colony[1]), Is.EqualTo("Makes 4 Sunlight /sec each"));
+            Assert.That(BuildingRow.FormatFlowLine(colony[3]), Is.EqualTo("Uses 2 Sunlight, 2 Water  ->  Makes 3 Harvest /sec each"));
+            Assert.That(BuildingRow.FormatFlowLine(colony[4]),
                 Is.EqualTo("Uses 1 Sunlight, 1 Water, 2 Harvest  ->  Makes 5 Colonists, 10 credits /sec each"));
         }
 
         [Test]
         public void The_resource_bar_is_red_when_short_and_green_when_not()
         {
-            ColonyEconomyModel model = NewModel();
+            ColonyEconomyModel model = MakeModel();
             SetCounts(model, 0, ("solar", 1), ("ice", 4));
-            string line = ColonyHUD.ResourceLine(model);
+            string line = ColonyHUD.FormatResourceLine(model);
             StringAssert.Contains("<color=#C62828>Sunlight 4/8</color>", line);
             StringAssert.Contains("<color=#666666>Water 6</color>", line);
 
             SetCounts(model, 0, ("solar", 2), ("ice", 4));
-            StringAssert.Contains("<color=#1E8A3E>Sunlight 8/8</color>", ColonyHUD.ResourceLine(model));
+            StringAssert.Contains("<color=#1E8A3E>Sunlight 8/8</color>", ColonyHUD.FormatResourceLine(model));
         }
 
         [TestCase(0, "0")]
@@ -492,7 +492,7 @@ namespace Driftward.Tests
         [Test]
         public void Welcome_back_message_shows_time_and_earnings()
         {
-            string message = ColonyHUD.WelcomeBackMessage(7500, TimeSpan.FromMinutes(125));
+            string message = ColonyHUD.FormatWelcomeBackMessage(7500, TimeSpan.FromMinutes(125));
             Assert.That(message, Is.EqualTo("Welcome back!\nYou were away 2h 5m\nand earned 7.50K credits."));
         }
     }

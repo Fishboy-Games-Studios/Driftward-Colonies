@@ -51,7 +51,7 @@ namespace Driftward.Tests.Minigames
             Assert.That(schedule.IsOffering, Is.False);
             Assert.That(expired, Is.True);
             Assert.That(schedule.SecondsUntilOffer, Is.InRange(8 * 60f, 12 * 60f));
-            Assert.That(schedule.Accept(), Is.EqualTo(-1), "too late to tap it");
+            Assert.That(schedule.StartOfferedGame(), Is.EqualTo(-1), "too late to tap it");
         }
 
         [Test]
@@ -60,14 +60,14 @@ namespace Driftward.Tests.Minigames
             MinigameSchedule schedule = new MinigameSchedule(3, seed: 5);
             schedule.SkipWait();
             schedule.Tick(0.1f);
-            int first = schedule.Accept();
+            int first = schedule.StartOfferedGame();
             Assert.That(first, Is.InRange(0, 2));
             Assert.That(schedule.IsPlaying, Is.True);
 
             schedule.Tick(3600);
             Assert.That(schedule.IsOffering, Is.False, "the clock stops during a round");
 
-            schedule.RoundOver();
+            schedule.StopPlaying();
             Assert.That(schedule.IsPlaying, Is.False);
             Assert.That(schedule.SecondsUntilOffer, Is.InRange(8 * 60f, 12 * 60f));
         }
@@ -81,10 +81,10 @@ namespace Driftward.Tests.Minigames
             {
                 schedule.SkipWait();
                 schedule.Tick(0.1f);
-                int game = schedule.Accept();
+                int game = schedule.StartOfferedGame();
                 Assert.That(game, Is.Not.EqualTo(last));
                 last = game;
-                schedule.RoundOver();
+                schedule.StopPlaying();
             }
         }
 

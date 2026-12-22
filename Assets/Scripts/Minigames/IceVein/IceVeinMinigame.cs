@@ -23,9 +23,9 @@ namespace Driftward.Minigames
     ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      Blocks   const int   8
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      HitsFor(int)   →  int
-    ┃      TotalHits()    →  int
-    ┃      Score(int)     →  float
+    ┃      GetHitsFor(int)  →  int
+    ┃      GetTotalHits()   →  int
+    ┃      Score(int)       →  float
     */
     public static class IceVeinRules
     {
@@ -37,14 +37,14 @@ namespace Driftward.Minigames
         ├─ example ───────────────────────────────────────
         │      block 0  →  2; block 2  →  3
         */
-        public static int HitsFor(int i) => i % 3 == 2 ? 3 : 2;
+        public static int GetHitsFor(int i) => i % 3 == 2 ? 3 : 2;
 
-        public static int TotalHits()
+        public static int GetTotalHits()
         {
             int total = 0;
             for (int i = 0; i < Blocks; i++)
             {
-                total += HitsFor(i);
+                total += GetHitsFor(i);
             }
 
             return total;
@@ -56,7 +56,7 @@ namespace Driftward.Minigames
         ├─ example ───────────────────────────────────────
         │      9 of 18 taps  →  0.5
         */
-        public static float Score(int hits) => Mathf.Clamp01(hits / (float)TotalHits());
+        public static float Score(int hits) => Mathf.Clamp01(hits / (float)GetTotalHits());
     }
 
     /*
@@ -86,17 +86,17 @@ namespace Driftward.Minigames
         {
             current = hitsOnCurrent = hits = 0;
             blocks.Clear();
-            MinigameLook.Backdrop(Area, "Rock", Theme.Hex("#4a3f44"));
-            float h = Area.rect.height / IceVeinRules.Blocks;
+            MinigameLook.AddBackdrop(Area, "Rock", Theme.Hex("#4a3f44"));
+            float blockHeight = Area.rect.height / IceVeinRules.Blocks;
             for (int i = 0; i < IceVeinRules.Blocks; i++)
             {
                 // The vein zig-zags so the thumb has to move a little.
                 float x = (i % 2 == 0 ? -1 : 1) * Area.rect.width * 0.15f;
-                float y = Area.rect.height / 2 - h * (i + 0.5f);
+                float y = Area.rect.height / 2 - blockHeight * (i + 0.5f);
                 int index = i;
-                Button block = UiKit.Button(UiKit.Box(Area, $"Ice{i}", new Vector2(Area.rect.width * 0.55f, h - 12), new Vector2(x, y)), "", Theme.Title, Ice,
-                    () => Hit(index));
-                block.GetComponent<ButtonLook>().DriveFill = false;
+                Button block = UiKit.Button(UiKit.Box(Area, $"Ice{i}", new Vector2(Area.rect.width * 0.55f, blockHeight - 12), new Vector2(x, y)), "", Theme.Title, Ice,
+                    () => OnBlockTapped(index));
+                block.GetComponent<ButtonLook>().ShouldDriveFill = false;
                 blocks.Add(block);
             }
 
@@ -107,7 +107,7 @@ namespace Driftward.Minigames
         {
         }
 
-        private void Hit(int index)
+        private void OnBlockTapped(int index)
         {
             if (IsFinished || index != current)
             {
@@ -116,13 +116,13 @@ namespace Driftward.Minigames
 
             hits++;
             hitsOnCurrent++;
-            if (hitsOnCurrent >= IceVeinRules.HitsFor(current))
+            if (hitsOnCurrent >= IceVeinRules.GetHitsFor(current))
             {
                 current++;
                 hitsOnCurrent = 0;
                 if (current >= IceVeinRules.Blocks)
                 {
-                    Finish();
+                    StopRound();
                 }
             }
 
@@ -135,7 +135,7 @@ namespace Driftward.Minigames
             {
                 Image image = blocks[i].GetComponent<Image>();
                 image.color = i < current ? Water : i == current ? Glow : Ice;
-                int left = i == current ? IceVeinRules.HitsFor(i) - hitsOnCurrent : 0;
+                int left = i == current ? IceVeinRules.GetHitsFor(i) - hitsOnCurrent : 0;
                 UiKit.SetLabel(blocks[i], i == current ? new string('•', left) : "");
             }
         }

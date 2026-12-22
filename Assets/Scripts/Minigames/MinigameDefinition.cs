@@ -23,7 +23,7 @@ namespace Driftward.Minigames
     ┃      maxReward         int      8 Crystals, min 1
     ┃      prefab            MinigameBase
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      Problem()   →  string, null when fine
+    ┃      FindProblem()  →  string, null when fine
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      Assets > Create > Driftward > Minigame   under Assets/Data/Minigames/
     */
@@ -56,7 +56,7 @@ namespace Driftward.Minigames
         ├─ example ───────────────────────────────────────
         │      no id  →  "has no id"; all fine  →  null
         */
-        public string Problem()
+        public string FindProblem()
         {
             if (string.IsNullOrEmpty(id))
             {

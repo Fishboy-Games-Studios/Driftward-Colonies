@@ -23,7 +23,7 @@ namespace Driftward.Tests.Minigames
             {
                 string path = AssetDatabase.GUIDToAssetPath(guid);
                 MinigameDefinition definition = AssetDatabase.LoadAssetAtPath<MinigameDefinition>(path);
-                Assert.That(definition.Problem(), Is.Null, path);
+                Assert.That(definition.FindProblem(), Is.Null, path);
                 Assert.That(definition.durationSeconds, Is.InRange(10f, 20f), path);
                 Assert.That(definition.minReward, Is.GreaterThanOrEqualTo(1), path);
                 Assert.That(definition.minReward, Is.LessThanOrEqualTo(definition.maxReward), path);
@@ -39,13 +39,13 @@ namespace Driftward.Tests.Minigames
             {
                 definition.id = "test";
                 definition.durationSeconds = 25;
-                StringAssert.Contains("10 to 20 seconds", definition.Problem());
+                StringAssert.Contains("10 to 20 seconds", definition.FindProblem());
                 definition.durationSeconds = 15;
                 definition.minReward = 9;
                 definition.maxReward = 3;
-                StringAssert.Contains("minimum", definition.Problem());
+                StringAssert.Contains("minimum", definition.FindProblem());
                 definition.minReward = 1;
-                Assert.That(definition.Problem(), Is.EqualTo("has no prefab"));
+                Assert.That(definition.FindProblem(), Is.EqualTo("has no prefab"));
             }
             finally
             {

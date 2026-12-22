@@ -54,10 +54,10 @@ namespace Driftward.UI
         [Tooltip("How quickly the colors follow along.")]
         [SerializeField, Min(0.1f)] private float fadeSpeed = 1.5f;
 
-        private static readonly int SkyTintId = Shader.PropertyToID("_SkyTint");
-        private static readonly int GroundColorId = Shader.PropertyToID("_GroundColor");
-        private static readonly int AtmosphereId = Shader.PropertyToID("_AtmosphereThickness");
-        private static readonly int ExposureId = Shader.PropertyToID("_Exposure");
+        private static readonly int SkyTintID = Shader.PropertyToID("_SkyTint");
+        private static readonly int GroundColorID = Shader.PropertyToID("_GroundColor");
+        private static readonly int AtmosphereID = Shader.PropertyToID("_AtmosphereThickness");
+        private static readonly int ExposureID = Shader.PropertyToID("_Exposure");
 
         [Header("Long nights")]
         [Tooltip("How bright the sky and the sun are at night, compared with the day.")]
@@ -71,11 +71,11 @@ namespace Driftward.UI
         private Material sky;
         private float shownAir;
         private float shownSoil;
-        private bool first = true;
+        private bool isFirstUpdate = true;
 
         private void Start()
         {
-            if (RenderSettings.skybox == null || !RenderSettings.skybox.HasProperty(SkyTintId))
+            if (RenderSettings.skybox == null || !RenderSettings.skybox.HasProperty(SkyTintID))
             {
                 enabled = false;
                 return;
@@ -83,9 +83,9 @@ namespace Driftward.UI
 
             sky = new Material(RenderSettings.skybox);
             RenderSettings.skybox = sky;
-            if (sky.HasProperty(ExposureId))
+            if (sky.HasProperty(ExposureID))
             {
-                dayExposure = sky.GetFloat(ExposureId);
+                dayExposure = sky.GetFloat(ExposureID);
             }
 
             sun = RenderSettings.sun;
@@ -104,8 +104,8 @@ namespace Driftward.UI
 
             float air = (float)economy.Model.GetProjectStage(skyProject);
             float soil = (float)economy.Model.GetProjectStage(groundProject);
-            float blend = first ? 1f : 1f - Mathf.Exp(-fadeSpeed * Time.unscaledDeltaTime);
-            first = false;
+            float blend = isFirstUpdate ? 1f : 1f - Mathf.Exp(-fadeSpeed * Time.unscaledDeltaTime);
+            isFirstUpdate = false;
             shownAir = Mathf.Lerp(shownAir, air, blend);
             shownSoil = Mathf.Lerp(shownSoil, soil, blend);
 
@@ -117,9 +117,9 @@ namespace Driftward.UI
             // Dusk and dawn take a couple of seconds.
             shownNight = Mathf.MoveTowards(shownNight, economy.Model.IsNight ? 1f : 0f, Time.unscaledDeltaTime * 0.5f);
             float light = Mathf.Lerp(1f, nightBrightness, shownNight);
-            if (sky.HasProperty(ExposureId))
+            if (sky.HasProperty(ExposureID))
             {
-                sky.SetFloat(ExposureId, dayExposure * light);
+                sky.SetFloat(ExposureID, dayExposure * light);
             }
 
             if (sun != null)
@@ -130,11 +130,11 @@ namespace Driftward.UI
 
         public void Apply(Material material, float air, float soil)
         {
-            material.SetColor(SkyTintId, Color.Lerp(dustySky, clearSky, air));
-            material.SetColor(GroundColorId, Color.Lerp(dustyGround, livingGround, soil));
-            if (material.HasProperty(AtmosphereId))
+            material.SetColor(SkyTintID, Color.Lerp(dustySky, clearSky, air));
+            material.SetColor(GroundColorID, Color.Lerp(dustyGround, livingGround, soil));
+            if (material.HasProperty(AtmosphereID))
             {
-                material.SetFloat(AtmosphereId, Mathf.Lerp(dustyAtmosphere, clearAtmosphere, air));
+                material.SetFloat(AtmosphereID, Mathf.Lerp(dustyAtmosphere, clearAtmosphere, air));
             }
         }
 

@@ -17,10 +17,10 @@ namespace Driftward.UI
     ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      SpriteRadius   const float   64 px
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      Rounded, Outline, Shadow   →  Sprite, sliced
-    ┃      Circle, Ring               →  Sprite
-    ┃      RadiusMultiplier(float)    →  float
-    ┃      RoundedBoxDistance(…)      →  float
+    ┃      Rounded, Outline, Shadow    →  Sprite, sliced
+    ┃      Circle, Ring                →  Sprite
+    ┃      GetRadiusMultiplier(float)  →  float
+    ┃      GetRoundedBoxDistance(…)    →  float
     */
     public static class UiSprites
     {
@@ -48,14 +48,14 @@ namespace Driftward.UI
         ├─ example ───────────────────────────────────────
         │      32  →  2
         */
-        public static float RadiusMultiplier(float radius) => SpriteRadius / Mathf.Max(1f, radius);
+        public static float GetRadiusMultiplier(float radius) => SpriteRadius / Mathf.Max(1f, radius);
 
         // thickness > 0 draws only a border that wide; blur > 0 softens the edge for shadows.
         private static Sprite MakeRounded(float thickness, float blur, string name)
         {
             int pad = Mathf.CeilToInt(blur) + 2;
             int size = (int)(SpriteRadius * 2) + 4 + pad * 2;
-            Texture2D tex = NewTexture(size, name);
+            Texture2D tex = CreateTexture(size, name);
             Color32[] px = new Color32[size * size];
             float half = size / 2f;
             float inner = half - pad; // half-size of the rectangle itself
@@ -63,23 +63,23 @@ namespace Driftward.UI
             {
                 for (int x = 0; x < size; x++)
                 {
-                    float d = RoundedBoxDistance(x + 0.5f - half, y + 0.5f - half, inner, inner, SpriteRadius);
-                    float a;
+                    float distance = GetRoundedBoxDistance(x + 0.5f - half, y + 0.5f - half, inner, inner, SpriteRadius);
+                    float alpha;
                     if (blur > 0)
                     {
-                        a = 1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((d + blur * 0.25f) / blur));
-                        a *= a;
+                        alpha = 1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((distance + blur * 0.25f) / blur));
+                        alpha *= alpha;
                     }
                     else if (thickness > 0)
                     {
-                        a = Mathf.Clamp01(0.5f - d) * Mathf.Clamp01(0.5f + d + thickness);
+                        alpha = Mathf.Clamp01(0.5f - distance) * Mathf.Clamp01(0.5f + distance + thickness);
                     }
                     else
                     {
-                        a = Mathf.Clamp01(0.5f - d);
+                        alpha = Mathf.Clamp01(0.5f - distance);
                     }
 
-                    px[y * size + x] = new Color32(255, 255, 255, (byte)(a * 255));
+                    px[y * size + x] = new Color32(255, 255, 255, (byte)(alpha * 255));
                 }
             }
 
@@ -93,16 +93,16 @@ namespace Driftward.UI
         private static Sprite MakeCircle(float thickness, string name)
         {
             const int size = 256;
-            Texture2D tex = NewTexture(size, name);
+            Texture2D tex = CreateTexture(size, name);
             Color32[] px = new Color32[size * size];
-            float r = size / 2f - 1;
+            float radius = size / 2f - 1;
             for (int y = 0; y < size; y++)
             {
                 for (int x = 0; x < size; x++)
                 {
-                    float d = Mathf.Sqrt((x + 0.5f - size / 2f) * (x + 0.5f - size / 2f) + (y + 0.5f - size / 2f) * (y + 0.5f - size / 2f)) - r;
-                    float a = thickness > 0 ? Mathf.Clamp01(0.5f - d) * Mathf.Clamp01(0.5f + d + thickness) : Mathf.Clamp01(0.5f - d);
-                    px[y * size + x] = new Color32(255, 255, 255, (byte)(a * 255));
+                    float distance = Mathf.Sqrt((x + 0.5f - size / 2f) * (x + 0.5f - size / 2f) + (y + 0.5f - size / 2f) * (y + 0.5f - size / 2f)) - radius;
+                    float alpha = thickness > 0 ? Mathf.Clamp01(0.5f - distance) * Mathf.Clamp01(0.5f + distance + thickness) : Mathf.Clamp01(0.5f - distance);
+                    px[y * size + x] = new Color32(255, 255, 255, (byte)(alpha * 255));
                 }
             }
 
@@ -111,7 +111,7 @@ namespace Driftward.UI
             return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
         }
 
-        private static Texture2D NewTexture(int size, string name) =>
+        private static Texture2D CreateTexture(int size, string name) =>
             new Texture2D(size, size, TextureFormat.RGBA32, false)
             {
                 name = name,
@@ -120,12 +120,12 @@ namespace Driftward.UI
                 hideFlags = HideFlags.DontSave,
             };
 
-        public static float RoundedBoxDistance(float x, float y, float halfW, float halfH, float r)
+        public static float GetRoundedBoxDistance(float x, float y, float halfW, float halfH, float cornerRadius)
         {
-            float qx = Mathf.Abs(x) - halfW + r;
-            float qy = Mathf.Abs(y) - halfH + r;
+            float qx = Mathf.Abs(x) - halfW + cornerRadius;
+            float qy = Mathf.Abs(y) - halfH + cornerRadius;
             float outside = new Vector2(Mathf.Max(qx, 0), Mathf.Max(qy, 0)).magnitude;
-            return outside + Mathf.Min(Mathf.Max(qx, qy), 0) - r;
+            return outside + Mathf.Min(Mathf.Max(qx, qy), 0) - cornerRadius;
         }
     }
 }

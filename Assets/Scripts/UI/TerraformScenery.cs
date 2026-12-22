@@ -62,8 +62,8 @@ namespace Driftward.UI
         private const int RainDrops = 60;
         private const float RainTop = 9f;
 
-        private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
-        private static readonly int ColorId = Shader.PropertyToID("_Color");
+        private static readonly int BaseColorID = Shader.PropertyToID("_BaseColor");
+        private static readonly int ColorID = Shader.PropertyToID("_Color");
 
         // CreatePrimitive's own material comes from the render pipeline's editor
         // resources, which aren't in a player build, so built games drew the
@@ -79,11 +79,11 @@ namespace Driftward.UI
         private Renderer ground;
         private Transform pond;
         private MaterialPropertyBlock block;
-        private bool built;
+        private bool isBuilt;
         private float shownWater;
         private float shownSoil;
         private float shownLife;
-        private bool first = true;
+        private bool isFirstUpdate = true;
 
         // Something that grows in once Blooming Life gets past its own point.
         /*
@@ -118,8 +118,8 @@ namespace Driftward.UI
             ColonyEconomyModel model = economy.Model;
             // Each kind of planet starts from its own bare ground: snow, sand or dust.
             dustColor = model.Planet.groundColor;
-            float blend = first ? 1f : 1f - Mathf.Exp(-fadeSpeed * Time.unscaledDeltaTime);
-            first = false;
+            float blend = isFirstUpdate ? 1f : 1f - Mathf.Exp(-fadeSpeed * Time.unscaledDeltaTime);
+            isFirstUpdate = false;
             shownWater = Mathf.Lerp(shownWater, (float)model.GetProjectStage(waterProject), blend);
             shownSoil = Mathf.Lerp(shownSoil, (float)model.GetProjectStage(soilProject), blend);
             shownLife = Mathf.Lerp(shownLife, (float)model.GetProjectStage(lifeProject), blend);
@@ -143,7 +143,7 @@ namespace Driftward.UI
 
             Color groundColor = Color.Lerp(dustColor, soilColor, soil);
             groundColor = Color.Lerp(groundColor, grassColor, life * 0.8f);
-            Paint(ground, groundColor);
+            ApplyColor(ground, groundColor);
 
             float fill = Mathf.SmoothStep(0f, 1f, water);
             pond.gameObject.SetActive(fill > 0.01f);
@@ -156,11 +156,11 @@ namespace Driftward.UI
                 furrows[i].localScale = new Vector3(4.5f * grow, 0.06f, 0.35f);
             }
 
-            foreach (Grower g in growers)
+            foreach (Grower grower in growers)
             {
-                float grow = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((life - g.StartsAt) / 0.2f));
-                g.Item.gameObject.SetActive(grow > 0.01f);
-                g.Item.localScale = g.FullScale * grow;
+                float grow = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((life - grower.StartsAt) / 0.2f));
+                grower.Item.gameObject.SetActive(grow > 0.01f);
+                grower.Item.localScale = grower.FullScale * grow;
             }
 
             for (int i = 0; i < rain.Count; i++)
@@ -168,10 +168,10 @@ namespace Driftward.UI
                 rain[i].gameObject.SetActive(raining);
                 if (raining)
                 {
-                    Vector3 p = rain[i].localPosition;
+                    Vector3 dropPosition = rain[i].localPosition;
                     float offset = i * 0.37f % 1f;
-                    p.y = RainTop * (1f - Mathf.Repeat(time * 1.2f + offset, 1f));
-                    rain[i].localPosition = p;
+                    dropPosition.y = RainTop * (1f - Mathf.Repeat(time * 1.2f + offset, 1f));
+                    rain[i].localPosition = dropPosition;
                 }
             }
 
@@ -189,31 +189,31 @@ namespace Driftward.UI
 
         public void Build()
         {
-            if (built)
+            if (isBuilt)
             {
                 return;
             }
 
-            built = true;
+            isBuilt = true;
             block = new MaterialPropertyBlock();
             System.Random random = new System.Random(seed);
             float Range(float min, float max) => min + (float)random.NextDouble() * (max - min);
 
-            ground = Shape(PrimitiveType.Cylinder, "Ground", new Vector3(0, -0.05f, 20f), new Vector3(60f, 0.05f, 60f), dustColor).GetComponent<Renderer>();
+            ground = CreateShape(PrimitiveType.Cylinder, "Ground", new Vector3(0, -0.05f, 20f), new Vector3(60f, 0.05f, 60f), dustColor).GetComponent<Renderer>();
 
-            Shape(PrimitiveType.Cylinder, "Crater", new Vector3(-2.5f, 0.01f, 14f), new Vector3(7f, 0.02f, 4f), craterColor);
-            pond = Shape(PrimitiveType.Cylinder, "Pond", new Vector3(-2.5f, 0.03f, 14f), Vector3.one, waterColor).transform;
+            CreateShape(PrimitiveType.Cylinder, "Crater", new Vector3(-2.5f, 0.01f, 14f), new Vector3(7f, 0.02f, 4f), craterColor);
+            pond = CreateShape(PrimitiveType.Cylinder, "Pond", new Vector3(-2.5f, 0.03f, 14f), Vector3.one, waterColor).transform;
 
             for (int i = 0; i < 9; i++)
             {
-                Transform rock = Shape(PrimitiveType.Cube, "Rock", new Vector3(Range(-8f, 8f), 0.15f, Range(9f, 30f)),
+                Transform rock = CreateShape(PrimitiveType.Cube, "Rock", new Vector3(Range(-8f, 8f), 0.15f, Range(9f, 30f)),
                     Vector3.one * Range(0.4f, 1.1f), new Color(0.5f, 0.42f, 0.38f)).transform;
                 rock.localRotation = Quaternion.Euler(Range(0, 40), Range(0, 360), Range(0, 40));
             }
 
             for (int i = 0; i < 6; i++)
             {
-                furrows.Add(Shape(PrimitiveType.Cube, "Furrow", new Vector3(3.2f, 0.02f, 11.5f + i * 0.9f), Vector3.zero, soilColor * 0.7f).transform);
+                furrows.Add(CreateShape(PrimitiveType.Cube, "Furrow", new Vector3(3.2f, 0.02f, 11.5f + i * 0.9f), Vector3.zero, soilColor * 0.7f).transform);
             }
 
             for (int i = 0; i < 14; i++)
@@ -224,7 +224,7 @@ namespace Driftward.UI
             Color[] petals = { new Color(1f, 0.55f, 0.7f), new Color(1f, 0.85f, 0.3f), new Color(0.95f, 0.95f, 1f) };
             for (int i = 0; i < 24; i++)
             {
-                Transform flower = Shape(PrimitiveType.Cube, "Flower", new Vector3(Range(-6f, 6f), 0.12f, Range(8.5f, 20f)),
+                Transform flower = CreateShape(PrimitiveType.Cube, "Flower", new Vector3(Range(-6f, 6f), 0.12f, Range(8.5f, 20f)),
                     Vector3.zero, petals[i % petals.Length]).transform;
                 flower.localRotation = Quaternion.Euler(0, 45, 0);
                 growers.Add(new Grower { Item = flower, FullScale = Vector3.one * 0.25f, StartsAt = Range(0.1f, 0.9f) });
@@ -238,7 +238,7 @@ namespace Driftward.UI
                 {
                     Transform pivot = new GameObject("Wing").transform;
                     pivot.SetParent(bird, false);
-                    Transform wing = Shape(PrimitiveType.Cube, "Feathers", new Vector3(side * 0.3f, 0, 0), new Vector3(0.6f, 0.05f, 0.25f),
+                    Transform wing = CreateShape(PrimitiveType.Cube, "Feathers", new Vector3(side * 0.3f, 0, 0), new Vector3(0.6f, 0.05f, 0.25f),
                         new Color(0.2f, 0.2f, 0.25f)).transform;
                     wing.SetParent(pivot, false);
                 }
@@ -249,7 +249,7 @@ namespace Driftward.UI
 
             for (int i = 0; i < RainDrops; i++)
             {
-                Transform drop = Shape(PrimitiveType.Cube, "Rain", new Vector3(Range(-8f, 8f), Range(0, RainTop), Range(6f, 26f)),
+                Transform drop = CreateShape(PrimitiveType.Cube, "Rain", new Vector3(Range(-8f, 8f), Range(0, RainTop), Range(6f, 26f)),
                     new Vector3(0.04f, 0.6f, 0.04f), new Color(0.7f, 0.85f, 1f)).transform;
                 drop.gameObject.SetActive(false);
                 rain.Add(drop);
@@ -265,12 +265,12 @@ namespace Driftward.UI
             tree.SetParent(transform, false);
             tree.localPosition = at;
             tree.localRotation = Quaternion.Euler(0, turn, 0);
-            Transform trunk = Shape(PrimitiveType.Cylinder, "Trunk", new Vector3(0, 0.6f, 0), new Vector3(0.25f, 0.6f, 0.25f), new Color(0.45f, 0.3f, 0.2f)).transform;
+            Transform trunk = CreateShape(PrimitiveType.Cylinder, "Trunk", new Vector3(0, 0.6f, 0), new Vector3(0.25f, 0.6f, 0.25f), new Color(0.45f, 0.3f, 0.2f)).transform;
             trunk.SetParent(tree, false);
             Color leaves = Color.Lerp(new Color(0.25f, 0.55f, 0.25f), new Color(0.45f, 0.7f, 0.3f), at.x * 0.07f + 0.5f);
             for (int i = 0; i < 3; i++)
             {
-                Transform crown = Shape(PrimitiveType.Cube, "Leaves", new Vector3(0, 1.4f + i * 0.45f, 0), Vector3.one * (1.1f - i * 0.3f), leaves).transform;
+                Transform crown = CreateShape(PrimitiveType.Cube, "Leaves", new Vector3(0, 1.4f + i * 0.45f, 0), Vector3.one * (1.1f - i * 0.3f), leaves).transform;
                 crown.SetParent(tree, false);
                 crown.localRotation = Quaternion.Euler(0, 45 + i * 20, 0);
             }
@@ -279,16 +279,16 @@ namespace Driftward.UI
             tree.localScale = Vector3.zero;
         }
 
-        private GameObject Shape(PrimitiveType type, string name, Vector3 position, Vector3 scale, Color color)
+        private GameObject CreateShape(PrimitiveType type, string name, Vector3 position, Vector3 scale, Color color)
         {
-            GameObject go = GameObject.CreatePrimitive(type);
-            go.name = name;
-            go.transform.SetParent(transform, false);
-            go.transform.localPosition = position;
-            go.transform.localScale = scale;
+            GameObject shape = GameObject.CreatePrimitive(type);
+            shape.name = name;
+            shape.transform.SetParent(transform, false);
+            shape.transform.localPosition = position;
+            shape.transform.localScale = scale;
 
             // Nothing here needs to be tapped or bumped into.
-            Collider collider = go.GetComponent<Collider>();
+            Collider collider = shape.GetComponent<Collider>();
             if (Application.isPlaying)
             {
                 Destroy(collider);
@@ -298,7 +298,7 @@ namespace Driftward.UI
                 DestroyImmediate(collider);
             }
 
-            Renderer r = go.GetComponent<Renderer>();
+            Renderer shapeRenderer = shape.GetComponent<Renderer>();
             if (shapeMaterial == null)
             {
                 shapeMaterial = Resources.Load<Material>(ShapeMaterialPath);
@@ -306,21 +306,21 @@ namespace Driftward.UI
 
             if (shapeMaterial != null)
             {
-                r.sharedMaterial = shapeMaterial;
+                shapeRenderer.sharedMaterial = shapeMaterial;
             }
 
-            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            Paint(r, color);
-            return go;
+            shapeRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            ApplyColor(shapeRenderer, color);
+            return shape;
         }
 
         // Colors one shape without making a new material for it.
-        private void Paint(Renderer r, Color color)
+        private void ApplyColor(Renderer shapeRenderer, Color color)
         {
-            r.GetPropertyBlock(block);
-            block.SetColor(BaseColorId, color);
-            block.SetColor(ColorId, color);
-            r.SetPropertyBlock(block);
+            shapeRenderer.GetPropertyBlock(block);
+            block.SetColor(BaseColorID, color);
+            block.SetColor(ColorID, color);
+            shapeRenderer.SetPropertyBlock(block);
         }
     }
 }

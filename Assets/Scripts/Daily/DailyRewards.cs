@@ -21,7 +21,7 @@ namespace Driftward.Daily
     ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      Definition   MissionDefinition
     ┃      Progress     double   toward Definition.target
-    ┃      Claimed      bool
+    ┃      IsClaimed    bool
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      DailyRewards   drawn each day, saved with the colony
     */
@@ -31,14 +31,14 @@ namespace Driftward.Daily
         {
             Definition = definition ?? throw new ArgumentNullException(nameof(definition));
             Progress = Math.Max(0, progress);
-            Claimed = claimed;
+            IsClaimed = claimed;
         }
 
         public MissionDefinition Definition { get; }
         public double Progress { get; internal set; }
-        public bool Claimed { get; internal set; }
+        public bool IsClaimed { get; internal set; }
         public bool IsComplete => Progress >= Definition.target - 1e-9;
-        public bool CanClaim => IsComplete && !Claimed;
+        public bool CanClaim => IsComplete && !IsClaimed;
         public double Fraction => Math.Min(1, Progress / Math.Max(1e-9, Definition.target));
     }
 
@@ -46,21 +46,21 @@ namespace Driftward.Daily
     ┏━ DailyRewards ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃  runs the login gift and missions by local day, guarding the clock
     ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      settings         DailySettings
-    ┃      missions         List<Mission>   today's
-    ┃      LatestSeenUtc    DateTime        never trusted to go back past this
-    ┃      ClockMovedBack   bool            beyond the slack, day held
-    ┃      Today            int             days since 0001-01-01 local, -1 before Observe
-    ┃      GiftClaimedDay   int             -1 if never
-    ┃      Streak           int             days in a row, counting the last claim
-    ┃      MissionDay       int             day the missions were drawn
+    ┃      settings            DailySettings
+    ┃      missions            List<Mission>   today's
+    ┃      LatestSeenUtc       DateTime        never trusted to go back past this
+    ┃      HasClockMovedBack   bool            beyond the slack, day held
+    ┃      Today               int             days since 0001-01-01 local, -1 before Observe
+    ┃      GiftClaimedDay      int             -1 if never
+    ┃      Streak              int             days in a row, counting the last claim
+    ┃      MissionDay          int             day the missions were drawn
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      Observe(DateTime, TimeSpan)   →  void
-    ┃      ClaimGift()                   →  int
-    ┃      Record(MissionKind, double)   →  void
-    ┃      ClaimMission(int)             →  int
-    ┃      WriteTo(ColonySaveData)       →  void
-    ┃      ReadFrom(ColonySaveData)      →  void
+    ┃      UpdateClock(DateTime, TimeSpan)          →  void
+    ┃      ClaimGift()                              →  int
+    ┃      AddMissionProgress(MissionKind, double)  →  void
+    ┃      ClaimMission(int)                        →  int
+    ┃      WriteTo(ColonySaveData)                  →  void
+    ┃      ReadFrom(ColonySaveData)                 →  void
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      ColonyEconomy   lasts across drifts
     */
@@ -78,7 +78,7 @@ namespace Driftward.Daily
 
         public DateTime LatestSeenUtc { get; private set; } = DateTime.MinValue;
 
-        public bool ClockMovedBack { get; private set; }
+        public bool HasClockMovedBack { get; private set; }
 
         public int Today { get; private set; } = -1;
 
@@ -90,7 +90,7 @@ namespace Driftward.Daily
 
         public IReadOnlyList<Mission> Missions => missions;
 
-        public bool GiftReady => Today >= 0 && Today > GiftClaimedDay;
+        public bool IsGiftReady => Today >= 0 && Today > GiftClaimedDay;
 
         /*
         ┌─ DailyRewards ──────────────────────────────────
@@ -100,9 +100,9 @@ namespace Driftward.Daily
         */
         public int NextStreakDay => GiftClaimedDay >= 0 && Today == GiftClaimedDay + 1 ? Streak + 1 : 1;
 
-        public int NextGift => settings.GiftFor(NextStreakDay);
+        public int NextGift => settings.GetGift(NextStreakDay);
 
-        public bool AnythingToClaim => GiftReady || missions.Any(m => m.CanClaim);
+        public bool HasAnythingToClaim => IsGiftReady || missions.Any(m => m.CanClaim);
 
         /*
         ┌─ DailyRewards ──────────────────────────────────
@@ -113,19 +113,19 @@ namespace Driftward.Daily
         ├─ example ───────────────────────────────────────
         │      clock set back 2 h  →  ClockMovedBack, day held
         */
-        public void Observe(DateTime nowUtc, TimeSpan localOffset)
+        public void UpdateClock(DateTime nowUtc, TimeSpan localOffset)
         {
-            ClockMovedBack = LatestSeenUtc != DateTime.MinValue && nowUtc < LatestSeenUtc - settings.ClockSlack;
+            HasClockMovedBack = LatestSeenUtc != DateTime.MinValue && nowUtc < LatestSeenUtc - settings.ClockSlack;
             DateTime trusted = nowUtc > LatestSeenUtc ? nowUtc : LatestSeenUtc;
             LatestSeenUtc = trusted;
-            Today = Math.Max(Today, DayNumber(trusted, localOffset));
+            Today = Math.Max(Today, GetDayNumber(trusted, localOffset));
             if (Today != MissionDay)
             {
                 DrawMissions(Today);
             }
         }
 
-        public static int DayNumber(DateTime utc, TimeSpan localOffset) => (int)((utc + localOffset).Ticks / TimeSpan.TicksPerDay);
+        public static int GetDayNumber(DateTime utc, TimeSpan localOffset) => (int)((utc + localOffset).Ticks / TimeSpan.TicksPerDay);
 
         /*
         ┌─ DailyRewards ──────────────────────────────────
@@ -137,26 +137,26 @@ namespace Driftward.Daily
         */
         public int ClaimGift()
         {
-            if (!GiftReady)
+            if (!IsGiftReady)
             {
                 return 0;
             }
 
             Streak = NextStreakDay;
             GiftClaimedDay = Today;
-            return settings.GiftFor(Streak);
+            return settings.GetGift(Streak);
         }
 
-        public void Record(MissionKind kind, double amount = 1)
+        public void AddMissionProgress(MissionKind kind, double amount = 1)
         {
             if (amount <= 0)
             {
                 return;
             }
 
-            foreach (Mission m in missions.Where(m => m.Definition.kind == kind && !m.Claimed))
+            foreach (Mission mission in missions.Where(m => m.Definition.kind == kind && !m.IsClaimed))
             {
-                m.Progress = Math.Min(m.Definition.target, m.Progress + amount);
+                mission.Progress = Math.Min(mission.Definition.target, mission.Progress + amount);
             }
         }
 
@@ -175,7 +175,7 @@ namespace Driftward.Daily
                 return 0;
             }
 
-            missions[index].Claimed = true;
+            missions[index].IsClaimed = true;
             return missions[index].Definition.crystals;
         }
 
@@ -192,28 +192,28 @@ namespace Driftward.Daily
             Random random = new Random(day * 7919 + 17);
             List<MissionDefinition> pool = settings.MissionPool.Where(m => m != null).OrderBy(_ => random.Next()).ToList();
             HashSet<MissionKind> kinds = new HashSet<MissionKind>();
-            foreach (MissionDefinition m in pool)
+            foreach (MissionDefinition definition in pool)
             {
                 if (missions.Count >= settings.MissionsPerDay)
                 {
                     break;
                 }
 
-                if (kinds.Add(m.kind))
+                if (kinds.Add(definition.kind))
                 {
-                    missions.Add(new Mission(m));
+                    missions.Add(new Mission(definition));
                 }
             }
 
             // A small pool may not have enough kinds: fill up with anything left.
-            foreach (MissionDefinition m in pool.Where(m => missions.All(x => x.Definition != m)))
+            foreach (MissionDefinition definition in pool.Where(m => missions.All(x => x.Definition != m)))
             {
                 if (missions.Count >= settings.MissionsPerDay)
                 {
                     break;
                 }
 
-                missions.Add(new Mission(m));
+                missions.Add(new Mission(definition));
             }
         }
 
@@ -226,7 +226,7 @@ namespace Driftward.Daily
             data.giftClaimedDay = GiftClaimedDay;
             data.giftStreak = Streak;
             data.missionDay = MissionDay;
-            data.missions = missions.Select(m => new MissionSave { id = m.Definition.id, progress = m.Progress, claimed = m.Claimed }).ToList();
+            data.missions = missions.Select(m => new MissionSave { id = m.Definition.id, progress = m.Progress, claimed = m.IsClaimed }).ToList();
         }
 
         /*
@@ -255,12 +255,12 @@ namespace Driftward.Daily
             GiftClaimedDay = data.giftClaimedDay;
             Streak = Math.Max(0, data.giftStreak);
             MissionDay = data.missionDay;
-            foreach (MissionSave m in data.missions ?? new List<MissionSave>())
+            foreach (MissionSave savedMission in data.missions ?? new List<MissionSave>())
             {
-                MissionDefinition d = m == null ? null : settings.FindMission(m.id);
-                if (d != null)
+                MissionDefinition definition = savedMission == null ? null : settings.FindMission(savedMission.id);
+                if (definition != null)
                 {
-                    missions.Add(new Mission(d, Math.Min(d.target, m.progress), m.claimed));
+                    missions.Add(new Mission(definition, Math.Min(definition.target, savedMission.progress), savedMission.claimed));
                 }
             }
         }

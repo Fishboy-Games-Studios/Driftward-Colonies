@@ -29,12 +29,12 @@ namespace Driftward.UI
     ┃      shell           UiShell             Shell
     ┃      rows            List<BuildingRow>   one per building
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      GoalDisplay(string)                →  string
-    ┃      CreditsLine(ColonyEconomyModel)    →  string
-    ┃      ResourceLine(ColonyEconomyModel)   →  string
-    ┃      LevelLine(ColonyEconomyModel)      →  string
-    ┃      ProjectLine(ColonyEconomyModel)    →  string
-    ┃      FormatNumber(double)               →  string
+    ┃      FormatGoal(string)                      →  string
+    ┃      FormatCreditsLine(ColonyEconomyModel)   →  string
+    ┃      FormatResourceLine(ColonyEconomyModel)  →  string
+    ┃      FormatLevelLine(ColonyEconomyModel)     →  string
+    ┃      FormatProjectLine(ColonyEconomyModel)   →  string
+    ┃      FormatNumber(double)                    →  string
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      any scene object, Colony and Canvas dragged in   lives for the scene
     */
@@ -90,8 +90,8 @@ namespace Driftward.UI
         {
             if (canvas == null)
             {
-                Canvas c = GetComponentInParent<Canvas>();
-                canvas = c != null ? (RectTransform)c.transform : null;
+                Canvas parentCanvas = GetComponentInParent<Canvas>();
+                canvas = parentCanvas != null ? (RectTransform)parentCanvas.transform : null;
             }
 
             if (canvas == null || economy == null)
@@ -100,7 +100,7 @@ namespace Driftward.UI
                 return;
             }
 
-            shell = UiShell.For(canvas);
+            shell = UiShell.GetOrCreate(canvas);
             BuildTopBar();
             BuildGoal();
             BuildLevel();
@@ -110,7 +110,7 @@ namespace Driftward.UI
             economy.ProgressReset += OnProgressReset;
             economy.Drifted += OnDrifted;
             economy.PlanetJumped += OnPlanetJumped;
-            economy.Resumed += ShowWelcomeBack;
+            economy.Resumed += OnResumed;
             ShowWelcomeBack();
         }
 
@@ -121,10 +121,10 @@ namespace Driftward.UI
                 economy.ProgressReset -= OnProgressReset;
                 economy.Drifted -= OnDrifted;
                 economy.PlanetJumped -= OnPlanetJumped;
-                economy.Resumed -= ShowWelcomeBack;
+                economy.Resumed -= OnResumed;
             }
 
-            Watch(null);
+            SetWatchedModel(null);
         }
 
         private void OnProgressReset() => BuildRows();
@@ -134,7 +134,7 @@ namespace Driftward.UI
             BuildRows();
             if (economy.Drift != null)
             {
-                shell.Celebrate($"Welcome to {economy.Drift.PlanetName}!", ArrivalLine(economy.Drift.Planet), Icon.Planet);
+                shell.ShowCelebration($"Welcome to {economy.Drift.PlanetName}!", FormatArrivalLine(economy.Drift.Planet), Icon.Planet);
             }
         }
 
@@ -143,7 +143,7 @@ namespace Driftward.UI
             BuildRows();
             if (economy.Drift != null)
             {
-                shell.Celebrate($"Playtest: {economy.Drift.PlanetName}", ArrivalLine(economy.Drift.Planet), Icon.Planet);
+                shell.ShowCelebration($"Playtest: {economy.Drift.PlanetName}", FormatArrivalLine(economy.Drift.Planet), Icon.Planet);
             }
         }
 
@@ -153,7 +153,7 @@ namespace Driftward.UI
         ├─ example ───────────────────────────────────────
         │      no effects  →  "A fresh start, with your council…"
         */
-        public static string ArrivalLine(PlanetRules planet)
+        public static string FormatArrivalLine(PlanetRules planet)
         {
             if (planet == null || planet.effects == null || planet.effects.Count == 0)
             {
@@ -161,12 +161,12 @@ namespace Driftward.UI
             }
 
             List<string> parts = new List<string>();
-            foreach (ColonyEffect e in planet.effects)
+            foreach (ColonyEffect effect in planet.effects)
             {
-                parts.Add(e.Describe());
+                parts.Add(effect.Describe());
             }
 
-            return $"{ColonyGoals.Article(planet.displayName)} {planet.displayName} world: {string.Join(", ", parts)}. Tap the planet card to see its twist.";
+            return $"{ColonyGoals.GetArticle(planet.displayName)} {planet.displayName} world: {string.Join(", ", parts)}. Tap the planet card to see its twist.";
         }
 
         // ─── planet card, over the colony view ───────────────────────────
@@ -177,7 +177,7 @@ namespace Driftward.UI
             planetCard = UiKit.Pinned(window, "Planet", new Vector2(1, 0), new Vector2(370, 120), new Vector2(0, 0));
             Button tap = UiKit.Button(planetCard, null, 0, Theme.WithAlpha(Theme.NightDeep, 0.86f), ShowPlanetInfo);
             UiKit.Border(planetCard, Theme.WithAlpha(Theme.Sky, 0.45f), 34f);
-            planetCard.GetComponent<Image>().pixelsPerUnitMultiplier = UiSprites.RadiusMultiplier(34f);
+            planetCard.GetComponent<Image>().pixelsPerUnitMultiplier = UiSprites.GetRadiusMultiplier(34f);
             planetIcon = UiKit.IconImage(UiKit.Pinned(planetCard, "Icon", new Vector2(0, 0.5f), new Vector2(76, 76), new Vector2(18, 0)), Icon.Planet);
             planetName = UiKit.Label(UiKit.Anchored(planetCard, "Name", new Vector2(0, 0.5f), new Vector2(1, 1), 104, 0, 16, 10), "", Theme.Body,
                 Theme.Cream, TextAlignmentOptions.BottomLeft, heading: true, wrap: false);
@@ -185,12 +185,12 @@ namespace Driftward.UI
                 Theme.SoftText, TextAlignmentOptions.TopLeft, wrap: false);
         }
 
-        private void UpdatePlanet(ColonyEconomyModel m)
+        private void UpdatePlanet(ColonyEconomyModel model)
         {
-            PlanetRules p = m.Planet;
-            UiKit.Set(planetName, p.displayName);
-            UiKit.Set(planetStatus, PlanetStatus(m));
-            planetIcon.color = Color.Lerp(Color.white, p.planetColor, 0.6f);
+            PlanetRules planet = model.Planet;
+            UiKit.TrySetText(planetName, planet.displayName);
+            UiKit.TrySetText(planetStatus, FormatPlanetStatus(model));
+            planetIcon.color = Color.Lerp(Color.white, planet.planetColor, 0.6f);
         }
 
         /*
@@ -199,26 +199,26 @@ namespace Driftward.UI
         ├─ example ───────────────────────────────────────
         │      Archipelago  →  "3/5 island plots"
         */
-        public static string PlanetStatus(ColonyEconomyModel m)
+        public static string FormatPlanetStatus(ColonyEconomyModel model)
         {
-            PlanetRules p = m.Planet;
-            if (p.HasNight)
+            PlanetRules planet = model.Planet;
+            if (planet.HasNight)
             {
-                string left = FormatDuration(System.TimeSpan.FromSeconds(System.Math.Ceiling(m.SecondsToDayChange)));
-                return m.IsNight ? $"<color={Theme.Tag(Theme.Sky)}>Night</color> · sunrise in {left}" : $"<color={Theme.Tag(Theme.Sun)}>Day</color> · sunset in {left}";
+                string left = FormatDuration(System.TimeSpan.FromSeconds(System.Math.Ceiling(model.SecondsToDayChange)));
+                return model.IsNight ? $"<color={Theme.Tag(Theme.Sky)}>Night</color> · sunrise in {left}" : $"<color={Theme.Tag(Theme.Sun)}>Day</color> · sunset in {left}";
             }
 
-            if (m.HasPlotLimit)
+            if (model.HasPlotLimit)
             {
-                return $"{m.PlotsUsed}/{m.PlotsTotal} {p.plotName}";
+                return $"{model.PlotsUsed}/{model.PlotsTotal} {planet.plotName}";
             }
 
-            for (int i = 0; i < m.BuildingCount; i++)
+            for (int i = 0; i < model.BuildingCount; i++)
             {
-                int limit = m.GetLimit(i);
+                int limit = model.GetLimit(i);
                 if (limit >= 0)
                 {
-                    return $"{m.GetOwned(i)}/{limit} {m.GetLimitName(i)}";
+                    return $"{model.GetOwned(i)}/{limit} {model.GetLimitName(i)}";
                 }
             }
 
@@ -227,19 +227,19 @@ namespace Driftward.UI
 
         private void ShowPlanetInfo()
         {
-            ColonyEconomyModel m = economy.Model;
-            PlanetRules p = m.Planet;
-            (RectTransform root, RectTransform card) = shell.Popup("PlanetPopup", 940f);
+            ColonyEconomyModel model = economy.Model;
+            PlanetRules planet = model.Planet;
+            (RectTransform root, RectTransform card) = shell.OpenPopup("PlanetPopup", 940f);
             RectTransform head = UiKit.Child(card, "Head", 130);
             UiKit.IconImage(UiKit.Pinned(head, "Icon", new Vector2(0, 0.5f), new Vector2(120, 120), Vector2.zero), Icon.Planet).color =
-                Color.Lerp(Color.white, p.planetColor, 0.6f);
-            string where = economy.Drift != null ? economy.Drift.PlanetName : p.displayName;
+                Color.Lerp(Color.white, planet.planetColor, 0.6f);
+            string where = economy.Drift != null ? economy.Drift.PlanetName : planet.displayName;
             UiKit.Label(UiKit.Anchored(head, "Title", new Vector2(0, 0.5f), Vector2.one, 140, 0, 0, 0), where, Theme.Title, Theme.Cream,
                 TextAlignmentOptions.BottomLeft, heading: true, wrap: false);
-            UiKit.Label(UiKit.Anchored(head, "Kind", Vector2.zero, new Vector2(1, 0.5f), 140, 0, 0, 4), $"{p.displayName} world", Theme.Body,
+            UiKit.Label(UiKit.Anchored(head, "Kind", Vector2.zero, new Vector2(1, 0.5f), 140, 0, 0, 4), $"{planet.displayName} world", Theme.Body,
                 Theme.Sky, TextAlignmentOptions.TopLeft, heading: true, wrap: false);
 
-            foreach (string line in PlanetLines(m))
+            foreach (string line in FormatPlanetLines(model))
             {
                 // About 50 characters fit on a line of the popup.
                 float height = 46f * Mathf.Ceil(line.Length / 50f) + 8f;
@@ -254,18 +254,18 @@ namespace Driftward.UI
         ┌─ ColonyHUD ─────────────────────────────────────
         │  lists the twist, gift, hardship and signature building
         */
-        public static List<string> PlanetLines(ColonyEconomyModel m)
+        public static List<string> FormatPlanetLines(ColonyEconomyModel model)
         {
-            PlanetRules p = m.Planet;
-            List<string> lines = new List<string> { $"<b>Twist</b>  {p.twist}" };
+            PlanetRules planet = model.Planet;
+            List<string> lines = new List<string> { $"<b>Twist</b>  {planet.twist}" };
             List<string> gifts = new List<string>();
             List<string> hardships = new List<string>();
-            if (p.effects != null)
+            if (planet.effects != null)
             {
-                foreach (ColonyEffect e in p.effects)
+                foreach (ColonyEffect effect in planet.effects)
                 {
-                    bool good = e.kind == EffectKind.BuildingCost ? e.amount < 0 : e.amount > 0;
-                    (good ? gifts : hardships).Add(e.Describe());
+                    bool good = effect.kind == EffectKind.BuildingCost ? effect.amount < 0 : effect.amount > 0;
+                    (good ? gifts : hardships).Add(effect.Describe());
                 }
             }
 
@@ -279,12 +279,12 @@ namespace Driftward.UI
                 lines.Add($"<color={Theme.Tag(Theme.Rose)}><b>Hardship</b>  {string.Join(", ", hardships)}</color>");
             }
 
-            for (int i = 0; i < m.BuildingCount; i++)
+            for (int i = 0; i < model.BuildingCount; i++)
             {
-                if (m.IsSignature(i) && m.IsAvailableHere(i))
+                if (model.IsSignature(i) && model.IsAvailableHere(i))
                 {
-                    BuildingDefinition b = m.GetDefinition(i);
-                    lines.Add($"<color={Theme.Tag(Theme.Sun)}><b>Only here</b>  {b.displayName}: {b.description}</color>");
+                    BuildingDefinition building = model.GetDefinition(i);
+                    lines.Add($"<color={Theme.Tag(Theme.Sun)}><b>Only here</b>  {building.displayName}: {building.description}</color>");
                 }
             }
 
@@ -306,90 +306,90 @@ namespace Driftward.UI
 
             crystalsPill = UiKit.Pinned(bar, "Crystals", new Vector2(1, 1), new Vector2(230, 84), new Vector2(-26, -26));
             Button crystalButton = UiKit.Button(crystalsPill, null, 0, Theme.CardRaised, () =>
-                shell.Toast($"Crystals: {economy.Model.Crystals}. Win them in minigames and daily missions.", Icon.Crystal));
+                shell.ShowToast($"Crystals: {economy.Model.Crystals}. Win them in minigames and daily missions.", Icon.Crystal));
             UiKit.Border(crystalsPill, Theme.WithAlpha(Theme.Sky, 0.6f), 42f);
-            crystalsPill.GetComponent<Image>().pixelsPerUnitMultiplier = UiSprites.RadiusMultiplier(42f);
+            crystalsPill.GetComponent<Image>().pixelsPerUnitMultiplier = UiSprites.GetRadiusMultiplier(42f);
             UiKit.IconImage(UiKit.Pinned(crystalsPill, "Icon", new Vector2(0, 0.5f), new Vector2(60, 60), new Vector2(16, 0)), Icon.Crystal);
             crystalsText = UiKit.Label(UiKit.Anchored(crystalsPill, "Count", Vector2.zero, Vector2.one, 84, 6, 20, 6), "0", Theme.Heading,
                 Theme.Cream, TextAlignmentOptions.MidlineRight, heading: true, wrap: false);
             crystalButton.GetComponent<ButtonLook>().Refresh();
 
             RectTransform row = UiKit.Anchored(bar, "Chips", new Vector2(0, 0), new Vector2(1, 0), Theme.Margin, 18, Theme.Margin, -92);
-            HorizontalLayoutGroup h = UiKit.Row(row, 10, null, TextAnchor.MiddleCenter);
-            h.childForceExpandWidth = true;
-            h.childForceExpandHeight = true;
-            foreach (ResourceType r in ChipResources)
+            HorizontalLayoutGroup chipLayout = UiKit.Row(row, 10, null, TextAnchor.MiddleCenter);
+            chipLayout.childForceExpandWidth = true;
+            chipLayout.childForceExpandHeight = true;
+            foreach (ResourceType resource in ChipResources)
             {
-                chips.Add(new Chip(row, r.ToString(), Icons.For(r), Theme.ResourceColor(r), () => ResourceToast(r)));
+                chips.Add(new Chip(row, resource.ToString(), Icons.For(resource), Theme.ResourceColor(resource), () => ShowResourceToast(resource)));
             }
 
-            chips.Add(new Chip(row, "Colonists", Icon.Colonists, Theme.ResourceColor(ResourceType.Colonists), PeopleToast));
-            chips.Add(new Chip(row, "Happiness", Icon.Happiness, Theme.Coral, PeopleToast));
+            chips.Add(new Chip(row, "Colonists", Icon.Colonists, Theme.ResourceColor(ResourceType.Colonists), ShowPeopleToast));
+            chips.Add(new Chip(row, "Happiness", Icon.Happiness, Theme.Coral, ShowPeopleToast));
         }
 
-        private void ResourceToast(ResourceType r)
+        private void ShowResourceToast(ResourceType resource)
         {
-            ColonyEconomyModel m = economy.Model;
-            double have = m.GetSupply(r), need = m.GetDemand(r);
+            ColonyEconomyModel model = economy.Model;
+            double have = model.GetSupply(resource), need = model.GetDemand(resource);
             string text = need <= 0
-                ? $"{r}: making {FormatNumber(have)}/sec. Nothing uses it yet."
-                : m.GetSatisfaction(r) >= 0.999
-                    ? $"{r}: making {FormatNumber(have)}/sec, using {FormatNumber(need)}. Enough to spare!"
-                    : $"{r}: making {FormatNumber(have)}/sec but needs {FormatNumber(need)}. Build more!";
-            shell.Toast(text, Icons.For(r));
+                ? $"{resource}: making {FormatNumber(have)}/sec. Nothing uses it yet."
+                : model.GetSatisfaction(resource) >= 0.999
+                    ? $"{resource}: making {FormatNumber(have)}/sec, using {FormatNumber(need)}. Enough to spare!"
+                    : $"{resource}: making {FormatNumber(have)}/sec but needs {FormatNumber(need)}. Build more!";
+            shell.ShowToast(text, Icons.For(resource));
         }
 
-        private void PeopleToast()
+        private void ShowPeopleToast()
         {
-            ColonyEconomyModel m = economy.Model;
-            shell.Toast($"{FormatNumber(m.Population)} colonists, {FormatNumber(m.CrewNeeded)} at work. " +
-                        $"Happiness {m.Happiness * 100:0}% gives x{m.IncomeMultiplier.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)} income.",
+            ColonyEconomyModel model = economy.Model;
+            shell.ShowToast($"{FormatNumber(model.Population)} colonists, {FormatNumber(model.CrewNeeded)} at work. " +
+                        $"Happiness {model.Happiness * 100:0}% gives x{model.IncomeMultiplier.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)} income.",
                 Icon.Happiness);
         }
 
-        private void UpdateTopBar(ColonyEconomyModel m)
+        private void UpdateTopBar(ColonyEconomyModel model)
         {
-            double credits = m.Credits;
-            UiKit.Set(creditsText, FormatNumber(credits));
+            double credits = model.Credits;
+            UiKit.TrySetText(creditsText, FormatNumber(credits));
             if (shownCredits >= 0 && (credits < shownCredits - 0.5 || credits > shownCredits * 1.05 + 10))
             {
-                Juice.Pop(creditsText.transform, credits < shownCredits ? 0.06f : 0.12f);
-                Juice.Pop(creditsIcon, 0.18f);
+                Juice.PlayPop(creditsText.transform, credits < shownCredits ? 0.06f : 0.12f);
+                Juice.PlayPop(creditsIcon, 0.18f);
             }
 
             shownCredits = credits;
-            string rate = $"+{FormatNumber(m.BoostedCreditsPerSecond)} credits / sec";
-            if (m.IsSunny)
+            string rate = $"+{FormatNumber(model.BoostedCreditsPerSecond)} credits / sec";
+            if (model.IsSunny)
             {
-                rate += $"   <color={Theme.Tag(Theme.Sun)}>Sunny x{m.EarningsMultiplier:0.#} · {FormatDuration(System.TimeSpan.FromSeconds(m.SunnySecondsLeft))}</color>";
+                rate += $"   <color={Theme.Tag(Theme.Sun)}>Sunny x{model.EarningsMultiplier:0.#} · {FormatDuration(System.TimeSpan.FromSeconds(model.SunnySecondsLeft))}</color>";
             }
 
-            UiKit.Set(rateText, rate);
+            UiKit.TrySetText(rateText, rate);
 
-            if (m.Crystals != shownCrystals)
+            if (model.Crystals != shownCrystals)
             {
                 if (shownCrystals >= 0)
                 {
-                    Juice.Pop(crystalsPill, 0.16f);
-                    if (m.Crystals > shownCrystals)
+                    Juice.PlayPop(crystalsPill, 0.16f);
+                    if (model.Crystals > shownCrystals)
                     {
-                        shell.Float(crystalsPill.position, $"+{m.Crystals - shownCrystals}", Theme.Sky);
+                        shell.ShowFloatingText(crystalsPill.position, $"+{model.Crystals - shownCrystals}", Theme.Sky);
                     }
                 }
 
-                shownCrystals = m.Crystals;
-                UiKit.Set(crystalsText, m.Crystals.ToString());
+                shownCrystals = model.Crystals;
+                UiKit.TrySetText(crystalsText, model.Crystals.ToString());
             }
 
             for (int i = 0; i < ChipResources.Length; i++)
             {
-                ResourceType r = ChipResources[i];
-                double need = m.GetDemand(r);
-                chips[i].Show(FormatNumber(m.GetSupply(r)), need <= 0 ? (bool?)null : m.GetSatisfaction(r) >= 0.999);
+                ResourceType resource = ChipResources[i];
+                double need = model.GetDemand(resource);
+                chips[i].Show(FormatNumber(model.GetSupply(resource)), need <= 0 ? (bool?)null : model.GetSatisfaction(resource) >= 0.999);
             }
 
-            chips[4].Show(FormatNumber(System.Math.Floor(m.Population + 1e-6)), m.CrewNeeded > 0 ? m.CrewNeeded <= m.Population + 1e-9 : (bool?)null);
-            chips[5].Show($"{m.Happiness * 100:0}%", m.Happiness >= 0.6 ? true : m.Happiness < 0.4 ? false : (bool?)null);
+            chips[4].Show(FormatNumber(System.Math.Floor(model.Population + 1e-6)), model.CrewNeeded > 0 ? model.CrewNeeded <= model.Population + 1e-9 : (bool?)null);
+            chips[5].Show($"{model.Happiness * 100:0}%", model.Happiness >= 0.6 ? true : model.Happiness < 0.4 ? false : (bool?)null);
         }
 
         // One resource in the top bar: icon, value and a dot that is mint
@@ -404,43 +404,43 @@ namespace Driftward.UI
         */
         private sealed class Chip
         {
-            private readonly RectTransform rt;
+            private readonly RectTransform chipRect;
             private readonly TextMeshProUGUI value;
             private readonly Image dot;
-            private readonly RectTransform dotRt;
+            private readonly RectTransform dotRect;
             private string last;
             private bool? lastOk;
 
             public Chip(RectTransform parent, string name, Icon icon, Color tint, System.Action onTap)
             {
-                rt = UiKit.Child(parent, name);
-                UiKit.Button(rt, null, 0, Theme.Card, onTap);
-                rt.GetComponent<Image>().pixelsPerUnitMultiplier = UiSprites.RadiusMultiplier(30f);
-                UiKit.Border(rt, Theme.WithAlpha(tint, 0.35f), 30f);
-                UiKit.IconImage(UiKit.Pinned(rt, "Icon", new Vector2(0, 0.5f), new Vector2(46, 46), new Vector2(10, 0)), icon);
-                value = UiKit.Label(UiKit.Anchored(rt, "Value", Vector2.zero, Vector2.one, 60, 6, 12, 6), "0", Theme.Body, Theme.Cream,
+                chipRect = UiKit.Child(parent, name);
+                UiKit.Button(chipRect, null, 0, Theme.Card, onTap);
+                chipRect.GetComponent<Image>().pixelsPerUnitMultiplier = UiSprites.GetRadiusMultiplier(30f);
+                UiKit.Border(chipRect, Theme.WithAlpha(tint, 0.35f), 30f);
+                UiKit.IconImage(UiKit.Pinned(chipRect, "Icon", new Vector2(0, 0.5f), new Vector2(46, 46), new Vector2(10, 0)), icon);
+                value = UiKit.Label(UiKit.Anchored(chipRect, "Value", Vector2.zero, Vector2.one, 60, 6, 12, 6), "0", Theme.Body, Theme.Cream,
                     TextAlignmentOptions.MidlineLeft, heading: true, wrap: false);
-                dotRt = UiKit.Pinned(rt, "Dot", new Vector2(1, 1), new Vector2(14, 14), new Vector2(-14, -12));
-                dot = UiKit.Dot(dotRt, Theme.Mint);
-                rt.GetComponent<ButtonLook>().Refresh();
+                dotRect = UiKit.Pinned(chipRect, "Dot", new Vector2(1, 1), new Vector2(14, 14), new Vector2(-14, -12));
+                dot = UiKit.Dot(dotRect, Theme.Mint);
+                chipRect.GetComponent<ButtonLook>().Refresh();
             }
 
             public void Show(string text, bool? ok)
             {
-                if (UiKit.Set(value, text) && last != null && text.Length != last.Length)
+                if (UiKit.TrySetText(value, text) && last != null && text.Length != last.Length)
                 {
-                    Juice.Pop(value.transform, 0.1f);
+                    Juice.PlayPop(value.transform, 0.1f);
                 }
 
                 last = text;
                 if (ok != lastOk)
                 {
                     lastOk = ok;
-                    dotRt.gameObject.SetActive(ok.HasValue);
+                    dotRect.gameObject.SetActive(ok.HasValue);
                     dot.color = ok == true ? Theme.Mint : Theme.Rose;
                     if (ok.HasValue)
                     {
-                        Juice.PopIn(dotRt, 0.3f);
+                        Juice.PlayPopIn(dotRect, 0.3f);
                     }
                 }
             }
@@ -450,7 +450,7 @@ namespace Driftward.UI
 
         private void BuildGoal()
         {
-            RectTransform slot = shell.Slot("Goal");
+            RectTransform slot = shell.GetSlot("Goal");
             RectTransform card = UiKit.Fill(slot, "GoalBanner");
             UiKit.Card(card, Theme.Hex("#1b4a3f"), 48f, Theme.WithAlpha(Theme.Mint, 0.55f));
             RectTransform icon = UiKit.Pinned(card, "Icon", new Vector2(0, 0.5f), new Vector2(64, 64), new Vector2(20, 0));
@@ -460,7 +460,7 @@ namespace Driftward.UI
             goalText.fontStyle = FontStyles.Bold;
         }
 
-        private void UpdateGoal(ColonyEconomyModel m)
+        private void UpdateGoal(ColonyEconomyModel model)
         {
             if (Time.unscaledTime < nextGoalUpdate)
             {
@@ -469,10 +469,10 @@ namespace Driftward.UI
 
             nextGoalUpdate = Time.unscaledTime + 0.25f;
             bool celebrating = Time.unscaledTime < celebrationUntil;
-            string goal = celebrating ? celebration : GoalDisplay(ColonyGoals.Next(m).Text);
-            if (UiKit.Set(goalText, goal))
+            string goal = celebrating ? celebration : FormatGoal(ColonyGoals.GetNextGoal(model).Text);
+            if (UiKit.TrySetText(goalText, goal))
             {
-                Juice.Pop(goalIcon.transform, 0.3f);
+                Juice.PlayPop(goalIcon.transform, 0.3f);
                 goalIcon.sprite = Icons.Get(celebrating ? Icon.Sparkle : Icon.Star);
             }
         }
@@ -483,7 +483,7 @@ namespace Driftward.UI
         ├─ example ───────────────────────────────────────
         │      "Goal: build a Dome."  →  "Build a Dome."
         */
-        public static string GoalDisplay(string goal)
+        public static string FormatGoal(string goal)
         {
             if (string.IsNullOrEmpty(goal))
             {
@@ -493,24 +493,24 @@ namespace Driftward.UI
             return goal.StartsWith("Goal: ") ? char.ToUpperInvariant(goal[6]) + goal.Substring(7) : goal;
         }
 
-        private void Celebrate(string title, string message, Icon icon)
+        private void ShowCelebration(string title, string message, Icon icon)
         {
             celebration = message;
             celebrationUntil = Time.unscaledTime + 6f;
             nextGoalUpdate = 0;
-            shell.Celebrate(title, message, icon);
+            shell.ShowCelebration(title, message, icon);
         }
 
         private void OnLevelReached(int level)
         {
             string name = watchedModel.GetLevel(level).displayName;
-            Celebrate("Level up!", $"Your colony is now {ColonyGoals.Article(name)} {name}!", Icon.Star);
+            ShowCelebration("Level up!", $"Your colony is now {ColonyGoals.GetArticle(name)} {name}!", Icon.Star);
         }
 
         private void OnProjectFinished(TerraformProjectDefinition project) =>
-            Celebrate($"{project.displayName} is done!", BonusLine(project), Icon.Planet);
+            ShowCelebration($"{project.displayName} is done!", FormatBonusLine(project), Icon.Planet);
 
-        private void Watch(ColonyEconomyModel model)
+        private void SetWatchedModel(ColonyEconomyModel model)
         {
             if (watchedModel == model)
             {
@@ -546,13 +546,13 @@ namespace Driftward.UI
             levelBar = UiKit.Bar(bar, Theme.Sun, null, 8f);
         }
 
-        private void UpdateLevel(ColonyEconomyModel m)
+        private void UpdateLevel(ColonyEconomyModel model)
         {
-            UiKit.Set(levelName, m.LevelName);
-            ColonyLevelDefinition next = m.NextLevel;
+            UiKit.TrySetText(levelName, model.LevelName);
+            ColonyLevelDefinition next = model.NextLevel;
             if (next == null)
             {
-                UiKit.Set(levelNext, "All grown up! The biggest colony there is.");
+                UiKit.TrySetText(levelNext, "All grown up! The biggest colony there is.");
                 levelBar.Value = 1;
                 return;
             }
@@ -561,33 +561,33 @@ namespace Driftward.UI
             float fraction = 1f;
             if (next.population > 0)
             {
-                needs.Add(Need(m.HasPopulationForNextLevel, $"{FormatNumber(System.Math.Floor(m.Population + 1e-6))}/{FormatNumber(next.population)} colonists"));
-                fraction = Mathf.Min(fraction, (float)(m.Population / next.population));
+                needs.Add(FormatNeed(model.HasPopulationForNextLevel, $"{FormatNumber(System.Math.Floor(model.Population + 1e-6))}/{FormatNumber(next.population)} colonists"));
+                fraction = Mathf.Min(fraction, (float)(model.Population / next.population));
             }
 
             if (next.happiness > 0)
             {
-                needs.Add(Need(m.HasHappinessForNextLevel, $"{next.happiness * 100:0}% happy"));
-                fraction = Mathf.Min(fraction, (float)(m.Happiness / next.happiness));
+                needs.Add(FormatNeed(model.HasHappinessForNextLevel, $"{next.happiness * 100:0}% happy"));
+                fraction = Mathf.Min(fraction, (float)(model.Happiness / next.happiness));
             }
 
-            foreach (TerraformProjectDefinition project in m.ProjectsNeededForNextLevel)
+            foreach (TerraformProjectDefinition project in model.ProjectsNeededForNextLevel)
             {
-                needs.Add(Need(false, project.displayName));
+                needs.Add(FormatNeed(false, project.displayName));
             }
 
-            UiKit.Set(levelNext, $"Next: {next.displayName}  {string.Join("  ", needs)}");
+            UiKit.TrySetText(levelNext, $"Next: {next.displayName}  {string.Join("  ", needs)}");
             levelBar.Value = fraction;
         }
 
-        private static string Need(bool met, string text) =>
+        private static string FormatNeed(bool met, string text) =>
             $"<color={Theme.Tag(met ? Theme.Mint : Theme.Cream)}>{text}</color>";
 
         // ─── terraforming ────────────────────────────────────────────────
 
         private void BuildProject()
         {
-            RectTransform slot = shell.Slot("Project");
+            RectTransform slot = shell.GetSlot("Project");
             projectCard = UiKit.Child(slot.parent, "ProjectCard", 150);
             projectCard.SetSiblingIndex(slot.GetSiblingIndex());
             Object.Destroy(slot.gameObject);
@@ -602,21 +602,21 @@ namespace Driftward.UI
             RectTransform button = UiKit.Pinned(projectCard, "Start", new Vector2(1, 0.5f), new Vector2(240, 96), new Vector2(-18, 0));
             projectButton = UiKit.Primary(button, "Start", StartProject, Theme.Body);
             projectButton.GetComponent<PressBounce>().OnRefused = () =>
-                shell.Toast(economy.Model.IsProjectAvailable ? "Not enough credits to start yet." : "Grow your colony to start this one.", Icon.Planet);
+                shell.ShowToast(economy.Model.IsProjectAvailable ? "Not enough credits to start yet." : "Grow your colony to start this one.", Icon.Planet);
         }
 
         private void StartProject()
         {
             if (economy.TryStartProject())
             {
-                Juice.Pop(projectCard, 0.06f);
-                shell.Float(projectButton.transform.position, "Terraforming!", Theme.Mint, Theme.Body);
+                Juice.PlayPop(projectCard, 0.06f);
+                shell.ShowFloatingText(projectButton.transform.position, "Terraforming!", Theme.Mint, Theme.Body);
             }
         }
 
-        private void UpdateProject(ColonyEconomyModel m)
+        private void UpdateProject(ColonyEconomyModel model)
         {
-            bool show = m.ProjectCount > 0;
+            bool show = model.ProjectCount > 0;
             if (projectCard.gameObject.activeSelf != show)
             {
                 projectCard.gameObject.SetActive(show);
@@ -627,17 +627,17 @@ namespace Driftward.UI
                 return;
             }
 
-            TerraformProjectDefinition p = m.CurrentProject;
-            if (p == null)
+            TerraformProjectDefinition project = model.CurrentProject;
+            if (project == null)
             {
-                UiKit.Set(projectTitle, "Terraforming complete!");
-                UiKit.Set(projectStatus, "The planet is alive. Every project is done.");
+                UiKit.TrySetText(projectTitle, "Terraforming complete!");
+                UiKit.TrySetText(projectStatus, "The planet is alive. Every project is done.");
                 projectBar.Value = 1;
                 projectButton.gameObject.SetActive(false);
                 return;
             }
 
-            bool running = m.IsProjectRunning;
+            bool running = model.IsProjectRunning;
             projectBar.gameObject.SetActive(running);
             projectButton.gameObject.SetActive(!running);
             // Without the button the text can use the card's full width.
@@ -646,29 +646,29 @@ namespace Driftward.UI
             projectStatus.rectTransform.offsetMax = new Vector2(right, projectStatus.rectTransform.offsetMax.y);
             if (running)
             {
-                int percent = (int)System.Math.Floor(m.ProjectFraction * 100);
-                UiKit.Set(projectTitle, $"{p.displayName}  <color={Theme.Tag(Theme.Mint)}>{percent}%</color>");
-                double rate = m.ProjectRate;
-                UiKit.Set(projectStatus, rate <= 0
-                    ? $"Waiting for spare {FeedNames(p)}. Build more than you use."
-                    : $"Spare {FeedNames(p)} +{FormatNumber(rate)}/sec · about {FormatDuration(System.TimeSpan.FromSeconds(m.ProjectSecondsLeft))} left");
-                projectBar.Value = (float)m.ProjectFraction;
+                int percent = (int)System.Math.Floor(model.ProjectFraction * 100);
+                UiKit.TrySetText(projectTitle, $"{project.displayName}  <color={Theme.Tag(Theme.Mint)}>{percent}%</color>");
+                double rate = model.ProjectRate;
+                UiKit.TrySetText(projectStatus, rate <= 0
+                    ? $"Waiting for spare {FormatFeedNames(project)}. Build more than you use."
+                    : $"Spare {FormatFeedNames(project)} +{FormatNumber(rate)}/sec · about {FormatDuration(System.TimeSpan.FromSeconds(model.ProjectSecondsLeft))} left");
+                projectBar.Value = (float)model.ProjectFraction;
                 return;
             }
 
-            UiKit.Set(projectTitle, $"Terraform: {p.displayName}");
-            if (m.Level < p.requiredLevel)
+            UiKit.TrySetText(projectTitle, $"Terraform: {project.displayName}");
+            if (model.Level < project.requiredLevel)
             {
-                UiKit.Set(projectStatus, $"Opens at {m.GetLevel(p.requiredLevel).displayName}");
+                UiKit.TrySetText(projectStatus, $"Opens at {model.GetLevel(project.requiredLevel).displayName}");
                 projectButton.interactable = false;
                 UiKit.SetLabel(projectButton, "Locked");
             }
             else
             {
-                string bonus = BonusLine(p);
-                UiKit.Set(projectStatus, string.IsNullOrEmpty(bonus) ? $"Fed by spare {FeedNames(p)}" : bonus);
-                projectButton.interactable = m.CanStartProject;
-                UiKit.SetLabel(projectButton, $"Start  {FormatNumber(p.startCost)}");
+                string bonus = FormatBonusLine(project);
+                UiKit.TrySetText(projectStatus, string.IsNullOrEmpty(bonus) ? $"Fed by spare {FormatFeedNames(project)}" : bonus);
+                projectButton.interactable = model.CanStartProject;
+                UiKit.SetLabel(projectButton, $"Start  {FormatNumber(project.startCost)}");
             }
         }
 
@@ -681,7 +681,7 @@ namespace Driftward.UI
                 return;
             }
 
-            RectTransform list = shell.Slot("List");
+            RectTransform list = shell.GetSlot("List");
             foreach (BuildingRow row in rows)
             {
                 if (row != null)
@@ -707,9 +707,9 @@ namespace Driftward.UI
         }
 
         // Only the next locked building shows (as a mystery card); the rest are counted.
-        private void UpdateRows(ColonyEconomyModel m)
+        private void UpdateRows(ColonyEconomyModel model)
         {
-            if (builtFor != m.BuildingCount)
+            if (builtFor != model.BuildingCount)
             {
                 BuildRows();
             }
@@ -719,7 +719,7 @@ namespace Driftward.UI
             for (int i = 0; i < rows.Count; i++)
             {
                 // Another planet's signature building never shows here.
-                if (!m.IsAvailableHere(i))
+                if (!model.IsAvailableHere(i))
                 {
                     if (rows[i].gameObject.activeSelf)
                     {
@@ -729,7 +729,7 @@ namespace Driftward.UI
                     continue;
                 }
 
-                bool unlocked = m.IsUnlocked(i);
+                bool unlocked = model.IsUnlocked(i);
                 bool show = unlocked || !shownLocked;
                 if (!unlocked)
                 {
@@ -746,17 +746,22 @@ namespace Driftward.UI
                     rows[i].gameObject.SetActive(show);
                     if (show)
                     {
-                        Juice.PopIn(rows[i].transform);
+                        Juice.PlayPopIn(rows[i].transform);
                     }
                 }
             }
 
-            UiKit.Set(moreToDiscover, hidden > 0 ? $"+{hidden} more buildings to discover" : "You've found every building!");
+            UiKit.TrySetText(moreToDiscover, hidden > 0 ? $"+{hidden} more buildings to discover" : "You've found every building!");
         }
 
         // ─── welcome back ────────────────────────────────────────────────
 
         private RectTransform welcomeBack;
+
+        private void OnResumed()
+        {
+            ShowWelcomeBack();
+        }
 
         private void ShowWelcomeBack()
         {
@@ -769,7 +774,7 @@ namespace Driftward.UI
 
             // Coming back twice before collecting shows only the latest amount.
             shell.ClosePopup(welcomeBack);
-            (RectTransform root, RectTransform card) = shell.Popup("WelcomeBack", 900f);
+            (RectTransform root, RectTransform card) = shell.OpenPopup("WelcomeBack", 900f);
             welcomeBack = root;
             RectTransform icon = UiKit.Child(card, "Icon", 150);
             UiKit.IconImage(UiKit.Box(icon, "Coin", new Vector2(150, 150), Vector2.zero), Icon.Credits);
@@ -782,8 +787,8 @@ namespace Driftward.UI
             RectTransform collect = UiKit.Box(buttonRow, "Collect", new Vector2(520, Theme.ButtonHeight), Vector2.zero);
             UiKit.Primary(collect, "Collect", () =>
             {
-                shell.Float(collect.position, $"+{FormatNumber(economy.LastOfflineEarnings)}", Theme.Sun, Theme.Title);
-                Juice.Pop(creditsText.transform, 0.2f);
+                shell.ShowFloatingText(collect.position, $"+{FormatNumber(economy.LastOfflineEarnings)}", Theme.Sun, Theme.Title);
+                Juice.PlayPop(creditsText.transform, 0.2f);
                 shell.ClosePopup(root);
             });
         }
@@ -792,19 +797,19 @@ namespace Driftward.UI
 
         private void Update()
         {
-            ColonyEconomyModel m = economy.Model;
-            if (m == null || shell == null)
+            ColonyEconomyModel model = economy.Model;
+            if (model == null || shell == null)
             {
                 return;
             }
 
-            Watch(m);
-            UpdateTopBar(m);
-            UpdateGoal(m);
-            UpdateLevel(m);
-            UpdatePlanet(m);
-            UpdateProject(m);
-            UpdateRows(m);
+            SetWatchedModel(model);
+            UpdateTopBar(model);
+            UpdateGoal(model);
+            UpdateLevel(model);
+            UpdatePlanet(model);
+            UpdateProject(model);
+            UpdateRows(model);
         }
 
         /*
@@ -813,10 +818,10 @@ namespace Driftward.UI
         ├─ example ───────────────────────────────────────
         │      1234, 14  →  Credits: 1.23K, purple Crystals: 14
         */
-        public static string CreditsLine(ColonyEconomyModel model) =>
+        public static string FormatCreditsLine(ColonyEconomyModel model) =>
             $"Credits: {FormatNumber(model.Credits)}   <color=#7359D9>Crystals: {model.Crystals}</color>";
 
-        public static string ProductionLine(ColonyEconomyModel model)
+        public static string FormatProductionLine(ColonyEconomyModel model)
         {
             string line = $"+{FormatNumber(model.BoostedCreditsPerSecond)} credits / sec";
             return model.IsSunny
@@ -830,33 +835,33 @@ namespace Driftward.UI
         ├─ example ───────────────────────────────────────
         │      Fresh Air at 42%  →  "Fresh Air 42%: spare Sunlight +18/sec, about 3m left"
         */
-        public static string ProjectLine(ColonyEconomyModel model)
+        public static string FormatProjectLine(ColonyEconomyModel model)
         {
-            TerraformProjectDefinition p = model.CurrentProject;
-            if (p == null)
+            TerraformProjectDefinition project = model.CurrentProject;
+            if (project == null)
             {
                 return model.ProjectCount > 0 ? "Terraforming complete! The planet is alive." : "";
             }
 
-            string feeds = FeedNames(p);
+            string feeds = FormatFeedNames(project);
             if (!model.IsProjectRunning)
             {
-                if (model.Level < p.requiredLevel)
+                if (model.Level < project.requiredLevel)
                 {
-                    return $"Next project: {p.displayName}. Reach {model.GetLevel(p.requiredLevel).displayName} to start it.";
+                    return $"Next project: {project.displayName}. Reach {model.GetLevel(project.requiredLevel).displayName} to start it.";
                 }
 
-                return $"Next project: {p.displayName}. Spare {feeds} will feed it. {BonusLine(p)}";
+                return $"Next project: {project.displayName}. Spare {feeds} will feed it. {FormatBonusLine(project)}";
             }
 
             int percent = (int)System.Math.Floor(model.ProjectFraction * 100);
             double rate = model.ProjectRate;
             if (rate <= 0)
             {
-                return $"<b>{p.displayName} {percent}%</b>: waiting for spare {feeds}. Build more than your colony uses.";
+                return $"<b>{project.displayName} {percent}%</b>: waiting for spare {feeds}. Build more than your colony uses.";
             }
 
-            return $"<b>{p.displayName} {percent}%</b>: spare {feeds} +{FormatNumber(rate)}/sec, about {FormatDuration(System.TimeSpan.FromSeconds(model.ProjectSecondsLeft))} left";
+            return $"<b>{project.displayName} {percent}%</b>: spare {feeds} +{FormatNumber(rate)}/sec, about {FormatDuration(System.TimeSpan.FromSeconds(model.ProjectSecondsLeft))} left";
         }
 
         /*
@@ -865,33 +870,33 @@ namespace Driftward.UI
         ├─ example ───────────────────────────────────────
         │      happinessCapBonus 0.2  →  "Happiness can go 20% higher."
         */
-        public static string BonusLine(TerraformProjectDefinition p)
+        public static string FormatBonusLine(TerraformProjectDefinition project)
         {
             List<string> parts = new System.Collections.Generic.List<string>();
-            if (p.happinessCapBonus > 0)
+            if (project.happinessCapBonus > 0)
             {
-                parts.Add($"Happiness can go {p.happinessCapBonus * 100:0}% higher");
+                parts.Add($"Happiness can go {project.happinessCapBonus * 100:0}% higher");
             }
 
-            if (p.outputBonus != null && p.outputBonus.Count > 0)
+            if (project.outputBonus != null && project.outputBonus.Count > 0)
             {
-                bool same = p.outputBonus.TrueForAll(b => System.Math.Abs(b.amount - p.outputBonus[0].amount) < 1e-9);
-                if (same && p.outputBonus.Count > 2)
+                bool same = project.outputBonus.TrueForAll(b => System.Math.Abs(b.amount - project.outputBonus[0].amount) < 1e-9);
+                if (same && project.outputBonus.Count > 2)
                 {
-                    parts.Add($"everything grows {p.outputBonus[0].amount * 100:0}% faster");
+                    parts.Add($"everything grows {project.outputBonus[0].amount * 100:0}% faster");
                 }
                 else
                 {
-                    foreach (ResourceAmount b in p.outputBonus)
+                    foreach (ResourceAmount bonus in project.outputBonus)
                     {
-                        parts.Add($"+{b.amount * 100:0}% {b.resource}");
+                        parts.Add($"+{bonus.amount * 100:0}% {bonus.resource}");
                     }
                 }
             }
 
-            if (p.creditsBonus > 0)
+            if (project.creditsBonus > 0)
             {
-                parts.Add($"+{p.creditsBonus * 100:0}% credits");
+                parts.Add($"+{project.creditsBonus * 100:0}% credits");
             }
 
             if (parts.Count == 0)
@@ -903,10 +908,10 @@ namespace Driftward.UI
             return char.ToUpperInvariant(text[0]) + text.Substring(1);
         }
 
-        private static string FeedNames(TerraformProjectDefinition p)
+        private static string FormatFeedNames(TerraformProjectDefinition project)
         {
             List<string> names = new System.Collections.Generic.List<string>();
-            foreach (ResourceAmount feed in p.feeds)
+            foreach (ResourceAmount feed in project.feeds)
             {
                 names.Add(feed.resource.ToString());
             }
@@ -925,7 +930,7 @@ namespace Driftward.UI
         ├─ example ───────────────────────────────────────
         │      Sunlight 12 of 8, Water 3 of 6  →  "Sunlight 12/8   Water 3/6"
         */
-        public static string ResourceLine(ColonyEconomyModel model)
+        public static string FormatResourceLine(ColonyEconomyModel model)
         {
             List<string> parts = new System.Collections.Generic.List<string>();
             foreach (ResourceType resource in (ResourceType[])System.Enum.GetValues(typeof(ResourceType)))
@@ -956,7 +961,7 @@ namespace Driftward.UI
         ├─ example ───────────────────────────────────────
         │      Outpost, 34 colonists  →  "Outpost   Next: Village needs 60 colonists (34), 60% Happiness"
         */
-        public static string LevelLine(ColonyEconomyModel model)
+        public static string FormatLevelLine(ColonyEconomyModel model)
         {
             string line = $"<b>{model.LevelName}</b>";
             ColonyLevelDefinition next = model.NextLevel;
@@ -995,7 +1000,7 @@ namespace Driftward.UI
         ├─ example ───────────────────────────────────────
         │      24 colonists, 12 crew, 72%  →  "Population 24 (12 at work)   Happiness 72% (x1.22 income)"
         */
-        public static string PopulationLine(ColonyEconomyModel model)
+        public static string FormatPopulationLine(ColonyEconomyModel model)
         {
             double population = model.Population;
             double crew = model.CrewNeeded;
@@ -1006,9 +1011,9 @@ namespace Driftward.UI
                 people += $" <color={crewColor}>({FormatNumber(crew)} at work)</color>";
             }
 
-            double h = model.Happiness;
-            string color = h >= 0.6 ? "#1E8A3E" : h >= 0.4 ? "#B26A00" : "#C62828";
-            string mood = $"<color={color}>Happiness {h * 100:0}% (x{model.IncomeMultiplier.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)} income)</color>";
+            double happiness = model.Happiness;
+            string color = happiness >= 0.6 ? "#1E8A3E" : happiness >= 0.4 ? "#B26A00" : "#C62828";
+            string mood = $"<color={color}>Happiness {happiness * 100:0}% (x{model.IncomeMultiplier.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)} income)</color>";
             return $"{people}   {mood}";
         }
 
@@ -1018,7 +1023,7 @@ namespace Driftward.UI
         ├─ example ───────────────────────────────────────
         │      7500, 2 h 5 m  →  "Welcome back!\nYou were away 2h 5m\nand earned 7.50K credits."
         */
-        public static string WelcomeBackMessage(double earned, System.TimeSpan away)
+        public static string FormatWelcomeBackMessage(double earned, System.TimeSpan away)
         {
             return $"Welcome back!\nYou were away {FormatDuration(away)}\nand earned {FormatNumber(earned)} credits.";
         }

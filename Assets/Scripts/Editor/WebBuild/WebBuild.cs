@@ -29,10 +29,10 @@ namespace Driftward.EditorTools
 
         public static void Run()
         {
-            string outDir = Arg("-webBuildOut");
+            string outDir = GetArgument("-webBuildOut");
             if (string.IsNullOrEmpty(outDir))
             {
-                Fail("Pass -webBuildOut <folder>, outside the repo.");
+                StopWithError("Pass -webBuildOut <folder>, outside the repo.");
                 return;
             }
 
@@ -54,17 +54,17 @@ namespace Driftward.EditorTools
 
                 if (report.summary.result != BuildResult.Succeeded)
                 {
-                    Fail($"Web build {report.summary.result}: {report.summary.totalErrors} errors.");
+                    StopWithError($"Web build {report.summary.result}: {report.summary.totalErrors} errors.");
                     return;
                 }
 
                 // Unity names the build files after the output folder.
-                File.WriteAllText(Path.Combine(outDir, "index.html"), Page(Path.GetFileName(outDir)));
+                File.WriteAllText(Path.Combine(outDir, "index.html"), MakeIndexPage(Path.GetFileName(outDir)));
                 Debug.Log($"WebBuild: done, {report.summary.totalSize / (1024 * 1024)} MB in {outDir}");
             }
-            catch (Exception e)
+            catch (Exception exception)
             {
-                Fail(e.ToString());
+                StopWithError(exception.ToString());
             }
             finally
             {
@@ -73,9 +73,9 @@ namespace Driftward.EditorTools
             }
         }
 
-        private static string Page(string name)
+        private static string MakeIndexPage(string name)
         {
-            string b = "Build/" + name;
+            string buildPath = "Build/" + name;
             return $@"<!DOCTYPE html>
 <html lang=""en"">
 <head>
@@ -99,12 +99,12 @@ namespace Driftward.EditorTools
   <canvas id=""unity-canvas"" tabindex=""-1""></canvas>
   <div id=""loading""><div id=""status"">Loading Driftward Colonies</div><div id=""bar""><div id=""fill""></div></div></div>
 </div>
-<script src=""{b}.loader.js""></script>
+<script src=""{buildPath}.loader.js""></script>
 <script>
   createUnityInstance(document.querySelector('#unity-canvas'), {{
-    dataUrl: '{b}.data',
-    frameworkUrl: '{b}.framework.js',
-    codeUrl: '{b}.wasm',
+    dataUrl: '{buildPath}.data',
+    frameworkUrl: '{buildPath}.framework.js',
+    codeUrl: '{buildPath}.wasm',
     streamingAssetsUrl: 'StreamingAssets',
     companyName: '{PlayerSettings.companyName}',
     productName: '{PlayerSettings.productName}',
@@ -119,7 +119,7 @@ namespace Driftward.EditorTools
 ";
         }
 
-        private static void Fail(string message)
+        private static void StopWithError(string message)
         {
             Debug.LogError("WebBuild: " + message);
             if (Application.isBatchMode)
@@ -128,7 +128,7 @@ namespace Driftward.EditorTools
             }
         }
 
-        private static string Arg(string name)
+        private static string GetArgument(string name)
         {
             string[] args = Environment.GetCommandLineArgs();
             int i = Array.IndexOf(args, name);

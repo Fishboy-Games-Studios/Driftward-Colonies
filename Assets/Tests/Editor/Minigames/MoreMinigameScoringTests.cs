@@ -16,7 +16,7 @@ namespace Driftward.Tests.Minigames
         [Test]
         public void Ice_Vein_scores_the_share_of_the_vein_freed()
         {
-            int all = IceVeinRules.TotalHits();
+            int all = IceVeinRules.GetTotalHits();
             Assert.That(all, Is.EqualTo(2 + 2 + 3 + 2 + 2 + 3 + 2 + 2));
             Assert.That(IceVeinRules.Score(all), Is.EqualTo(1f));
             Assert.That(IceVeinRules.Score(all / 2), Is.EqualTo(0.5f).Within(0.01f));
@@ -29,16 +29,16 @@ namespace Driftward.Tests.Minigames
         {
             for (int i = 0; i < IceVeinRules.Blocks; i++)
             {
-                Assert.That(IceVeinRules.HitsFor(i), Is.InRange(2, 3));
+                Assert.That(IceVeinRules.GetHitsFor(i), Is.InRange(2, 3));
             }
         }
 
         [Test]
         public void Pipe_Leak_drains_with_open_leaks_and_scores_the_water_left()
         {
-            Assert.That(PipeLeakRules.Drain(1f, 0, 5f), Is.EqualTo(1f));
-            Assert.That(PipeLeakRules.Drain(1f, 2, 1f), Is.EqualTo(1f - 2 * PipeLeakRules.DrainPerSecond).Within(1e-6f));
-            Assert.That(PipeLeakRules.Drain(0.1f, 5, 10f), Is.EqualTo(0f), "never below empty");
+            Assert.That(PipeLeakRules.GetDrainedTank(1f, 0, 5f), Is.EqualTo(1f));
+            Assert.That(PipeLeakRules.GetDrainedTank(1f, 2, 1f), Is.EqualTo(1f - 2 * PipeLeakRules.DrainPerSecond).Within(1e-6f));
+            Assert.That(PipeLeakRules.GetDrainedTank(0.1f, 5, 10f), Is.EqualTo(0f), "never below empty");
             Assert.That(PipeLeakRules.Score(1f), Is.EqualTo(1f));
             Assert.That(PipeLeakRules.Score(0.5f), Is.EqualTo(0.5f));
             Assert.That(PipeLeakRules.Score(0f), Is.EqualTo(0f));
@@ -50,7 +50,7 @@ namespace Driftward.Tests.Minigames
             // Every leak patched after 1 second: 10 leak-seconds of draining.
             float quick = 1f - PipeLeakRules.Leaks * 1f * PipeLeakRules.DrainPerSecond;
             Assert.That(PipeLeakRules.Score(quick), Is.EqualTo(0.4f).Within(1e-5f));
-            Assert.That(PipeLeakRules.SpringTime(PipeLeakRules.Leaks - 1), Is.LessThan(15f), "the last leak springs in time to patch it");
+            Assert.That(PipeLeakRules.GetSpringTime(PipeLeakRules.Leaks - 1), Is.LessThan(15f), "the last leak springs in time to patch it");
         }
 
         [Test]

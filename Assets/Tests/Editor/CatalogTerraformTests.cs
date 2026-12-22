@@ -20,7 +20,7 @@ namespace Driftward.Tests
     {
         private const string CatalogPath = "Assets/Data/BuildingCatalog.asset";
 
-        private static BuildingRules Rules()
+        private static BuildingRules LoadRules()
         {
             BuildingCatalog catalog = AssetDatabase.LoadAssetAtPath<BuildingCatalog>(CatalogPath);
             Assert.That(catalog, Is.Not.Null, $"No building catalog at {CatalogPath}");
@@ -30,7 +30,7 @@ namespace Driftward.Tests
         [Test]
         public void The_four_projects_come_in_order()
         {
-            Assert.That(Rules().Projects.Select(p => p.id),
+            Assert.That(LoadRules().Projects.Select(p => p.id),
                 Is.EqualTo(new[] { "fresh_air", "first_rain", "living_soil", "blooming_life" }));
         }
 
@@ -39,20 +39,20 @@ namespace Driftward.Tests
         [TestCase("Thriving Colony", new[] { "living_soil", "blooming_life" })]
         public void Levels_wait_for_their_projects(string level, string[] projects)
         {
-            ColonyLevelDefinition definition = Rules().Levels.Single(l => l.displayName == level);
+            ColonyLevelDefinition definition = LoadRules().Levels.Single(l => l.displayName == level);
             Assert.That(definition.requiredProjects, Is.EquivalentTo(projects));
         }
 
         [Test]
         public void Every_project_has_a_cost_a_feed_and_a_bonus()
         {
-            foreach (TerraformProjectDefinition p in Rules().Projects)
+            foreach (TerraformProjectDefinition project in LoadRules().Projects)
             {
-                Assert.That(p.startCost, Is.GreaterThan(0), p.id);
-                Assert.That(p.progressNeeded, Is.GreaterThan(0), p.id);
-                Assert.That(p.feeds, Is.Not.Empty, p.id);
-                bool bonus = p.happinessCapBonus > 0 || p.creditsBonus > 0 || p.outputBonus.Any(b => b.amount > 0);
-                Assert.That(bonus, Is.True, $"{p.id} gives nothing when it's done");
+                Assert.That(project.startCost, Is.GreaterThan(0), project.id);
+                Assert.That(project.progressNeeded, Is.GreaterThan(0), project.id);
+                Assert.That(project.feeds, Is.Not.Empty, project.id);
+                bool bonus = project.happinessCapBonus > 0 || project.creditsBonus > 0 || project.outputBonus.Any(b => b.amount > 0);
+                Assert.That(bonus, Is.True, $"{project.id} gives nothing when it's done");
             }
         }
 
@@ -67,13 +67,13 @@ namespace Driftward.Tests
             result.ProjectStartedAt["fresh_air"] = 1500;
             result.ProjectDoneAt["fresh_air"] = 3000;
 
-            System.Collections.Generic.List<BalanceSimulator.NewThing> timeline = sim.Timeline(result);
+            System.Collections.Generic.List<BalanceSimulator.NewThing> timeline = sim.BuildTimeline(result);
             Assert.That(timeline.Select(t => t.Seconds), Is.EqualTo(new[] { 60, 600, 1500, 3000 }));
-            Assert.That(timeline[2].Counts, Is.False, "starting a project isn't something new");
-            Assert.That(sim.BiggestGap(result), Is.EqualTo((3000, 7200)), "nothing after Fresh Air until the 2 hours are up");
+            Assert.That(timeline[2].IsCounted, Is.False, "starting a project isn't something new");
+            Assert.That(sim.FindBiggestGap(result), Is.EqualTo((3000, 7200)), "nothing after Fresh Air until the 2 hours are up");
 
             result.LevelReachedAt[2] = 5000;
-            Assert.That(sim.BiggestGap(result), Is.EqualTo((600, 3000)));
+            Assert.That(sim.FindBiggestGap(result), Is.EqualTo((600, 3000)));
         }
     }
 }

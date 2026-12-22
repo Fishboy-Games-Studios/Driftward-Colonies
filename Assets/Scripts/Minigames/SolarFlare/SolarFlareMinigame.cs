@@ -23,10 +23,10 @@ namespace Driftward.Minigames
     ┃      Tries           const int     3
     ┃      ZoneHalfWidth   const float   0.18 on a -1 to 1 track
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      SwingSeconds(int)               →  float
-    ┃      MarkerPosition(float, float)    →  float
-    ┃      TapScore(float, float, float)   →  float
-    ┃      Score(float)                    →  float
+    ┃      GetSwingSeconds(int)             →  float
+    ┃      GetMarkerPosition(float, float)  →  float
+    ┃      ScoreTap(float, float, float)    →  float
+    ┃      Score(float)                     →  float
     */
     public static class SolarFlareRules
     {
@@ -40,7 +40,7 @@ namespace Driftward.Minigames
         ├─ example ───────────────────────────────────────
         │      try 0  →  1.8; try 2  →  1.2
         */
-        public static float SwingSeconds(int tryIndex) => 1.8f - 0.3f * Mathf.Clamp(tryIndex, 0, Tries - 1);
+        public static float GetSwingSeconds(int tryIndex) => 1.8f - 0.3f * Mathf.Clamp(tryIndex, 0, Tries - 1);
 
         /*
         ┌─ SolarFlareRules ───────────────────────────────
@@ -48,7 +48,7 @@ namespace Driftward.Minigames
         ├─ example ───────────────────────────────────────
         │      0 s  →  0; a quarter swing  →  1
         */
-        public static float MarkerPosition(float seconds, float swingSeconds) =>
+        public static float GetMarkerPosition(float seconds, float swingSeconds) =>
             Mathf.Sin(seconds * 2f * Mathf.PI / swingSeconds);
 
         /*
@@ -57,7 +57,7 @@ namespace Driftward.Minigames
         ├─ example ───────────────────────────────────────
         │      marker 0, zone 0  →  1; marker 0.5, zone 0  →  0
         */
-        public static float TapScore(float marker, float zoneCenter, float zoneHalfWidth = ZoneHalfWidth)
+        public static float ScoreTap(float marker, float zoneCenter, float zoneHalfWidth = ZoneHalfWidth)
         {
             float off = Mathf.Abs(marker - zoneCenter);
             return off > zoneHalfWidth ? 0f : 1f - 0.5f * off / zoneHalfWidth;
@@ -104,10 +104,10 @@ namespace Driftward.Minigames
             tryIndex = 0;
             total = 0f;
             pauseUntil = 0f;
-            MinigameLook.Backdrop(Area, "Space", Theme.Hex("#1a1633"));
-            MinigameLook.Blob(Area, "Corona", new Vector2(480, 480), new Vector2(0, 170), Theme.WithAlpha(Theme.Sun, 0.18f));
-            MinigameLook.Blob(Area, "Sun", new Vector2(340, 340), new Vector2(0, 170), Theme.Sun);
-            MinigameLook.Blob(Area, "Spot", new Vector2(70, 70), new Vector2(-70, 230), Theme.WithAlpha(Theme.Coral, 0.5f));
+            MinigameLook.AddBackdrop(Area, "Space", Theme.Hex("#1a1633"));
+            MinigameLook.AddBlob(Area, "Corona", new Vector2(480, 480), new Vector2(0, 170), Theme.WithAlpha(Theme.Sun, 0.18f));
+            MinigameLook.AddBlob(Area, "Sun", new Vector2(340, 340), new Vector2(0, 170), Theme.Sun);
+            MinigameLook.AddBlob(Area, "Spot", new Vector2(70, 70), new Vector2(-70, 230), Theme.WithAlpha(Theme.Coral, 0.5f));
             RectTransform track = UiKit.Box(Area, "Track", new Vector2(TrackWidth, 64), new Vector2(0, -200));
             UiKit.Rounded(track, Theme.NightDeep, 32f);
             zone = UiKit.Box(Area, "BrightZone", new Vector2(TrackWidth * SolarFlareRules.ZoneHalfWidth, 64), new Vector2(0, -200));
@@ -117,11 +117,11 @@ namespace Driftward.Minigames
             flash = UiKit.Rounded(UiKit.Fill(Area, "Flash"), new Color(1f, 1f, 0.8f, 0f), 32f);
 
             // Tap anywhere in the play area.
-            UiKit.Button(UiKit.Fill(Area, "TapArea"), null, 0, new Color(0, 0, 0, 0), Tap);
-            NewTry();
+            UiKit.Button(UiKit.Fill(Area, "TapArea"), null, 0, new Color(0, 0, 0, 0), OnPlayAreaTapped);
+            StartTry();
         }
 
-        private void NewTry()
+        private void StartTry()
         {
             tryStarted = Elapsed;
             zoneCenter = Mathf.Lerp(-0.6f, 0.6f, (float)Random.NextDouble());
@@ -137,28 +137,28 @@ namespace Driftward.Minigames
             }
 
             flash.color = new Color(1f, 1f, 0.8f, 0f);
-            float x = SolarFlareRules.MarkerPosition(Elapsed - tryStarted, SolarFlareRules.SwingSeconds(tryIndex));
+            float x = SolarFlareRules.GetMarkerPosition(Elapsed - tryStarted, SolarFlareRules.GetSwingSeconds(tryIndex));
             marker.anchoredPosition = new Vector2(x * TrackWidth / 2, marker.anchoredPosition.y);
         }
 
-        private void Tap()
+        private void OnPlayAreaTapped()
         {
             if (IsFinished || Elapsed < pauseUntil || tryIndex >= SolarFlareRules.Tries)
             {
                 return;
             }
 
-            float x = SolarFlareRules.MarkerPosition(Elapsed - tryStarted, SolarFlareRules.SwingSeconds(tryIndex));
-            total += SolarFlareRules.TapScore(x, zoneCenter);
+            float x = SolarFlareRules.GetMarkerPosition(Elapsed - tryStarted, SolarFlareRules.GetSwingSeconds(tryIndex));
+            total += SolarFlareRules.ScoreTap(x, zoneCenter);
             tryIndex++;
             pauseUntil = Elapsed + 0.6f;
             if (tryIndex >= SolarFlareRules.Tries)
             {
-                Finish();
+                StopRound();
                 return;
             }
 
-            NewTry();
+            StartTry();
             tryStarted = pauseUntil;
         }
 

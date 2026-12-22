@@ -87,13 +87,13 @@ namespace Driftward.Drift
         {
             Archetype = archetype ?? throw new ArgumentNullException(nameof(archetype));
             Rarity = rarity;
-            double b = council.BonusScale(rarity);
-            double d = council.DrawbackScale(rarity);
-            Bonus = archetype.bonus.Where(e => e != null).Select(e => e.Scaled(b)).ToList();
+            double bonusScale = council.GetBonusScale(rarity);
+            double drawbackScale = council.GetDrawbackScale(rarity);
+            Bonus = archetype.bonus.Where(e => e != null).Select(e => e.GetScaled(bonusScale)).ToList();
             // Legendary leaders never have a drawback, whatever the table says.
-            Drawback = rarity == Rarity.Legendary || d <= 0
+            Drawback = rarity == Rarity.Legendary || drawbackScale <= 0
                 ? new List<ColonyEffect>()
-                : archetype.drawback.Where(e => e != null).Select(e => e.Scaled(d)).ToList();
+                : archetype.drawback.Where(e => e != null).Select(e => e.GetScaled(drawbackScale)).ToList();
         }
 
         public LeaderArchetype Archetype { get; }
@@ -101,7 +101,7 @@ namespace Driftward.Drift
         public IReadOnlyList<ColonyEffect> Bonus { get; }
         public IReadOnlyList<ColonyEffect> Drawback { get; }
 
-        public string Id => Archetype.id;
+        public string ID => Archetype.id;
         public string Name => Rarity == Rarity.Common ? Archetype.displayName : $"{Rarity} {Archetype.displayName}";
         public bool HasDrawback => Drawback.Count > 0;
 
@@ -140,12 +140,12 @@ namespace Driftward.Drift
     ┃      bonusScale           double[]   1, 1.5, 2, 2.75, 3.5
     ┃      drawbackScale        double[]   1, 0.75, 0.5, 0.25, 0
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      SeatsFor(int)                     →  int
-    ┃      ProgressPoints(int, double)       →  double
-    ┃      RarityOdds(double)                →  double[]
-    ┃      ChanceOfLegendaryInDraw(double)   →  double
-    ┃      BonusScale(Rarity)                →  double
-    ┃      DrawbackScale(Rarity)             →  double
+    ┃      GetSeats(int)                       →  int
+    ┃      GetProgressPoints(int, double)      →  double
+    ┃      GetRarityOdds(double)               →  double[]
+    ┃      GetChanceOfLegendaryInDraw(double)  →  double
+    ┃      GetBonusScale(Rarity)               →  double
+    ┃      GetDrawbackScale(Rarity)            →  double
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      DriftSettings.council   serialized in the asset
     */
@@ -172,9 +172,9 @@ namespace Driftward.Drift
 
         public double[] drawbackScale = { 1, 0.75, 0.5, 0.25, 0 };
 
-        public double BonusScale(Rarity r) => Pick(bonusScale, r, 1);
+        public double GetBonusScale(Rarity rarity) => GetByRarity(bonusScale, rarity, 1);
 
-        public double DrawbackScale(Rarity r) => r == Rarity.Legendary ? 0 : Pick(drawbackScale, r, 1);
+        public double GetDrawbackScale(Rarity rarity) => rarity == Rarity.Legendary ? 0 : GetByRarity(drawbackScale, rarity, 1);
 
         /*
         ┌─ CouncilSettings ───────────────────────────────
@@ -182,7 +182,7 @@ namespace Driftward.Drift
         ├─ example ───────────────────────────────────────
         │      colony 1  →  3; colony 5  →  4; colony 10  →  5
         */
-        public int SeatsFor(int colonyNumber)
+        public int GetSeats(int colonyNumber)
         {
             int seats = startingSeats;
             if (extraSeatAtColony != null)
@@ -199,7 +199,7 @@ namespace Driftward.Drift
         ├─ example ───────────────────────────────────────
         │      Village (2), 90 min  →  3.5; Village, 10 h  →  5
         */
-        public double ProgressPoints(int levelReached, double secondsPlayed)
+        public double GetProgressPoints(int levelReached, double secondsPlayed)
         {
             double time = hoursPerPoint > 0 ? secondsPlayed / 3600.0 / hoursPerPoint : 0;
             return Math.Max(0, levelReached) + Math.Max(0, Math.Min(maxTimePoints, time));
@@ -211,7 +211,7 @@ namespace Driftward.Drift
         ├─ example ───────────────────────────────────────
         │      0 points  →  0.60, 0.25, 0.10, 0.04, 0.01
         */
-        public double[] RarityOdds(double progressPoints)
+        public double[] GetRarityOdds(double progressPoints)
         {
             int tiers = Enum.GetValues(typeof(Rarity)).Length;
             double[] odds = new double[tiers];
@@ -219,8 +219,8 @@ namespace Driftward.Drift
             double total = 0;
             for (int i = 0; i < tiers; i++)
             {
-                double w = baseWeights != null && i < baseWeights.Length ? Math.Max(0, baseWeights[i]) : 0;
-                odds[i] = w * Math.Pow(growth, i);
+                double weight = baseWeights != null && i < baseWeights.Length ? Math.Max(0, baseWeights[i]) : 0;
+                odds[i] = weight * Math.Pow(growth, i);
                 total += odds[i];
             }
 
@@ -238,11 +238,11 @@ namespace Driftward.Drift
         ├─ example ───────────────────────────────────────
         │      0 points, draw of 5  →  about 0.049
         */
-        public double ChanceOfLegendaryInDraw(double progressPoints) =>
-            1 - Math.Pow(1 - RarityOdds(progressPoints)[(int)Rarity.Legendary], Math.Max(0, drawSize));
+        public double GetChanceOfLegendaryInDraw(double progressPoints) =>
+            1 - Math.Pow(1 - GetRarityOdds(progressPoints)[(int)Rarity.Legendary], Math.Max(0, drawSize));
 
-        private static double Pick(double[] table, Rarity r, double fallback) =>
-            table != null && (int)r < table.Length ? Math.Max(0, table[(int)r]) : fallback;
+        private static double GetByRarity(double[] table, Rarity rarity, double fallback) =>
+            table != null && (int)rarity < table.Length ? Math.Max(0, table[(int)rarity]) : fallback;
     }
 
     /*
@@ -264,7 +264,7 @@ namespace Driftward.Drift
             }
 
             Random random = new Random(seed);
-            double[] odds = council.RarityOdds(progressPoints);
+            double[] odds = council.GetRarityOdds(progressPoints);
             List<LeaderArchetype> pool = archetypes.Where(a => a != null).ToList();
             int count = Math.Min(Math.Max(0, council.drawSize), pool.Count);
             for (int i = 0; i < count; i++)

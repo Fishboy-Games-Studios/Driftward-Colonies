@@ -40,6 +40,12 @@
     "Update", "Refresh", "Create", "Find", "Read", "Write", "Save", "Load", "Apply", "Run",
     "Draw", "Format", "Open", "Close", "Start", "Stop", "Play", "Buy", "Claim", "Skip", "Tick",
     "Clamp", "Describe", "Make", "Score",
+    // Pauses until something has happened: WaitForSave. A coroutine that yields, not a Get.
+    "Wait",
+    // Puts back something that was set aside: RestoreRealSave. Pairs with Hide or Save.
+    "Restore",
+    // Frees a resource the code was holding, such as a render texture. Unity's own word for it.
+    "Release",
     // Handles an event or a Unity message: OnTabChanged, OnEnable.
     "On"
   ],

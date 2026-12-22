@@ -1,4 +1,4 @@
-﻿/*
+/*
 ╔═ SaveSystem.cs ═══════════════════════════════════════════════════════════════════════
 ║  save · save file
 ╠═ reached from ════════════════════════════════════════════════════════════════════════
@@ -22,8 +22,8 @@ namespace Driftward.Save
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      Save(ColonySaveData, string)   →  void
     ┃      Load(string)                   →  ColonySaveData
-    ┃      NewerCopyPath(string, int)     →  string
-    ┃      Delete(string)                 →  void
+    ┃      GetNewerCopyPath(string, int)  →  string
+    ┃      RemoveSave(string)             →  void
     */
     public static class SaveSystem
     {
@@ -77,16 +77,16 @@ namespace Driftward.Save
             {
                 data = JsonUtility.FromJson<ColonySaveData>(File.ReadAllText(path));
             }
-            catch (Exception e)
+            catch (Exception exception)
             {
-                problem = e.Message;
+                problem = exception.Message;
             }
 
             if (data == null || data.version < 1)
             {
                 // The game starts fresh and its next save replaces this file,
                 // so keep the old one where a developer can still recover it.
-                KeepCopy(path, path + UnreadableSuffix);
+                SaveCopy(path, path + UnreadableSuffix);
                 Debug.LogWarning($"Couldn't read save file at {path}, starting fresh. A copy is in {path + UnreadableSuffix}. {problem}");
                 return null;
             }
@@ -96,29 +96,29 @@ namespace Driftward.Save
                 // Saved by a newer build, such as a test build, then opened in an
                 // older one. Fields this build doesn't know are lost on the next
                 // save, so keep the original too.
-                KeepCopy(path, NewerCopyPath(path, data.version));
+                SaveCopy(path, GetNewerCopyPath(path, data.version));
                 Debug.LogWarning($"Save file is version {data.version}, newer than this build's {ColonySaveData.CurrentVersion}. " +
-                    $"Loading what this build understands; the original is in {NewerCopyPath(path, data.version)}.");
+                    $"Loading what this build understands; the original is in {GetNewerCopyPath(path, data.version)}.");
             }
 
             return data;
         }
 
-        public static string NewerCopyPath(string path, int version) => $"{path}.v{version}";
+        public static string GetNewerCopyPath(string path, int version) => $"{path}.v{version}";
 
-        private static void KeepCopy(string path, string copyPath)
+        private static void SaveCopy(string path, string copyPath)
         {
             try
             {
                 File.Copy(path, copyPath, overwrite: true);
             }
-            catch (Exception e)
+            catch (Exception exception)
             {
-                Debug.LogWarning($"Couldn't keep a copy of the save at {copyPath}. {e.Message}");
+                Debug.LogWarning($"Couldn't keep a copy of the save at {copyPath}. {exception.Message}");
             }
         }
 
-        public static void Delete(string path)
+        public static void RemoveSave(string path)
         {
             if (File.Exists(path))
             {

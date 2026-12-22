@@ -11,6 +11,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace Driftward.Economy
 {
@@ -18,7 +19,7 @@ namespace Driftward.Economy
     ┏━ BuildingLimit ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃  caps one building on a planet, growing with terraforming
     ┣━ attributes ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      buildingId   string
+    ┃      buildingID   string
     ┃      count        int      5, before terraforming
     ┃      perProject   int      5 more a project
     ┃      spotName     string   "spots", e.g. "oasis spots"
@@ -28,7 +29,8 @@ namespace Driftward.Economy
     [Serializable]
     public class BuildingLimit
     {
-        public string buildingId;
+        [FormerlySerializedAs("buildingId")]
+        public string buildingID;
 
         [Tooltip("How many fit before any terraforming.")]
         [Min(0)] public int count = 5;
@@ -41,9 +43,9 @@ namespace Driftward.Economy
 
         public BuildingLimit() { }
 
-        public BuildingLimit(string buildingId, int count, int perProject, string spotName)
+        public BuildingLimit(string buildingID, int count, int perProject, string spotName)
         {
-            this.buildingId = buildingId;
+            this.buildingID = buildingID;
             this.count = count;
             this.perProject = perProject;
             this.spotName = spotName;
@@ -65,11 +67,11 @@ namespace Driftward.Economy
     ┃      nightSunlight                        float                1, 0 to 1 of day Sunlight
     ┃      groundColor, skyColor, planetColor   Color                before terraforming
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      Plain                         →  PlanetRules, Meadow, no twist
-    ┃      IsNightAt(double)             →  bool
-    ┃      SecondsToNextChange(double)   →  double, infinity with no nights
-    ┃      FindLimit(string)             →  BuildingLimit
-    ┃      Defaults()                    →  List<PlanetRules>
+    ┃      Plain                           →  PlanetRules, Meadow, no twist
+    ┃      IsNightAt(double)               →  bool
+    ┃      GetSecondsToNextChange(double)  →  double, infinity with no nights
+    ┃      FindLimit(string)               →  BuildingLimit
+    ┃      CreateDefaults()                →  List<PlanetRules>
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      DriftSettings.planetTypes   serialized in the asset
     */
@@ -144,7 +146,7 @@ namespace Driftward.Economy
             return seconds % cycle >= DaySeconds;
         }
 
-        public double SecondsToNextChange(double seconds)
+        public double GetSecondsToNextChange(double seconds)
         {
             if (!HasNight)
             {
@@ -152,22 +154,22 @@ namespace Driftward.Economy
             }
 
             double cycle = DaySeconds + NightSeconds;
-            double t = seconds % cycle;
-            return t < DaySeconds ? DaySeconds - t : cycle - t;
+            double timeInCycle = seconds % cycle;
+            return timeInCycle < DaySeconds ? DaySeconds - timeInCycle : cycle - timeInCycle;
         }
 
-        public BuildingLimit FindLimit(string buildingId)
+        public BuildingLimit FindLimit(string buildingID)
         {
             if (limits == null)
             {
                 return null;
             }
 
-            foreach (BuildingLimit l in limits)
+            foreach (BuildingLimit limit in limits)
             {
-                if (l != null && l.buildingId == buildingId)
+                if (limit != null && limit.buildingID == buildingID)
                 {
-                    return l;
+                    return limit;
                 }
             }
 
@@ -180,7 +182,7 @@ namespace Driftward.Economy
         ├─ example ───────────────────────────────────────
         │      ()  →  Meadow, Frost Moon, Desert, Archipelago
         */
-        public static List<PlanetRules> Defaults()
+        public static List<PlanetRules> CreateDefaults()
         {
             PlanetRules meadow = Plain;
             meadow.groundColor = new Color(0.66f, 0.45f, 0.32f);

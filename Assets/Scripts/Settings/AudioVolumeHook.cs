@@ -40,7 +40,7 @@ namespace Driftward.Settings
         private void OnEnable()
         {
             watched = DeviceSettings.Current;
-            watched.Changed += Apply;
+            watched.Changed += OnSettingsChanged;
             Apply();
         }
 
@@ -48,16 +48,21 @@ namespace Driftward.Settings
         {
             if (watched != null)
             {
-                watched.Changed -= Apply;
+                watched.Changed -= OnSettingsChanged;
                 watched = null;
             }
+        }
+
+        private void OnSettingsChanged()
+        {
+            Apply();
         }
 
         private void Apply()
         {
             if (source != null && watched != null)
             {
-                source.volume = baseVolume * watched.Volume(channel);
+                source.volume = baseVolume * watched.GetVolume(channel);
             }
         }
     }

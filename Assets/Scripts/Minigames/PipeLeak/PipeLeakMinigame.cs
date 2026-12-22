@@ -24,9 +24,9 @@ namespace Driftward.Minigames
     ┃      Leaks            const int     10 a round
     ┃      DrainPerSecond   const float   0.06 of the tank per open leak
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      SpringTime(int)            →  float, 0.5 + 1.25 × i, last at 11.75 s
-    ┃      Drain(float, int, float)   →  float
-    ┃      Score(float)               →  float, water left
+    ┃      GetSpringTime(int)                 →  float, 0.5 + 1.25 × i, last at 11.75 s
+    ┃      GetDrainedTank(float, int, float)  →  float
+    ┃      Score(float)                       →  float, water left
     */
     public static class PipeLeakRules
     {
@@ -34,7 +34,7 @@ namespace Driftward.Minigames
 
         public const float DrainPerSecond = 0.06f;
 
-        public static float SpringTime(int i) => 0.5f + i * 1.25f;
+        public static float GetSpringTime(int i) => 0.5f + i * 1.25f;
 
         /*
         ┌─ PipeLeakRules ─────────────────────────────────
@@ -42,7 +42,7 @@ namespace Driftward.Minigames
         ├─ example ───────────────────────────────────────
         │      tank 1, 2 leaks, 1 s  →  0.88
         */
-        public static float Drain(float tank, int openLeaks, float seconds) =>
+        public static float GetDrainedTank(float tank, int openLeaks, float seconds) =>
             Mathf.Max(0f, tank - openLeaks * DrainPerSecond * seconds);
 
         public static float Score(float tank) => Mathf.Clamp01(tank);
@@ -77,7 +77,7 @@ namespace Driftward.Minigames
             sprung = patched = 0;
             lastElapsed = 0;
             open.Clear();
-            MinigameLook.Backdrop(Area, "Wall", Theme.CardRaised);
+            MinigameLook.AddBackdrop(Area, "Wall", Theme.CardRaised);
             // A long pipe across the middle and a tank gauge at the bottom.
             RectTransform pipe = UiKit.Box(Area, "Pipe", new Vector2(Area.rect.width - 40, 70), new Vector2(0, 80));
             UiKit.Rounded(pipe, Theme.Hex("#8fb3b8"), 35f);
@@ -92,41 +92,41 @@ namespace Driftward.Minigames
         protected override void OnTick(float secondsLeft)
         {
             // Drain by the time since the last tick, as the runner measures it.
-            tank = PipeLeakRules.Drain(tank, open.Count, Elapsed - lastElapsed);
+            tank = PipeLeakRules.GetDrainedTank(tank, open.Count, Elapsed - lastElapsed);
             lastElapsed = Elapsed;
-            while (sprung < PipeLeakRules.Leaks && Elapsed >= PipeLeakRules.SpringTime(sprung))
+            while (sprung < PipeLeakRules.Leaks && Elapsed >= PipeLeakRules.GetSpringTime(sprung))
             {
-                Spring();
+                AddLeak();
             }
 
             tankFill.anchorMax = new Vector2(tank, 1);
             if (tank <= 0f || (sprung >= PipeLeakRules.Leaks && open.Count == 0))
             {
-                Finish();
+                StopRound();
             }
         }
 
-        private void Spring()
+        private void AddLeak()
         {
             float half = (Area.rect.width - LeakSize) / 2 - 20;
             float x = Mathf.Lerp(-half, half, (float)Random.NextDouble());
             // Leaks spray above or below the pipe, alternately.
             float y = sprung % 2 == 0 ? 80 + 110 : 80 - 110;
             RectTransform leak = UiKit.Box(Area, "Leak", Vector2.one * LeakSize, new Vector2(x, y));
-            MinigameLook.IconButton(leak, Icon.Drop, Theme.Hex("#cfeefb"), () => Patch(leak));
-            Juice.PopIn(leak, 0.25f);
+            MinigameLook.AddIconButton(leak, Icon.Drop, Theme.Hex("#cfeefb"), () => OnLeakTapped(leak));
+            Juice.PlayPopIn(leak, 0.25f);
             open.Add(leak);
             sprung++;
         }
 
-        private void Patch(RectTransform leak)
+        private void OnLeakTapped(RectTransform leak)
         {
             if (IsFinished || !open.Remove(leak))
             {
                 return;
             }
 
-            MinigameLook.Pop(leak, "Patched!", Theme.Mint);
+            MinigameLook.ShowFloatingText(leak, "Patched!", Theme.Mint);
             Destroy(leak.gameObject);
             patched++;
         }

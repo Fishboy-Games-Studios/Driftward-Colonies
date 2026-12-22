@@ -89,10 +89,10 @@ namespace Driftward.Daily
     ┃      giftByDay           int[]   3, 3, 4, 4, 5, 5, 15
     ┃      clockSlackMinutes   float   10, min 0
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      FindMission(string)   →  MissionDefinition
-    ┃      GiftFor(int)          →  int
-    ┃      Create(…)             →  DailySettings
-    ┃      CreateDefault()       →  DailySettings
+    ┃      FindMission(string)  →  MissionDefinition
+    ┃      GetGift(int)         →  int
+    ┃      Create(…)            →  DailySettings
+    ┃      CreateDefault()      →  DailySettings
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      Assets > Create > Driftward > Daily Settings   asset file
     */
@@ -123,7 +123,7 @@ namespace Driftward.Daily
         ├─ example ───────────────────────────────────────
         │      day 1  →  3; day 7  →  15; day 8  →  3
         */
-        public int GiftFor(int streakDay)
+        public int GetGift(int streakDay)
         {
             if (giftByDay == null || giftByDay.Length == 0)
             {
@@ -136,17 +136,17 @@ namespace Driftward.Daily
 
         public static DailySettings Create(int missionsPerDay, IEnumerable<MissionDefinition> pool, int[] gifts, float slackMinutes = 10)
         {
-            DailySettings s = CreateInstance<DailySettings>();
-            s.missionsPerDay = missionsPerDay;
-            s.missionPool = new List<MissionDefinition>(pool ?? Array.Empty<MissionDefinition>());
-            s.giftByDay = gifts ?? new int[0];
-            s.clockSlackMinutes = slackMinutes;
-            return s;
+            DailySettings settings = CreateInstance<DailySettings>();
+            settings.missionsPerDay = missionsPerDay;
+            settings.missionPool = new List<MissionDefinition>(pool ?? Array.Empty<MissionDefinition>());
+            settings.giftByDay = gifts ?? new int[0];
+            settings.clockSlackMinutes = slackMinutes;
+            return settings;
         }
 
-        public static DailySettings CreateDefault() => Create(3, DefaultMissions(), new[] { 3, 3, 4, 4, 5, 5, 15 });
+        public static DailySettings CreateDefault() => Create(3, CreateDefaultMissions(), new[] { 3, 3, 4, 4, 5, 5, 15 });
 
-        public static List<MissionDefinition> DefaultMissions() => new List<MissionDefinition>
+        public static List<MissionDefinition> CreateDefaultMissions() => new List<MissionDefinition>
         {
             new MissionDefinition("buy_10", "Buy {0} buildings", MissionKind.BuyBuildings, 10, 5),
             new MissionDefinition("buy_25", "Buy {0} buildings", MissionKind.BuyBuildings, 25, 8),

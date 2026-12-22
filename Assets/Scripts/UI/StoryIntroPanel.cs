@@ -23,8 +23,8 @@ namespace Driftward.UI
     ┃      canvas      RectTransform   set by Init
     ┃      IsShowing   bool            story on screen
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      Init(ColonyEconomy, RectTransform)   →  void
-    ┃      Next()                               →  void
+    ┃      SetUp(ColonyEconomy, RectTransform)  →  void
+    ┃      ShowNextLine()                       →  void
     ┃      Skip()                               →  void
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      TutorialPanel.Start   added at runtime, scene unchanged
@@ -38,11 +38,11 @@ namespace Driftward.UI
         private TextMeshProUGUI text;
         private Button next;
         private Image[] dots;
-        private bool closing;
+        private bool isClosing;
 
         public bool IsShowing => root != null;
 
-        public void Init(ColonyEconomy colony, RectTransform uiCanvas)
+        public void SetUp(ColonyEconomy colony, RectTransform uiCanvas)
         {
             economy = colony;
             canvas = uiCanvas;
@@ -56,9 +56,9 @@ namespace Driftward.UI
                 return;
             }
 
-            if (intro.Seen)
+            if (intro.IsSeen)
             {
-                if (root != null && !closing)
+                if (root != null && !isClosing)
                 {
                     Close();
                 }
@@ -80,7 +80,7 @@ namespace Driftward.UI
 
         private void Build(StoryIntro intro)
         {
-            closing = false;
+            isClosing = false;
             root = UiKit.Fill(canvas, "StoryIntro");
             UiKit.GetOrAdd<CanvasGroup>(root.gameObject);
             Image back = UiKit.Panel(root, Theme.NightDeep);
@@ -88,7 +88,7 @@ namespace Driftward.UI
             Button tapAnywhere = root.gameObject.AddComponent<Button>();
             tapAnywhere.targetGraphic = back;
             tapAnywhere.transition = Selectable.Transition.None;
-            tapAnywhere.onClick.AddListener(Next);
+            tapAnywhere.onClick.AddListener(ShowNextLine);
 
             // Text and buttons stay clear of notches and rounded corners.
             RectTransform safe = UiKit.Fill(root, "SafeArea");
@@ -108,25 +108,25 @@ namespace Driftward.UI
             }
 
             RectTransform nextRect = UiKit.Pinned(safe, "Next", new Vector2(0.5f, 0), new Vector2(420, Theme.ButtonHeight), new Vector2(0, 180));
-            next = UiKit.Primary(nextRect, intro.ButtonText, Next);
+            next = UiKit.Primary(nextRect, intro.ButtonText, ShowNextLine);
 
             RectTransform skip = UiKit.Pinned(safe, "Skip", new Vector2(1, 1), new Vector2(200, 96), new Vector2(-32, -32));
             UiKit.Button(skip, "Skip", Theme.Body, new Color(0, 0, 0, 0), Skip).GetComponentInChildren<TextMeshProUGUI>().color = Theme.SoftText;
 
             ShowDots(intro.Index);
             textGroup.alpha = 0;
-            Juice.Fade(textGroup, 1f, 0.6f);
+            Juice.PlayFade(textGroup, 1f, 0.6f);
         }
 
-        public void Next()
+        public void ShowNextLine()
         {
             StoryIntro intro = economy != null ? economy.Intro : null;
-            if (intro == null || intro.Seen || root == null || closing)
+            if (intro == null || intro.IsSeen || root == null || isClosing)
             {
                 return;
             }
 
-            if (intro.Next())
+            if (intro.TryFinishStory())
             {
                 economy.SaveNow();
                 Close();
@@ -135,19 +135,19 @@ namespace Driftward.UI
 
             ShowDots(intro.Index);
             UiKit.SetLabel(next, intro.ButtonText);
-            Juice.Fade(textGroup, 0f, 0.15f, () =>
+            Juice.PlayFade(textGroup, 0f, 0.15f, () =>
             {
                 if (text != null)
                 {
                     text.text = economy.Intro.Line;
-                    Juice.Fade(textGroup, 1f, 0.35f);
+                    Juice.PlayFade(textGroup, 1f, 0.35f);
                 }
             });
         }
 
         public void Skip()
         {
-            if (economy == null || economy.Intro == null || closing)
+            if (economy == null || economy.Intro == null || isClosing)
             {
                 return;
             }
@@ -167,13 +167,13 @@ namespace Driftward.UI
 
         private void Close()
         {
-            closing = true;
+            isClosing = true;
             GameObject going = root.gameObject;
-            Juice.Fade(going.GetComponent<CanvasGroup>(), 0f, 0.4f, () =>
+            Juice.PlayFade(going.GetComponent<CanvasGroup>(), 0f, 0.4f, () =>
             {
                 Destroy(going);
                 root = null;
-                closing = false;
+                isClosing = false;
             });
         }
     }

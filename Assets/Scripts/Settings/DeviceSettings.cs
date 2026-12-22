@@ -76,7 +76,7 @@ namespace Driftward.Settings
     {
         private readonly Dictionary<string, float> values = new Dictionary<string, float>();
 
-        public float GetFloat(string key, float fallback) => values.TryGetValue(key, out float v) ? v : fallback;
+        public float GetFloat(string key, float fallback) => values.TryGetValue(key, out float stored) ? stored : fallback;
         public void SetFloat(string key, float value) => values[key] = value;
         public void Save() { }
     }
@@ -94,10 +94,10 @@ namespace Driftward.Settings
     ┃      MusicVolume, SoundVolume   float          0 to 1
     ┃      Changed                    event Action
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      Current                          →  DeviceSettings, loaded on first use
-    ┃      Volume(AudioChannel)             →  float
-    ┃      SetVolume(AudioChannel, float)   →  void
-    ┃      Nudge(AudioChannel, int)         →  void
+    ┃      Current                            →  DeviceSettings, loaded on first use
+    ┃      GetVolume(AudioChannel)            →  float
+    ┃      SetVolume(AudioChannel, float)     →  void
+    ┃      AddVolumeSteps(AudioChannel, int)  →  void
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      DeviceSettings.Current, tests   lives for the app
     */
@@ -132,12 +132,12 @@ namespace Driftward.Settings
         public float MusicVolume { get; private set; }
         public float SoundVolume { get; private set; }
 
-        public float Volume(AudioChannel channel) => channel == AudioChannel.Music ? MusicVolume : SoundVolume;
+        public float GetVolume(AudioChannel channel) => channel == AudioChannel.Music ? MusicVolume : SoundVolume;
 
         public void SetVolume(AudioChannel channel, float volume)
         {
             volume = Clamp(volume);
-            if (Mathf.Approximately(volume, Volume(channel)))
+            if (Mathf.Approximately(volume, GetVolume(channel)))
             {
                 return;
             }
@@ -163,9 +163,9 @@ namespace Driftward.Settings
         ├─ example ───────────────────────────────────────
         │      Music 0.75, +1  →  0.9
         */
-        public void Nudge(AudioChannel channel, int steps) =>
-            SetVolume(channel, Mathf.Round((Volume(channel) + steps * Step) * 10f) / 10f);
+        public void AddVolumeSteps(AudioChannel channel, int steps) =>
+            SetVolume(channel, Mathf.Round((GetVolume(channel) + steps * Step) * 10f) / 10f);
 
-        private static float Clamp(float v) => float.IsNaN(v) ? 0 : Mathf.Clamp01(v);
+        private static float Clamp(float volume) => float.IsNaN(volume) ? 0 : Mathf.Clamp01(volume);
     }
 }

@@ -56,9 +56,9 @@ namespace Driftward.Settings
                 return;
             }
 
-            GameObject go = new GameObject("Music");
-            DontDestroyOnLoad(go);
-            instance = go.AddComponent<MusicPlayer>();
+            GameObject musicObject = new GameObject("Music");
+            DontDestroyOnLoad(musicObject);
+            instance = musicObject.AddComponent<MusicPlayer>();
             instance.Play(clip);
         }
 
@@ -78,14 +78,14 @@ namespace Driftward.Settings
         private void OnEnable()
         {
             watched = DeviceSettings.Current;
-            watched.Changed += Apply;
+            watched.Changed += OnSettingsChanged;
         }
 
         private void OnDisable()
         {
             if (watched != null)
             {
-                watched.Changed -= Apply;
+                watched.Changed -= OnSettingsChanged;
                 watched = null;
             }
         }
@@ -106,6 +106,11 @@ namespace Driftward.Settings
                 fade = Mathf.Min(1f, fade + Time.unscaledDeltaTime / FadeInSeconds);
                 Apply();
             }
+        }
+
+        private void OnSettingsChanged()
+        {
+            Apply();
         }
 
         private void Apply()

@@ -28,11 +28,11 @@ namespace Driftward.UI
     ┃      shell     UiShell
     ┃      picked    List<Leader>    chosen in the council draw
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      RarityColor(Rarity)                                →  Color
-    ┃      RarityIcon(Rarity)                                 →  Icon, never color alone
-    ┃      LeaderCardText(Leader)                             →  string
-    ┃      DriftIntroText(…)                                  →  string
-    ┃      RoadSoFarText(DriftProgress, ColonyEconomyModel)   →  string
+    ┃      GetRarityColor(Rarity)                                  →  Color
+    ┃      GetRarityIcon(Rarity)                                   →  Icon, never color alone
+    ┃      FormatLeaderCardText(Leader)                            →  string
+    ┃      FormatDriftIntroText(…)                                 →  string
+    ┃      FormatRoadSoFarText(DriftProgress, ColonyEconomyModel)  →  string
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      one scene object   lives for the scene
     */
@@ -63,13 +63,13 @@ namespace Driftward.UI
                 return;
             }
 
-            shell = UiShell.For(canvas);
-            RectTransform top = shell.Section(UiTab.Drift, 0, "Drift");
-            ResearchPanel.Header(top, "Drift", Icon.Planet);
+            shell = UiShell.GetOrCreate(canvas);
+            RectTransform top = shell.AddSection(UITab.Drift, 0, "Drift");
+            ResearchPanel.BuildHeader(top, "Drift", Icon.Planet);
             BuildHero(top);
 
-            road = shell.Section(UiTab.Drift, 20, "RoadSoFar");
-            council = shell.Section(UiTab.Drift, 30, "Council");
+            road = shell.AddSection(UITab.Drift, 20, "RoadSoFar");
+            council = shell.AddSection(UITab.Drift, 30, "Council");
         }
 
         private void BuildHero(RectTransform parent)
@@ -79,63 +79,63 @@ namespace Driftward.UI
             RectTransform tile = UiKit.Pinned(card, "Planet", new Vector2(0, 1), new Vector2(140, 140), new Vector2(28, -28));
             UiKit.Dot(tile, Theme.WithAlpha(Theme.Mint, 0.18f));
             UiKit.IconImage(UiKit.Fill(tile, "Icon", 14), Icon.Planet);
-            Tween.Run(tile, "bob", 2f, k => tile.anchoredPosition = new Vector2(28, -28 + Mathf.Sin(k * Mathf.PI * 2) * 4f), Ease.Linear);
+            Tween.Run(tile, "bob", 2f, k => tile.anchoredPosition = new Vector2(28, -28 + Mathf.Sin(k * Mathf.PI * 2) * 4f), Ease.ApplyLinear);
             heroTitle = UiKit.Label(UiKit.Anchored(card, "Title", new Vector2(0, 1), new Vector2(1, 1), 194, -96, 30, 34), "", Theme.Heading,
                 Theme.Cream, TextAlignmentOptions.MidlineLeft, heading: true, wrap: false);
             heroBody = UiKit.Label(UiKit.Anchored(card, "Body", new Vector2(0, 0), new Vector2(1, 1), 194, 150, 30, 98), "", Theme.Small,
                 Theme.SoftText, TextAlignmentOptions.TopLeft);
             driftRect = UiKit.Anchored(card, "DriftButton", new Vector2(0, 0), new Vector2(1, 0), 28, 28, 28, -136);
             driftButton = UiKit.Primary(driftRect, "Drift", OpenDraw);
-            driftButton.GetComponent<PressBounce>().OnRefused = () => shell.Toast(economy.Drift.DriftRequirement(economy.Model), Icon.Lock);
+            driftButton.GetComponent<PressBounce>().OnRefused = () => shell.ShowToast(economy.Drift.DescribeDriftRequirement(economy.Model), Icon.Lock);
         }
 
         private void Update()
         {
-            DriftProgress d = economy.Drift;
-            ColonyEconomyModel m = economy.Model;
-            if (m == null || d == null || shell == null)
+            DriftProgress drift = economy.Drift;
+            ColonyEconomyModel model = economy.Model;
+            if (model == null || drift == null || shell == null)
             {
                 return;
             }
 
-            bool can = d.CanDrift(m);
-            string next = d.Settings.PlanetName(d.PlanetIndex + 1);
-            UiKit.Set(heroTitle, $"Next stop: {next}");
-            UiKit.Set(heroBody, can
-                ? $"Found a new colony on {next}, {ColonyGoals.Article(d.NextPlanet.displayName)} {d.NextPlanet.displayName} world. {m.LevelName} stays behind and gives a lasting bonus. Crystals come with you."
-                : $"Reach {m.GetLevel(d.Settings.MinLevelToDrift).displayName} to drift. Your colony is {ColonyGoals.Article(m.LevelName)} {m.LevelName} now.");
+            bool can = drift.CanDrift(model);
+            string next = drift.Settings.GetPlanetName(drift.PlanetIndex + 1);
+            UiKit.TrySetText(heroTitle, $"Next stop: {next}");
+            UiKit.TrySetText(heroBody, can
+                ? $"Found a new colony on {next}, {ColonyGoals.GetArticle(drift.NextPlanet.displayName)} {drift.NextPlanet.displayName} world. {model.LevelName} stays behind and gives a lasting bonus. Crystals come with you."
+                : $"Reach {model.GetLevel(drift.Settings.MinLevelToDrift).displayName} to drift. Your colony is {ColonyGoals.GetArticle(model.LevelName)} {model.LevelName} now.");
             driftButton.interactable = can;
-            UiKit.SetLabel(driftButton, can ? $"Drift to {next}" : d.DriftRequirement(m).TrimEnd('.'));
-            shell.SetBadge(UiTab.Drift, can ? "!" : null);
+            UiKit.SetLabel(driftButton, can ? $"Drift to {next}" : drift.DescribeDriftRequirement(model).TrimEnd('.'));
+            shell.SetBadge(UITab.Drift, can ? "!" : null);
 
-            string key = $"{d.PastColonies.Count}|{d.Council.Count}|{m.LevelName}|{m.ProjectsDone}|{(int)(m.SecondsPlayed / 60)}";
+            string key = $"{drift.PastColonies.Count}|{drift.Council.Count}|{model.LevelName}|{model.ProjectsDone}|{(int)(model.SecondsPlayed / 60)}";
             if (key != shownRoad)
             {
                 shownRoad = key;
-                BuildRoad(d, m);
-                BuildCouncil(d);
+                BuildRoad(drift, model);
+                BuildCouncil(drift);
             }
         }
 
         // ─── the Road So Far ─────────────────────────────────────────────
 
-        private void BuildRoad(DriftProgress d, ColonyEconomyModel m)
+        private void BuildRoad(DriftProgress drift, ColonyEconomyModel model)
         {
-            Clear(road);
-            SectionTitle(road, "The Road So Far", Icon.Flag);
-            int n = 1;
-            foreach (PastColony p in d.PastColonies)
+            RemoveChildren(road);
+            BuildSectionTitle(road, "The Road So Far", Icon.Flag);
+            int colonyNumber = 1;
+            foreach (PastColony pastColony in drift.PastColonies)
             {
-                string research = p.ResearchDone > 0 ? $" · {p.ResearchDone} research" : "";
-                ColonyCard(road, $"Colony {n++}: {p.PlanetName}",
-                    $"{m.GetLevel(p.LevelReached).displayName} · {p.ProjectsDone} terraformed{research} · {ColonyHUD.FormatDuration(System.TimeSpan.FromSeconds(p.SecondsPlayed))}",
+                string research = pastColony.ResearchDone > 0 ? $" · {pastColony.ResearchDone} research" : "";
+                BuildColonyCard(road, $"Colony {colonyNumber++}: {pastColony.PlanetName}",
+                    $"{model.GetLevel(pastColony.LevelReached).displayName} · {pastColony.ProjectsDone} terraformed{research} · {ColonyHUD.FormatDuration(System.TimeSpan.FromSeconds(pastColony.SecondsPlayed))}",
                     false);
             }
 
-            ColonyCard(road, $"Colony {n}: {d.PlanetName}",
-                $"{m.LevelName} · {m.ProjectsDone} terraformed · {ColonyHUD.FormatDuration(System.TimeSpan.FromSeconds(m.SecondsPlayed))}", true);
+            BuildColonyCard(road, $"Colony {colonyNumber}: {drift.PlanetName}",
+                $"{model.LevelName} · {model.ProjectsDone} terraformed · {ColonyHUD.FormatDuration(System.TimeSpan.FromSeconds(model.SecondsPlayed))}", true);
 
-            List<ColonyEffect> legacy = d.LegacyBonus().ToEffects();
+            List<ColonyEffect> legacy = drift.GetLegacyBonus().GetEffects();
             RectTransform bonus = UiKit.Child(road, "LastingBonus", 150);
             UiKit.Card(bonus, Theme.Card, 32f, Theme.WithAlpha(Theme.Sun, 0.5f));
             UiKit.IconImage(UiKit.Pinned(bonus, "Icon", new Vector2(0, 0.5f), new Vector2(76, 76), new Vector2(28, 0)), Icon.Sparkle);
@@ -146,7 +146,7 @@ namespace Driftward.UI
                 Theme.SoftText, TextAlignmentOptions.TopLeft);
         }
 
-        private static void ColonyCard(RectTransform parent, string title, string line, bool here)
+        private static void BuildColonyCard(RectTransform parent, string title, string line, bool here)
         {
             RectTransform card = UiKit.Child(parent, "Colony", 130);
             UiKit.Card(card, here ? Theme.CardRaised : Theme.Card, 32f, here ? Theme.Coral : Theme.Line);
@@ -167,12 +167,12 @@ namespace Driftward.UI
 
         // ─── council ─────────────────────────────────────────────────────
 
-        private void BuildCouncil(DriftProgress d)
+        private void BuildCouncil(DriftProgress drift)
         {
-            Clear(council);
-            SectionTitle(council, $"Council  <color={Theme.Tag(Theme.FaintText)}><size={Theme.Body}>{d.Council.Count} of {d.Seats} seats</size></color>",
+            RemoveChildren(council);
+            BuildSectionTitle(council, $"Council  <color={Theme.Tag(Theme.FaintText)}><size={Theme.Body}>{drift.Council.Count} of {drift.Seats} seats</size></color>",
                 Icon.Crown);
-            if (d.Council.Count == 0)
+            if (drift.Council.Count == 0)
             {
                 RectTransform empty = UiKit.Child(council, "Empty", 120);
                 UiKit.Card(empty, Theme.Card, 32f);
@@ -181,39 +181,39 @@ namespace Driftward.UI
                 return;
             }
 
-            foreach (Leader leader in d.Council)
+            foreach (Leader leader in drift.Council)
             {
-                LeaderCard(council, leader, null);
+                BuildLeaderCard(council, leader, null);
             }
         }
 
-        private static Button LeaderCard(RectTransform parent, Leader leader, System.Action onTap)
+        private static Button BuildLeaderCard(RectTransform parent, Leader leader, System.Action onTap)
         {
-            Color c = RarityColor(leader.Rarity);
-            RectTransform card = UiKit.Child(parent, leader.Id, 168);
+            Color rarityColor = GetRarityColor(leader.Rarity);
+            RectTransform card = UiKit.Child(parent, leader.ID, 168);
             Button button = null;
             if (onTap != null)
             {
                 button = UiKit.Button(card, null, 0, Theme.Card, onTap);
-                card.GetComponent<Image>().pixelsPerUnitMultiplier = UiSprites.RadiusMultiplier(32f);
-                UiKit.Border(card, c, 32f);
+                card.GetComponent<Image>().pixelsPerUnitMultiplier = UiSprites.GetRadiusMultiplier(32f);
+                UiKit.Border(card, rarityColor, 32f);
             }
             else
             {
-                UiKit.Card(card, Theme.Card, 32f, Theme.WithAlpha(c, 0.8f));
+                UiKit.Card(card, Theme.Card, 32f, Theme.WithAlpha(rarityColor, 0.8f));
             }
 
             if (leader.Rarity == Rarity.Legendary)
             {
                 RectTransform glow = UiKit.Fill(card, "Glow", -6);
                 glow.SetAsFirstSibling();
-                Image g = UiKit.Rounded(glow, Theme.WithAlpha(Theme.Sun, 0.35f), 38f);
-                glow.gameObject.AddComponent<Pulse>().Target = g;
+                Image glowImage = UiKit.Rounded(glow, Theme.WithAlpha(Theme.Sun, 0.35f), 38f);
+                glow.gameObject.AddComponent<Pulse>().Target = glowImage;
             }
 
             RectTransform stripe = UiKit.Anchored(card, "Stripe", Vector2.zero, new Vector2(0, 1), 0, 0, -16, 0);
-            UiKit.Rounded(stripe, c, 8f);
-            UiKit.IconTile(UiKit.Pinned(card, "Tile", new Vector2(0, 0.5f), new Vector2(96, 96), new Vector2(34, 0)), RarityIcon(leader.Rarity), c, 26f, 16f);
+            UiKit.Rounded(stripe, rarityColor, 8f);
+            UiKit.IconTile(UiKit.Pinned(card, "Tile", new Vector2(0, 0.5f), new Vector2(96, 96), new Vector2(34, 0)), GetRarityIcon(leader.Rarity), rarityColor, 26f, 16f);
             UiKit.Label(UiKit.Anchored(card, "Name", new Vector2(0, 1), new Vector2(1, 1), 150, -62, 230, 16), leader.Archetype.displayName,
                 Theme.Body, Theme.Cream, TextAlignmentOptions.MidlineLeft, heading: true, wrap: false);
             UiKit.Label(UiKit.Anchored(card, "Bonus", new Vector2(0, 0), new Vector2(1, 1), 150, 50, 28, 66),
@@ -223,7 +223,7 @@ namespace Driftward.UI
                 Theme.Small, leader.HasDrawback ? Theme.Rose : Theme.FaintText, TextAlignmentOptions.MidlineLeft, wrap: false);
 
             RectTransform tag = UiKit.Pinned(card, "Rarity", new Vector2(1, 1), new Vector2(196, 46), new Vector2(-22, -18));
-            UiKit.Rounded(tag, c, 23f);
+            UiKit.Rounded(tag, rarityColor, 23f);
             UiKit.Label(UiKit.Fill(tag, "Text", 4), leader.Rarity.ToString(), Theme.Small, Theme.NightDeep, TextAlignmentOptions.Center,
                 heading: true, wrap: false);
             if (button != null)
@@ -238,20 +238,20 @@ namespace Driftward.UI
 
         private void OpenDraw()
         {
-            DriftProgress d = economy.Drift;
-            if (!d.CanDrift(economy.Model))
+            DriftProgress drift = economy.Drift;
+            if (!drift.CanDrift(economy.Model))
             {
                 return;
             }
 
             picked.Clear();
-            List<Leader> draw = d.DrawFor(economy.Model);
-            int seats = d.Settings.Council.SeatsFor(d.ColonyNumber + 1);
-            (RectTransform root, RectTransform card) = shell.Popup("DriftPopup", 1000f);
+            List<Leader> draw = drift.DrawFor(economy.Model);
+            int seats = drift.Settings.Council.GetSeats(drift.ColonyNumber + 1);
+            (RectTransform root, RectTransform card) = shell.OpenPopup("DriftPopup", 1000f);
             popup = root;
-            UiKit.Label(UiKit.Child(card, "Title", 76), $"Drift to {d.Settings.PlanetName(d.PlanetIndex + 1)}", Theme.Title, Theme.Cream,
+            UiKit.Label(UiKit.Child(card, "Title", 76), $"Drift to {drift.Settings.GetPlanetName(drift.PlanetIndex + 1)}", Theme.Title, Theme.Cream,
                 TextAlignmentOptions.Center, heading: true);
-            double[] odds = d.Settings.Council.RarityOdds(d.ProgressPoints(economy.Model));
+            double[] odds = drift.Settings.Council.GetRarityOdds(drift.GetProgressPoints(economy.Model));
             string legendary = (100 * odds[(int)Rarity.Legendary]).ToString("0.#", CultureInfo.InvariantCulture);
             UiKit.Label(UiKit.Child(card, "Intro", 116),
                 $"Pick up to {seats} leaders for the new council. Credits and buildings start over; Crystals come with you. " +
@@ -259,10 +259,10 @@ namespace Driftward.UI
 
             foreach (Leader leader in draw)
             {
-                Leader l = leader;
-                Button b = null;
-                b = LeaderCard(card, leader, () => TogglePick(l, b, seats));
-                RectTransform check = UiKit.Pinned(b.transform, "Picked", new Vector2(1, 0), new Vector2(64, 64), new Vector2(-22, 18));
+                Leader cardLeader = leader;
+                Button cardButton = null;
+                cardButton = BuildLeaderCard(card, leader, () => OnLeaderTapped(cardLeader, cardButton, seats));
+                RectTransform check = UiKit.Pinned(cardButton.transform, "Picked", new Vector2(1, 0), new Vector2(64, 64), new Vector2(-22, 18));
                 UiKit.IconImage(check, Icon.Check);
                 check.gameObject.SetActive(false);
             }
@@ -274,10 +274,10 @@ namespace Driftward.UI
             row.childForceExpandWidth = true;
             row.childForceExpandHeight = true;
             UiKit.Secondary(UiKit.Child(buttons, "Cancel"), "Not yet", () => shell.ClosePopup(root), Theme.Heading);
-            UiKit.Primary(UiKit.Child(buttons, "Confirm"), "Drift!", ConfirmDrift);
+            UiKit.Primary(UiKit.Child(buttons, "Confirm"), "Drift!", OnDriftConfirmed);
         }
 
-        private void TogglePick(Leader leader, Button card, int seats)
+        private void OnLeaderTapped(Leader leader, Button card, int seats)
         {
             Transform check = card.transform.Find("Picked");
             if (picked.Contains(leader))
@@ -290,42 +290,42 @@ namespace Driftward.UI
             {
                 picked.Add(leader);
                 check.gameObject.SetActive(true);
-                Juice.PopIn(check);
+                Juice.PlayPopIn(check);
                 card.GetComponent<ButtonLook>().SetFill(Theme.Hex("#2a5246"));
             }
             else
             {
-                Juice.Shake((RectTransform)card.transform);
-                shell.Toast($"All {seats} seats are taken. Tap a chosen leader to swap.", Icon.Crown);
+                Juice.PlayShake((RectTransform)card.transform);
+                shell.ShowToast($"All {seats} seats are taken. Tap a chosen leader to swap.", Icon.Crown);
             }
 
             UpdatePicked(seats);
         }
 
         private void UpdatePicked(int seats) =>
-            UiKit.Set(pickedText, $"Chosen {picked.Count} of {seats}");
+            UiKit.TrySetText(pickedText, $"Chosen {picked.Count} of {seats}");
 
-        private void ConfirmDrift()
+        private void OnDriftConfirmed()
         {
             if (economy.TryDrift(picked))
             {
                 shell.ClosePopup(popup);
                 popup = null;
-                shell.ShowTab(UiTab.Colony);
+                shell.ShowTab(UITab.Colony);
             }
         }
 
         // ─── helpers ─────────────────────────────────────────────────────
 
-        private static void Clear(RectTransform rt)
+        private static void RemoveChildren(RectTransform parent)
         {
-            for (int i = rt.childCount - 1; i >= 0; i--)
+            for (int i = parent.childCount - 1; i >= 0; i--)
             {
-                Destroy(rt.GetChild(i).gameObject);
+                Destroy(parent.GetChild(i).gameObject);
             }
         }
 
-        private static void SectionTitle(RectTransform parent, string text, Icon icon)
+        private static void BuildSectionTitle(RectTransform parent, string text, Icon icon)
         {
             RectTransform row = UiKit.Child(parent, "Title", 80);
             UiKit.IconImage(UiKit.Pinned(row, "Icon", new Vector2(0, 0), new Vector2(56, 56), new Vector2(4, 6)), icon);
@@ -333,9 +333,9 @@ namespace Driftward.UI
                 TextAlignmentOptions.BottomLeft, heading: true, wrap: false);
         }
 
-        public static Color RarityColor(Rarity r)
+        public static Color GetRarityColor(Rarity rarity)
         {
-            switch (r)
+            switch (rarity)
             {
                 case Rarity.Uncommon: return Theme.Mint;
                 case Rarity.Rare: return Theme.Sky;
@@ -345,9 +345,9 @@ namespace Driftward.UI
             }
         }
 
-        public static Icon RarityIcon(Rarity r)
+        public static Icon GetRarityIcon(Rarity rarity)
         {
-            switch (r)
+            switch (rarity)
             {
                 case Rarity.Uncommon: return Icon.Leaf;
                 case Rarity.Rare: return Icon.Crystal;
@@ -363,7 +363,7 @@ namespace Driftward.UI
         ├─ example ───────────────────────────────────────
         │      Legendary Gardener  →  "<b>Legendary Gardener</b>\n+70% Harvest\n<size=24>No drawback</size>"
         */
-        public static string LeaderCardText(Leader leader)
+        public static string FormatLeaderCardText(Leader leader)
         {
             string plus = string.Join(", ", leader.Bonus.Select(e => e.Describe()));
             string minus = leader.HasDrawback ? "Drawback: " + string.Join(", ", leader.Drawback.Select(e => e.Describe())) : "No drawback";
@@ -371,9 +371,9 @@ namespace Driftward.UI
             return $"<b>{leader.Name}</b>\n{plus}\n<size=24>{minus}</size>";
         }
 
-        public static string DriftIntroText(DriftProgress d, ColonyEconomyModel model, int seats)
+        public static string FormatDriftIntroText(DriftProgress drift, ColonyEconomyModel model, int seats)
         {
-            double[] odds = d.Settings.Council.RarityOdds(d.ProgressPoints(model));
+            double[] odds = drift.Settings.Council.GetRarityOdds(drift.GetProgressPoints(model));
             string legendary = (100 * odds[(int)Rarity.Legendary]).ToString("0.#", CultureInfo.InvariantCulture);
             return $"A small group of colonists will leave to found a new home. {model.LevelName} stays on The Road So Far and gives a lasting bonus.\n" +
                    $"Pick up to {seats} leaders for the new council. Crystals come with you; credits and buildings start over.\n" +
@@ -386,47 +386,47 @@ namespace Driftward.UI
         ├─ example ───────────────────────────────────────
         │      no past colonies  →  "No colonies left behind yet. Reach Village to drift…" …
         */
-        public static string RoadSoFarText(DriftProgress d, ColonyEconomyModel model)
+        public static string FormatRoadSoFarText(DriftProgress drift, ColonyEconomyModel model)
         {
-            StringBuilder s = new StringBuilder();
-            if (d.PastColonies.Count == 0)
+            StringBuilder text = new StringBuilder();
+            if (drift.PastColonies.Count == 0)
             {
-                s.AppendLine("No colonies left behind yet. Reach Village to drift to the next planet.\n");
+                text.AppendLine("No colonies left behind yet. Reach Village to drift to the next planet.\n");
             }
 
-            int n = 1;
-            foreach (PastColony p in d.PastColonies)
+            int colonyNumber = 1;
+            foreach (PastColony pastColony in drift.PastColonies)
             {
-                string level = model != null ? model.GetLevel(p.LevelReached).displayName : $"level {p.LevelReached}";
-                s.AppendLine($"<b>Colony {n++}: {p.PlanetName}</b>");
-                string research = p.ResearchDone > 0 ? $", {p.ResearchDone} research" : "";
-                s.AppendLine($"   {level}, {p.ProjectsDone} terraforming done{research}, {ColonyHUD.FormatDuration(System.TimeSpan.FromSeconds(p.SecondsPlayed))}");
+                string level = model != null ? model.GetLevel(pastColony.LevelReached).displayName : $"level {pastColony.LevelReached}";
+                text.AppendLine($"<b>Colony {colonyNumber++}: {pastColony.PlanetName}</b>");
+                string research = pastColony.ResearchDone > 0 ? $", {pastColony.ResearchDone} research" : "";
+                text.AppendLine($"   {level}, {pastColony.ProjectsDone} terraforming done{research}, {ColonyHUD.FormatDuration(System.TimeSpan.FromSeconds(pastColony.SecondsPlayed))}");
             }
 
             if (model != null)
             {
-                s.AppendLine($"<b>Colony {n}: {d.PlanetName}</b> (here now)");
-                s.AppendLine($"   {model.LevelName}, {model.ProjectsDone} terraforming done, {ColonyHUD.FormatDuration(System.TimeSpan.FromSeconds(model.SecondsPlayed))}");
+                text.AppendLine($"<b>Colony {colonyNumber}: {drift.PlanetName}</b> (here now)");
+                text.AppendLine($"   {model.LevelName}, {model.ProjectsDone} terraforming done, {ColonyHUD.FormatDuration(System.TimeSpan.FromSeconds(model.SecondsPlayed))}");
             }
 
-            List<ColonyEffect> legacy = d.LegacyBonus().ToEffects();
-            s.AppendLine();
-            s.AppendLine("<b>Lasting bonus from past colonies</b>");
-            s.AppendLine(legacy.Count > 0 ? "   " + string.Join(", ", legacy.Select(e => e.Describe())) : "   None yet");
+            List<ColonyEffect> legacy = drift.GetLegacyBonus().GetEffects();
+            text.AppendLine();
+            text.AppendLine("<b>Lasting bonus from past colonies</b>");
+            text.AppendLine(legacy.Count > 0 ? "   " + string.Join(", ", legacy.Select(e => e.Describe())) : "   None yet");
 
-            s.AppendLine();
-            s.AppendLine($"<b>Council</b> ({d.Council.Count} of {d.Seats} seats)");
-            if (d.Council.Count == 0)
+            text.AppendLine();
+            text.AppendLine($"<b>Council</b> ({drift.Council.Count} of {drift.Seats} seats)");
+            if (drift.Council.Count == 0)
             {
-                s.AppendLine("   Empty. Leaders join when you drift.");
+                text.AppendLine("   Empty. Leaders join when you drift.");
             }
 
-            foreach (Leader leader in d.Council)
+            foreach (Leader leader in drift.Council)
             {
-                s.AppendLine("   " + leader.Describe());
+                text.AppendLine("   " + leader.Describe());
             }
 
-            return s.ToString();
+            return text.ToString();
         }
     }
 }

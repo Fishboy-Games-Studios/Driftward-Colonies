@@ -56,9 +56,9 @@ namespace Driftward.Zoom
     ┃      Name                         string
     ┃      Kind                         StopKind
     ┃      LevelReached                 int    0 for planets ahead
-    ┃      LevelName                    string
+    ┃      GetLevelName                 string
     ┃      ProjectsDone, ProjectCount   int
-    ┃      Known                        bool   false shows "?"
+    ┃      IsKnown                      bool   false shows "?"
     ┣━ created by ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ┃      GalaxyMap.Build   per redraw
     */
@@ -73,7 +73,7 @@ namespace Driftward.Zoom
             LevelName = levelName;
             ProjectsDone = projectsDone;
             ProjectCount = projectCount;
-            Known = known;
+            IsKnown = known;
         }
 
         public int PlanetIndex { get; }
@@ -86,7 +86,7 @@ namespace Driftward.Zoom
         public int ProjectsDone { get; }
         public int ProjectCount { get; }
 
-        public bool Known { get; }
+        public bool IsKnown { get; }
 
         public float Terraformed => ProjectCount <= 0 ? 0f : Mathf.Clamp01((float)ProjectsDone / ProjectCount);
     }
@@ -103,12 +103,12 @@ namespace Driftward.Zoom
     ┃      DrawnAhead             const int      4 drawn ahead
     ┃      MaxPastShown           const int      6, older summed up
     ┣━ methods ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    ┃      Build(DriftProgress, ColonyEconomyModel, bool)   →  List<GalaxyStop>
-    ┃      Layout(int, Vector2)                             →  List<Vector2>
-    ┃      StageName(int, int)                              →  string
-    ┃      PlanetColor(float)                               →  Color
-    ┃      StopLabel(GalaxyStop)                            →  string
-    ┃      StopDetails(GalaxyStop, PastColony)              →  string
+    ┃      Build(DriftProgress, ColonyEconomyModel, bool)  →  List<GalaxyStop>
+    ┃      BuildLayout(int, Vector2)                       →  List<Vector2>
+    ┃      GetStageName(int, int)                          →  string
+    ┃      GetPlanetColor(float)                           →  Color
+    ┃      StopLabel(GalaxyStop)                           →  string
+    ┃      StopDetails(GalaxyStop, PastColony)             →  string
     */
     public static class GalaxyMap
     {
@@ -122,11 +122,11 @@ namespace Driftward.Zoom
 
         public const int MaxPastShown = 6;
 
-        public static ZoomLevel Out(ZoomLevel level) => level == ZoomLevel.Galaxy ? ZoomLevel.Galaxy : level + 1;
+        public static ZoomLevel GetOuterLevel(ZoomLevel level) => level == ZoomLevel.Galaxy ? ZoomLevel.Galaxy : level + 1;
 
-        public static ZoomLevel In(ZoomLevel level) => level == ZoomLevel.Colony ? ZoomLevel.Colony : level - 1;
+        public static ZoomLevel GetInnerLevel(ZoomLevel level) => level == ZoomLevel.Colony ? ZoomLevel.Colony : level - 1;
 
-        public static int AheadKnown(bool hasCharts) => hasCharts ? KnownAheadWithCharts : KnownAhead;
+        public static int GetKnownAheadCount(bool hasCharts) => hasCharts ? KnownAheadWithCharts : KnownAhead;
 
         /*
         ┌─ GalaxyMap ─────────────────────────────────────
@@ -146,26 +146,26 @@ namespace Driftward.Zoom
             IReadOnlyList<PastColony> past = drift.PastColonies;
             for (int i = Math.Max(0, past.Count - MaxPastShown); i < past.Count; i++)
             {
-                PastColony p = past[i];
-                stops.Add(new GalaxyStop(p.PlanetIndex, p.PlanetName, StopKind.Past, p.LevelReached, LevelName(model, p.LevelReached),
-                    p.ProjectsDone, projectCount, true));
+                PastColony pastColony = past[i];
+                stops.Add(new GalaxyStop(pastColony.PlanetIndex, pastColony.PlanetName, StopKind.Past, pastColony.LevelReached, GetLevelName(model, pastColony.LevelReached),
+                    pastColony.ProjectsDone, projectCount, true));
             }
 
             int level = model != null ? model.Level : 0;
-            stops.Add(new GalaxyStop(drift.PlanetIndex, drift.PlanetName, StopKind.Current, level, LevelName(model, level),
+            stops.Add(new GalaxyStop(drift.PlanetIndex, drift.PlanetName, StopKind.Current, level, GetLevelName(model, level),
                 model != null ? model.ProjectsDone : 0, projectCount, true));
 
-            int known = AheadKnown(hasCharts);
+            int known = GetKnownAheadCount(hasCharts);
             for (int i = 1; i <= DrawnAhead; i++)
             {
                 int index = drift.PlanetIndex + i;
-                stops.Add(new GalaxyStop(index, drift.Settings.PlanetName(index), StopKind.Ahead, 0, "", 0, projectCount, i <= known));
+                stops.Add(new GalaxyStop(index, drift.Settings.GetPlanetName(index), StopKind.Ahead, 0, "", 0, projectCount, i <= known));
             }
 
             return stops;
         }
 
-        public static int HiddenPast(DriftProgress drift) => drift == null ? 0 : Math.Max(0, drift.PastColonies.Count - MaxPastShown);
+        public static int GetHiddenPastCount(DriftProgress drift) => drift == null ? 0 : Math.Max(0, drift.PastColonies.Count - MaxPastShown);
 
         /*
         ┌─ GalaxyMap ─────────────────────────────────────
@@ -173,7 +173,7 @@ namespace Driftward.Zoom
         ├─ example ───────────────────────────────────────
         │      7 stops, (800, 1200)  →  7 points, first at the bottom
         */
-        public static List<Vector2> Layout(int count, Vector2 size)
+        public static List<Vector2> BuildLayout(int count, Vector2 size)
         {
             List<Vector2> points = new List<Vector2>(count);
             if (count <= 0)
@@ -198,7 +198,7 @@ namespace Driftward.Zoom
         ├─ example ───────────────────────────────────────
         │      0 of 4  →  "Bare dust"; 2 of 4  →  "Turning green"; 4 of 4  →  "A living world"
         */
-        public static string StageName(int projectsDone, int projectCount)
+        public static string GetStageName(int projectsDone, int projectCount)
         {
             if (projectCount <= 0 || projectsDone <= 0)
             {
@@ -210,8 +210,8 @@ namespace Driftward.Zoom
                 return "A living world";
             }
 
-            float f = (float)projectsDone / projectCount;
-            return f < 0.34f ? "First breaths" : f < 0.67f ? "Turning green" : "Nearly alive";
+            float fraction = (float)projectsDone / projectCount;
+            return fraction < 0.34f ? "First breaths" : fraction < 0.67f ? "Turning green" : "Nearly alive";
         }
 
         private static readonly Color Dust = new Color(0.72f, 0.48f, 0.33f);
@@ -225,7 +225,7 @@ namespace Driftward.Zoom
         ├─ example ───────────────────────────────────────
         │      0  →  dusty orange; 1  →  blue-green
         */
-        public static Color PlanetColor(float terraformed)
+        public static Color GetPlanetColor(float terraformed)
         {
             terraformed = Mathf.Clamp01(terraformed);
             if (terraformed < 0.34f)
@@ -256,7 +256,7 @@ namespace Driftward.Zoom
                 case StopKind.Current:
                     return $"{stop.Name} (you are here)\n{stop.LevelName}";
                 default:
-                    return stop.Known ? $"{stop.Name}\nAhead" : "???\nUncharted";
+                    return stop.IsKnown ? $"{stop.Name}\nAhead" : "???\nUncharted";
             }
         }
 
@@ -269,10 +269,10 @@ namespace Driftward.Zoom
                     return $"{stop.Name}: reached {stop.LevelName}, {stop.ProjectsDone}/{stop.ProjectCount} terraform projects{time}. " +
                            "Its colonists still help every colony after it.";
                 case StopKind.Current:
-                    return $"{stop.Name}: your colony now. {stop.LevelName}, {StageName(stop.ProjectsDone, stop.ProjectCount)} " +
+                    return $"{stop.Name}: your colony now. {stop.LevelName}, {GetStageName(stop.ProjectsDone, stop.ProjectCount)} " +
                            $"({stop.ProjectsDone}/{stop.ProjectCount} terraform projects).";
                 default:
-                    return stop.Known
+                    return stop.IsKnown
                         ? $"{stop.Name}: a future stop on the drift. The path goes on forever."
                         : "Uncharted. Study Star Charts in the Research Lab to map more of the path ahead.";
             }
@@ -284,6 +284,6 @@ namespace Driftward.Zoom
             return minutes < 60 ? $"{minutes}m" : minutes % 60 == 0 ? $"{minutes / 60}h" : $"{minutes / 60}h {minutes % 60}m";
         }
 
-        private static string LevelName(ColonyEconomyModel model, int level) => model != null ? model.GetLevel(level).displayName : $"Level {level + 1}";
+        private static string GetLevelName(ColonyEconomyModel model, int level) => model != null ? model.GetLevel(level).displayName : $"Level {level + 1}";
     }
 }
