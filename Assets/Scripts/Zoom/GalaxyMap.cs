@@ -136,7 +136,7 @@ namespace Driftward.Zoom
         */
         public static List<GalaxyStop> Build(DriftProgress drift, ColonyEconomyModel model, bool hasCharts)
         {
-            var stops = new List<GalaxyStop>();
+            List<GalaxyStop> stops = new List<GalaxyStop>();
             if (drift == null)
             {
                 return stops;
@@ -175,7 +175,7 @@ namespace Driftward.Zoom
         */
         public static List<Vector2> Layout(int count, Vector2 size)
         {
-            var points = new List<Vector2>(count);
+            List<Vector2> points = new List<Vector2>(count);
             if (count <= 0)
             {
                 return points;

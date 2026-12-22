@@ -80,7 +80,7 @@ namespace Driftward.UI
                 }
             }, Theme.Body);
             button.interactable = model.Credits >= cost;
-            var bounce = button.GetComponent<PressBounce>();
+            PressBounce bounce = button.GetComponent<PressBounce>();
             if (bounce != null)
             {
                 bounce.OnRefused = () => shell.Toast($"Need {ColonyHUD.FormatNumber(System.Math.Ceiling(cost - economy.Model.Credits))} more credits.", Icon.Credits);
@@ -95,7 +95,7 @@ namespace Driftward.UI
         */
         public static string Summary(BuildingUpgrade u)
         {
-            var parts = new List<string>();
+            List<string> parts = new List<string>();
             if (System.Math.Abs(u.outputMultiplier - 1) > 1e-6)
             {
                 parts.Add($"{Percent(u.outputMultiplier)} output");

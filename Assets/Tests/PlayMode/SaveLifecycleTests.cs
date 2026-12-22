@@ -339,10 +339,10 @@ namespace Driftward.Tests
         private ColonyEconomy OpenGame(float autoSaveInterval = 600)
         {
             // Inactive until its fields are set, because Awake loads the save.
-            var go = new GameObject("Colony");
+            GameObject go = new GameObject("Colony");
             go.SetActive(false);
             colonies.Add(go);
-            var economy = go.AddComponent<ColonyEconomy>();
+            ColonyEconomy economy = go.AddComponent<ColonyEconomy>();
             Set(economy, "catalog", Asset<BuildingCatalog>("BuildingCatalog"));
             Set(economy, "driftSettings", Asset<DriftSettings>("DriftSettings"));
             Set(economy, "researchSettings", Asset<ResearchSettings>("ResearchSettings"));
@@ -364,7 +364,7 @@ namespace Driftward.Tests
 
         private static void WriteSave(TimeSpan ago, Action<ColonySaveData> change = null)
         {
-            var data = new ColonySaveData
+            ColonySaveData data = new ColonySaveData
             {
                 version = ColonySaveData.CurrentVersion,
                 credits = SavedCredits,
@@ -403,7 +403,7 @@ namespace Driftward.Tests
         private static T Asset<T>(string name) where T : ScriptableObject
         {
 #if UNITY_EDITOR
-            var asset = UnityEditor.AssetDatabase.LoadAssetAtPath<T>($"Assets/Data/{name}.asset");
+            T asset = UnityEditor.AssetDatabase.LoadAssetAtPath<T>($"Assets/Data/{name}.asset");
             Assert.That(asset, Is.Not.Null, $"no {name} asset");
             return asset;
 #else

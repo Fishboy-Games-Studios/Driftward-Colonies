@@ -49,7 +49,7 @@ namespace Driftward.Tests
         [Test]
         public void Volumes_start_at_their_defaults()
         {
-            var d = new DeviceSettings(new MemoryStore());
+            DeviceSettings d = new DeviceSettings(new MemoryStore());
 
             Assert.That(d.MusicVolume, Is.EqualTo(DeviceSettings.DefaultMusic));
             Assert.That(d.SoundVolume, Is.EqualTo(DeviceSettings.DefaultSound));
@@ -58,11 +58,11 @@ namespace Driftward.Tests
         [Test]
         public void Volumes_are_kept_on_the_device()
         {
-            var store = new MemoryStore();
+            MemoryStore store = new MemoryStore();
             new DeviceSettings(store).SetVolume(AudioChannel.Music, 0.3f);
             new DeviceSettings(store).SetVolume(AudioChannel.Sound, 0.6f);
 
-            var later = new DeviceSettings(store);
+            DeviceSettings later = new DeviceSettings(store);
             Assert.That(later.MusicVolume, Is.EqualTo(0.3f).Within(1e-5));
             Assert.That(later.SoundVolume, Is.EqualTo(0.6f).Within(1e-5));
         }
@@ -70,14 +70,14 @@ namespace Driftward.Tests
         [Test]
         public void Volumes_stay_between_0_and_1()
         {
-            var d = new DeviceSettings(new MemoryStore());
+            DeviceSettings d = new DeviceSettings(new MemoryStore());
             d.SetVolume(AudioChannel.Music, 4);
             d.SetVolume(AudioChannel.Sound, -2);
 
             Assert.That(d.MusicVolume, Is.EqualTo(1));
             Assert.That(d.SoundVolume, Is.EqualTo(0));
 
-            var store = new MemoryStore();
+            MemoryStore store = new MemoryStore();
             store.SetFloat(DeviceSettings.MusicKey, float.NaN);
             Assert.That(new DeviceSettings(store).MusicVolume, Is.EqualTo(0), "a broken stored value is treated as off");
         }
@@ -85,7 +85,7 @@ namespace Driftward.Tests
         [Test]
         public void Nudging_moves_by_tenths_and_stops_at_the_ends()
         {
-            var d = new DeviceSettings(new MemoryStore());
+            DeviceSettings d = new DeviceSettings(new MemoryStore());
             d.Nudge(AudioChannel.Music, -1);
             Assert.That(d.MusicVolume, Is.EqualTo(0.7f).Within(1e-5));
 
@@ -102,7 +102,7 @@ namespace Driftward.Tests
         [Test]
         public void A_change_tells_listeners_once_and_a_no_op_does_not()
         {
-            var d = new DeviceSettings(new MemoryStore());
+            DeviceSettings d = new DeviceSettings(new MemoryStore());
             int changes = 0;
             d.Changed += () => changes++;
 
@@ -115,7 +115,7 @@ namespace Driftward.Tests
         [Test]
         public void Volumes_are_not_part_of_the_colony_save()
         {
-            var names = typeof(ColonySaveData).GetFields().Select(f => f.Name.ToLowerInvariant());
+            System.Collections.Generic.IEnumerable<string> names = typeof(ColonySaveData).GetFields().Select(f => f.Name.ToLowerInvariant());
             Assert.That(names.Any(n => n.Contains("volume") || n.Contains("music") || n.Contains("sound")), Is.False);
         }
 
@@ -123,10 +123,10 @@ namespace Driftward.Tests
         public void An_audio_source_follows_its_channel()
         {
             go = new GameObject("Music");
-            var source = go.AddComponent<AudioSource>();
+            AudioSource source = go.AddComponent<AudioSource>();
             source.volume = 0.5f;
-            var hook = go.AddComponent<AudioVolumeHook>();
-            var so = new SerializedObject(hook);
+            AudioVolumeHook hook = go.AddComponent<AudioVolumeHook>();
+            SerializedObject so = new SerializedObject(hook);
             so.FindProperty("channel").enumValueIndex = (int)AudioChannel.Music;
             so.ApplyModifiedPropertiesWithoutUndo();
             Call(hook, "Awake");
@@ -181,8 +181,8 @@ namespace Driftward.Tests
         private ColonyEconomy Economy()
         {
             go = new GameObject("Colony");
-            var economy = go.AddComponent<ColonyEconomy>();
-            var so = new SerializedObject(economy);
+            ColonyEconomy economy = go.AddComponent<ColonyEconomy>();
+            SerializedObject so = new SerializedObject(economy);
             so.FindProperty("catalog").objectReferenceValue = AssetDatabase.LoadAssetAtPath<BuildingCatalog>("Assets/Data/BuildingCatalog.asset");
             so.FindProperty("driftSettings").objectReferenceValue = AssetDatabase.LoadAssetAtPath<ScriptableObject>("Assets/Data/DriftSettings.asset");
             so.FindProperty("researchSettings").objectReferenceValue = AssetDatabase.LoadAssetAtPath<ScriptableObject>("Assets/Data/ResearchSettings.asset");
@@ -243,8 +243,8 @@ namespace Driftward.Tests
         {
             ColonyEconomy economy = Economy();
             PlayAWhile(economy);
-            var panel = go.AddComponent<SettingsPanel>();
-            var so = new SerializedObject(panel);
+            SettingsPanel panel = go.AddComponent<SettingsPanel>();
+            SerializedObject so = new SerializedObject(panel);
             so.FindProperty("economy").objectReferenceValue = economy;
             so.ApplyModifiedPropertiesWithoutUndo();
 

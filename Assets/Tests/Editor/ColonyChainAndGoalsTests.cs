@@ -42,9 +42,9 @@ namespace Driftward.Tests
 
         private static ColonyEconomyModel Model(List<BuildingDefinition> roster, double credits, params (string id, int count)[] counts)
         {
-            var model = new ColonyEconomyModel(new EconomySettings { startingCredits = credits }, roster);
-            var data = new ColonySaveData { version = ColonySaveData.CurrentVersion, credits = credits };
-            foreach (var (id, count) in counts)
+            ColonyEconomyModel model = new ColonyEconomyModel(new EconomySettings { startingCredits = credits }, roster);
+            ColonySaveData data = new ColonySaveData { version = ColonySaveData.CurrentVersion, credits = credits };
+            foreach ((string id, int count) in counts)
             {
                 data.buildings.Add(new BuildingSaveEntry { id = id, count = count });
             }
@@ -59,7 +59,7 @@ namespace Driftward.Tests
         public void Too_few_colonists_slow_the_ore_drill()
         {
             // 1 Hab Dome houses 4 colonists; a drill needs a crew of 6.
-            var model = Model(Colony(), 0, ("solar", 5), ("ice", 1), ("hab", 1), ("drill", 1));
+            ColonyEconomyModel model = Model(Colony(), 0, ("solar", 5), ("ice", 1), ("hab", 1), ("drill", 1));
             Assert.That(model.GetSatisfaction(ResourceType.Colonists), Is.EqualTo(4.0 / 6).Within(1e-9));
             Assert.That(model.GetEfficiency(4), Is.EqualTo(4.0 / 6).Within(1e-9));
             Assert.That(model.GetSupply(ResourceType.Ore), Is.EqualTo(5 * 4.0 / 6).Within(1e-9));
@@ -68,7 +68,7 @@ namespace Driftward.Tests
         [Test]
         public void Another_hab_dome_gives_the_drill_its_full_crew()
         {
-            var model = Model(Colony(), 0, ("solar", 5), ("ice", 1), ("hab", 2), ("drill", 1));
+            ColonyEconomyModel model = Model(Colony(), 0, ("solar", 5), ("ice", 1), ("hab", 2), ("drill", 1));
             Assert.That(model.GetEfficiency(4), Is.EqualTo(1).Within(1e-9));
             Assert.That(model.GetSupply(ResourceType.Ore), Is.EqualTo(5).Within(1e-9));
         }
@@ -86,7 +86,7 @@ namespace Driftward.Tests
         [Test]
         public void A_reactor_and_drill_can_power_each_other()
         {
-            var model = Model(Loop(150), 0, ("drill", 1), ("reactor", 1));
+            ColonyEconomyModel model = Model(Loop(150), 0, ("drill", 1), ("reactor", 1));
             Assert.That(model.GetEfficiency(1), Is.EqualTo(1).Within(1e-9));
             Assert.That(model.GetEfficiency(2), Is.EqualTo(1).Within(1e-9));
             Assert.That(model.GetSupply(ResourceType.Sunlight), Is.EqualTo(150).Within(1e-9));
@@ -95,7 +95,7 @@ namespace Driftward.Tests
         [Test]
         public void Too_many_reactors_for_the_ore_run_at_half_speed()
         {
-            var model = Model(Loop(150), 0, ("drill", 1), ("reactor", 2));
+            ColonyEconomyModel model = Model(Loop(150), 0, ("drill", 1), ("reactor", 2));
             Assert.That(model.GetSatisfaction(ResourceType.Ore), Is.EqualTo(0.5).Within(1e-9));
             Assert.That(model.GetEfficiency(2), Is.EqualTo(0.5).Within(1e-9));
             Assert.That(model.GetSupply(ResourceType.Sunlight), Is.EqualTo(150).Within(1e-9));
@@ -105,7 +105,7 @@ namespace Driftward.Tests
         public void A_loop_that_cannot_feed_itself_winds_down_to_nothing()
         {
             // The reactor makes 1 Power but the drill needs 3, so each pass loses two thirds.
-            var model = Model(Loop(1), 0, ("drill", 1), ("reactor", 1));
+            ColonyEconomyModel model = Model(Loop(1), 0, ("drill", 1), ("reactor", 1));
             Assert.That(model.GetEfficiency(1), Is.LessThan(1e-6));
             Assert.That(model.GetEfficiency(2), Is.LessThan(1e-6));
         }
@@ -113,7 +113,7 @@ namespace Driftward.Tests
         [Test]
         public void Solar_panels_keep_a_weak_loop_going()
         {
-            var model = Model(Loop(1), 0, ("solar", 1), ("drill", 1), ("reactor", 1));
+            ColonyEconomyModel model = Model(Loop(1), 0, ("solar", 1), ("drill", 1), ("reactor", 1));
             Assert.That(model.GetEfficiency(1), Is.EqualTo(1).Within(1e-9));
             Assert.That(model.GetEfficiency(2), Is.EqualTo(1).Within(1e-9));
         }
@@ -183,7 +183,7 @@ namespace Driftward.Tests
         [Test]
         public void Near_a_bonus_the_goal_says_so()
         {
-            var roster = Colony();
+            List<BuildingDefinition> roster = Colony();
             roster.RemoveAt(4); // no Ore Drill, so nothing new is left to unlock
             ColonyGoal goal = ColonyGoals.Next(Model(roster, 0, ("solar", 4), ("ice", 8), ("hab", 22)));
             Assert.That(goal.Kind, Is.EqualTo(GoalKind.Milestone));
@@ -193,7 +193,7 @@ namespace Driftward.Tests
         [Test]
         public void No_buildings_means_no_goal()
         {
-            var model = new ColonyEconomyModel(new EconomySettings(), null);
+            ColonyEconomyModel model = new ColonyEconomyModel(new EconomySettings(), null);
             Assert.That(ColonyGoals.Next(model).Kind, Is.EqualTo(GoalKind.None));
             Assert.That(ColonyGoals.Next(null).Text, Is.EqualTo(""));
         }
@@ -212,21 +212,21 @@ namespace Driftward.Tests
         [Test]
         public void Needed_by_keeps_locked_buildings_secret()
         {
-            var model = Model(Colony(), 50);
+            ColonyEconomyModel model = Model(Colony(), 50);
             Assert.That(BuildingRow.NeededByLine(model, 1), Is.EqualTo("Needed by 2 buildings you haven't unlocked yet"));
         }
 
         [Test]
         public void Needed_by_names_unlocked_buildings()
         {
-            var model = Model(Colony(), 50, ("solar", 3));
+            ColonyEconomyModel model = Model(Colony(), 50, ("solar", 3));
             Assert.That(BuildingRow.NeededByLine(model, 1), Is.EqualTo("Needed by: Ice Extractor +1 more"));
         }
 
         [Test]
         public void Credit_earners_say_they_earn_credits()
         {
-            var model = Model(Colony(), 50, ("solar", 3), ("ice", 3), ("hab", 1));
+            ColonyEconomyModel model = Model(Colony(), 50, ("solar", 3), ("ice", 3), ("hab", 1));
             Assert.That(BuildingRow.NeededByLine(model, 0), Is.EqualTo("Earns credits for the colony"));
             Assert.That(BuildingRow.NeededByLine(model, 3), Is.EqualTo("Earns credits. Needed by a building you haven't unlocked yet"));
             Assert.That(BuildingRow.NeededByLine(model, 4), Is.EqualTo(""), "nothing uses Ore in this roster");
@@ -236,10 +236,10 @@ namespace Driftward.Tests
         public void Credit_earners_list_two_names_to_fit_the_row()
         {
             // Colonists from the Hab Dome go to three unlocked industry buildings.
-            var roster = Colony();
+            List<BuildingDefinition> roster = Colony();
             roster.Add(B("launcher", "Cargo Launcher", 10, L(A(ResourceType.Colonists, 1)), L(), 1));
             roster.Add(B("port", "Spaceport", 10, L(A(ResourceType.Colonists, 1)), L(), 1));
-            var model = Model(roster, 0, ("solar", 9), ("ice", 3), ("hab", 3), ("drill", 3), ("launcher", 3));
+            ColonyEconomyModel model = Model(roster, 0, ("solar", 9), ("ice", 3), ("hab", 3), ("drill", 3), ("launcher", 3));
             Assert.That(BuildingRow.NeededByLine(model, 3), Is.EqualTo("Earns credits. Needed by: Ore Drill, Cargo Launcher +1 more"));
         }
 
@@ -247,7 +247,7 @@ namespace Driftward.Tests
 
         private static BuildingCatalog RealCatalog()
         {
-            var catalog = AssetDatabase.LoadAssetAtPath<BuildingCatalog>(CatalogPath);
+            BuildingCatalog catalog = AssetDatabase.LoadAssetAtPath<BuildingCatalog>(CatalogPath);
             Assert.That(catalog, Is.Not.Null, $"No building catalog at {CatalogPath}");
             return catalog;
         }
@@ -255,7 +255,7 @@ namespace Driftward.Tests
         [Test]
         public void Every_resource_a_building_uses_is_made_by_another()
         {
-            var made = new HashSet<ResourceType>();
+            HashSet<ResourceType> made = new HashSet<ResourceType>();
             foreach (BuildingDefinition b in RealCatalog().Buildings)
             {
                 foreach (ResourceAmount m in b.makes)
@@ -276,8 +276,8 @@ namespace Driftward.Tests
         [Test]
         public void Colony_levels_grow_in_order_and_every_building_can_be_reached()
         {
-            var catalog = RealCatalog();
-            var levels = catalog.Rules.Levels;
+            BuildingCatalog catalog = RealCatalog();
+            ColonyLevelDefinition[] levels = catalog.Rules.Levels;
             Assert.That(levels.Length, Is.GreaterThan(1));
             for (int i = 2; i < levels.Length; i++)
             {
@@ -297,8 +297,8 @@ namespace Driftward.Tests
         [Test]
         public void Every_building_earns_credits_feeds_another_or_cheers()
         {
-            var catalog = RealCatalog();
-            var model = new ColonyEconomyModel(new EconomySettings(), catalog.Buildings, catalog.Rules);
+            BuildingCatalog catalog = RealCatalog();
+            ColonyEconomyModel model = new ColonyEconomyModel(new EconomySettings(), catalog.Buildings, catalog.Rules);
             for (int i = 0; i < model.BuildingCount; i++)
             {
                 BuildingDefinition b = model.GetDefinition(i);
@@ -318,7 +318,7 @@ namespace Driftward.Tests
         [Test]
         public void Building_ids_are_unique_and_every_building_has_a_description()
         {
-            var ids = new HashSet<string>();
+            HashSet<string> ids = new HashSet<string>();
             foreach (BuildingDefinition b in RealCatalog().Buildings)
             {
                 Assert.That(ids.Add(b.id), Is.True, $"Two buildings share the id {b.id}");

@@ -109,13 +109,13 @@ namespace Driftward.Tests
         {
             MinigameRunner runner = One<MinigameRunner>();
             SerializedProperty list = new SerializedObject(runner).FindProperty("minigames");
-            var inScene = new List<UnityEngine.Object>();
+            List<UnityEngine.Object> inScene = new List<UnityEngine.Object>();
             for (int i = 0; i < list.arraySize; i++)
             {
                 inScene.Add(list.GetArrayElementAtIndex(i).objectReferenceValue);
             }
 
-            var assets = AssetDatabase.FindAssets("t:MinigameDefinition", new[] { "Assets/Data/Minigames" })
+            List<MinigameDefinition> assets = AssetDatabase.FindAssets("t:MinigameDefinition", new[] { "Assets/Data/Minigames" })
                 .Select(g => AssetDatabase.LoadAssetAtPath<MinigameDefinition>(AssetDatabase.GUIDToAssetPath(g))).ToList();
 
             Assert.That(inScene, Has.None.Null);

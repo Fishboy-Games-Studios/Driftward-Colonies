@@ -214,7 +214,7 @@ namespace Driftward.Drift
         public double[] RarityOdds(double progressPoints)
         {
             int tiers = Enum.GetValues(typeof(Rarity)).Length;
-            var odds = new double[tiers];
+            double[] odds = new double[tiers];
             double growth = 1 + Math.Max(0, oddsGrowthPerPoint) * Math.Max(0, progressPoints);
             double total = 0;
             for (int i = 0; i < tiers; i++)
@@ -257,15 +257,15 @@ namespace Driftward.Drift
     {
         public static List<Leader> Draw(IReadOnlyList<LeaderArchetype> archetypes, CouncilSettings council, double progressPoints, int seed)
         {
-            var result = new List<Leader>();
+            List<Leader> result = new List<Leader>();
             if (archetypes == null || archetypes.Count == 0 || council == null)
             {
                 return result;
             }
 
-            var random = new Random(seed);
+            Random random = new Random(seed);
             double[] odds = council.RarityOdds(progressPoints);
-            var pool = archetypes.Where(a => a != null).ToList();
+            List<LeaderArchetype> pool = archetypes.Where(a => a != null).ToList();
             int count = Math.Min(Math.Max(0, council.drawSize), pool.Count);
             for (int i = 0; i < count; i++)
             {

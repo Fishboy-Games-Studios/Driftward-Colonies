@@ -85,7 +85,7 @@ namespace Driftward.UI
             UiKit.GetOrAdd<CanvasGroup>(root.gameObject);
             Image back = UiKit.Panel(root, Theme.NightDeep);
             // A tap anywhere on the screen goes on, like the Next button.
-            var tapAnywhere = root.gameObject.AddComponent<Button>();
+            Button tapAnywhere = root.gameObject.AddComponent<Button>();
             tapAnywhere.targetGraphic = back;
             tapAnywhere.transition = Selectable.Transition.None;
             tapAnywhere.onClick.AddListener(Next);

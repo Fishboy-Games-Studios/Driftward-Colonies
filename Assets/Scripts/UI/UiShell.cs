@@ -111,7 +111,7 @@ namespace Driftward.UI
                 return null;
             }
 
-            var scaler = canvas.GetComponent<CanvasScaler>();
+            CanvasScaler scaler = canvas.GetComponent<CanvasScaler>();
             if (scaler != null)
             {
                 // Always at least 1080 x 1920: taller phones get more height, tablets more width.
@@ -148,7 +148,7 @@ namespace Driftward.UI
             UiKit.Panel(bottomBleed, Theme.NightDeep, false);
 
             safe = UiKit.Fill(root, "SafeArea");
-            var area = safe.gameObject.AddComponent<SafeAreaFit>();
+            SafeAreaFit area = safe.gameObject.AddComponent<SafeAreaFit>();
             area.TopBleed = topBleed;
             area.BottomBleed = bottomBleed;
 
@@ -193,7 +193,7 @@ namespace Driftward.UI
             TopBar = UiKit.Anchored(safe, "TopBar", new Vector2(0, 1), new Vector2(1, 1), 0, -TopBarHeight, 0, 0);
             RectTransform bg = UiKit.Anchored(TopBar, "Background", Vector2.zero, Vector2.one, 0, 0, 0, -60);
             UiKit.Rounded(bg, Theme.NightDeep, 40f, catchTaps: true);
-            var lip = bg.gameObject.AddComponent<Shadow>();
+            Shadow lip = bg.gameObject.AddComponent<Shadow>();
             lip.effectColor = new Color(0, 0, 0, 0.35f);
             lip.effectDistance = new Vector2(0, -8);
         }
@@ -203,14 +203,14 @@ namespace Driftward.UI
             RectTransform bar = UiKit.Anchored(safe, "TabBar", new Vector2(0, 0), new Vector2(1, 0), 0, 0, 0, -TabBarHeight);
             RectTransform bg = UiKit.Anchored(bar, "Background", Vector2.zero, Vector2.one, 0, -60, 0, 0);
             UiKit.Rounded(bg, Theme.NightDeep, 40f, catchTaps: true);
-            var lip = bg.gameObject.AddComponent<Shadow>();
+            Shadow lip = bg.gameObject.AddComponent<Shadow>();
             lip.effectColor = new Color(0, 0, 0, 0.35f);
             lip.effectDistance = new Vector2(0, 8);
 
             RectTransform row = UiKit.Fill(bar, "Tabs", 0);
             row.offsetMin = new Vector2(Theme.Gap, 14);
             row.offsetMax = new Vector2(-Theme.Gap, -14);
-            var h = UiKit.Row(row, 8, null, TextAnchor.MiddleCenter);
+            HorizontalLayoutGroup h = UiKit.Row(row, 8, null, TextAnchor.MiddleCenter);
             h.childForceExpandWidth = true;
             h.childForceExpandHeight = true;
             for (int i = 0; i < tabs.Length; i++)
@@ -248,7 +248,7 @@ namespace Driftward.UI
         private RectTransform AddSlot(RectTransform parent, string name, float height, float flexible)
         {
             RectTransform rt = UiKit.Child(parent, name);
-            var le = rt.gameObject.AddComponent<LayoutElement>();
+            LayoutElement le = rt.gameObject.AddComponent<LayoutElement>();
             if (height >= 0)
             {
                 le.preferredHeight = height;
@@ -315,7 +315,7 @@ namespace Driftward.UI
             if (animate && changed)
             {
                 RectTransform page = pages[(int)tab];
-                var group = page.GetComponent<CanvasGroup>();
+                CanvasGroup group = page.GetComponent<CanvasGroup>();
                 group.alpha = 0.4f;
                 Juice.Fade(group, 1f, 0.18f);
                 Vector2 rest = Vector2.zero;
@@ -353,18 +353,18 @@ namespace Driftward.UI
             Image scrim = UiKit.Panel(popup, Theme.Scrim);
             if (tapOutsideCloses)
             {
-                var close = popup.gameObject.AddComponent<Button>();
+                Button close = popup.gameObject.AddComponent<Button>();
                 close.transition = Selectable.Transition.None;
                 close.onClick.AddListener(() => ClosePopup(popup));
             }
 
             RectTransform card = UiKit.Box(popup, "Card", new Vector2(width, 400), Vector2.zero);
             UiKit.Card(card, Theme.Card, 40f);
-            var cardGo = card.gameObject;
+            GameObject cardGo = card.gameObject;
             cardGo.GetComponent<Image>().raycastTarget = true; // taps on the card don't close it
             UiKit.Column(card, Theme.Gap, new RectOffset(40, 40, 44, 44));
 
-            var group = popup.gameObject.AddComponent<CanvasGroup>();
+            CanvasGroup group = popup.gameObject.AddComponent<CanvasGroup>();
             group.alpha = 0;
             Juice.Fade(group, 1f, 0.18f);
             Juice.PopIn(card, 0.34f);
@@ -378,7 +378,7 @@ namespace Driftward.UI
                 return;
             }
 
-            var group = popup.GetComponent<CanvasGroup>();
+            CanvasGroup group = popup.GetComponent<CanvasGroup>();
             if (group == null || !Application.isPlaying)
             {
                 Destroy(popup.gameObject);
@@ -410,7 +410,7 @@ namespace Driftward.UI
                 Theme.Cream, TextAlignmentOptions.MidlineLeft);
             text.fontStyle = FontStyles.Bold;
             RectTransform t = toast;
-            var group = t.gameObject.AddComponent<CanvasGroup>();
+            CanvasGroup group = t.gameObject.AddComponent<CanvasGroup>();
             group.blocksRaycasts = false;
             Juice.PopIn(t, 0.3f);
             Tween.Run(t, "life", 2.4f, k => group.alpha = k < 0.8f ? 1f : 1f - (k - 0.8f) / 0.2f, Ease.Linear, () =>
@@ -454,7 +454,7 @@ namespace Driftward.UI
             Tween.Run(card, "drop", 0.55f, k => card.anchoredPosition = rest + new Vector2(0, Mathf.LerpUnclamped(320f, 0f, k)), Ease.OutBack);
             Tween.Run(iconRt, "spin", 0.9f, k => iconRt.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(k * Mathf.PI * 3) * 14f * (1 - k)),
                 Ease.Linear, null, 0.3f);
-            var group = c.gameObject.AddComponent<CanvasGroup>();
+            CanvasGroup group = c.gameObject.AddComponent<CanvasGroup>();
             group.blocksRaycasts = false;
             Tween.Run(c, "life", 3.6f, k => group.alpha = k < 0.85f ? 1f : 1f - (k - 0.85f) / 0.15f, Ease.Linear, () =>
             {
@@ -469,14 +469,14 @@ namespace Driftward.UI
         private static void Confetti(RectTransform parent, Vector2 from)
         {
             Color[] colors = { Theme.Coral, Theme.Sun, Theme.Mint, Theme.Sky, Theme.Violet };
-            var rng = new System.Random(Environment.TickCount);
+            System.Random rng = new System.Random(Environment.TickCount);
             for (int i = 0; i < 36; i++)
             {
                 RectTransform bit = UiKit.Box(parent, "Confetti", new Vector2(rng.Next(14, 26), rng.Next(22, 38)), from);
                 UiKit.Rounded(bit, colors[i % colors.Length], 6f);
                 float angle = (float)(rng.NextDouble() * Mathf.PI * 2);
                 float speed = 500f + (float)rng.NextDouble() * 700f;
-                var v = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle) * 0.8f + 0.6f) * speed;
+                Vector2 v = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle) * 0.8f + 0.6f) * speed;
                 float spin = (float)(rng.NextDouble() * 900 - 450);
                 Tween.Run(bit, "fly", 1.6f + (float)rng.NextDouble() * 0.6f, k =>
                 {
@@ -650,7 +650,7 @@ namespace Driftward.UI
             }
 
             applied = r;
-            var rt = (RectTransform)transform;
+            RectTransform rt = (RectTransform)transform;
             rt.anchorMin = r.min;
             rt.anchorMax = r.max;
             rt.offsetMin = rt.offsetMax = Vector2.zero;

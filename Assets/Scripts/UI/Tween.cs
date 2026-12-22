@@ -116,7 +116,7 @@ namespace Driftward.UI
         {
             if (runner == null)
             {
-                var go = new GameObject("Tweens") { hideFlags = HideFlags.HideInHierarchy };
+                GameObject go = new GameObject("Tweens") { hideFlags = HideFlags.HideInHierarchy };
                 DontDestroyOnLoad(go);
                 runner = go.AddComponent<Tween>();
             }

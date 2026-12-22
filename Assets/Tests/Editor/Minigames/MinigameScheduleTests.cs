@@ -18,7 +18,7 @@ namespace Driftward.Tests.Minigames
         {
             for (int seed = 0; seed < 20; seed++)
             {
-                var schedule = new MinigameSchedule(3, seed: seed);
+                MinigameSchedule schedule = new MinigameSchedule(3, seed: seed);
                 int offeredAt = -1;
                 schedule.Offered += _ => { };
                 for (int second = 1; second <= 13 * 60 && offeredAt < 0; second++)
@@ -38,7 +38,7 @@ namespace Driftward.Tests.Minigames
         [Test]
         public void An_ignored_bubble_goes_away_after_60_seconds_and_the_wait_starts_again()
         {
-            var schedule = new MinigameSchedule(3, seed: 4);
+            MinigameSchedule schedule = new MinigameSchedule(3, seed: 4);
             bool expired = false;
             schedule.Expired += () => expired = true;
             schedule.SkipWait();
@@ -57,7 +57,7 @@ namespace Driftward.Tests.Minigames
         [Test]
         public void No_bubbles_while_playing_and_the_next_waits_until_the_round_is_over()
         {
-            var schedule = new MinigameSchedule(3, seed: 5);
+            MinigameSchedule schedule = new MinigameSchedule(3, seed: 5);
             schedule.SkipWait();
             schedule.Tick(0.1f);
             int first = schedule.Accept();
@@ -75,7 +75,7 @@ namespace Driftward.Tests.Minigames
         [Test]
         public void The_same_minigame_is_never_offered_twice_in_a_row()
         {
-            var schedule = new MinigameSchedule(3, seed: 6);
+            MinigameSchedule schedule = new MinigameSchedule(3, seed: 6);
             int last = -1;
             for (int i = 0; i < 30; i++)
             {
@@ -91,7 +91,7 @@ namespace Driftward.Tests.Minigames
         [Test]
         public void With_no_minigames_nothing_is_offered()
         {
-            var schedule = new MinigameSchedule(0);
+            MinigameSchedule schedule = new MinigameSchedule(0);
             schedule.Tick(3600);
             Assert.That(schedule.IsOffering, Is.False);
         }

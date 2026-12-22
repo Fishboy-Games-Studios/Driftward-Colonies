@@ -64,7 +64,7 @@ namespace Driftward.EditorTools
                 throw new InvalidOperationException($"No camera in {scenePath}");
             }
 
-            var rt = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32);
+            RenderTexture rt = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32);
             cam.targetTexture = rt;
 
             // Overlay canvases don't draw into a camera's texture, so point them at the
@@ -82,9 +82,9 @@ namespace Driftward.EditorTools
             Canvas.ForceUpdateCanvases();
             cam.Render();
 
-            var previous = RenderTexture.active;
+            RenderTexture previous = RenderTexture.active;
             RenderTexture.active = rt;
-            var tex = new Texture2D(width, height, TextureFormat.RGB24, false);
+            Texture2D tex = new Texture2D(width, height, TextureFormat.RGB24, false);
             tex.ReadPixels(new Rect(0, 0, width, height), 0, 0);
             tex.Apply();
             RenderTexture.active = previous;

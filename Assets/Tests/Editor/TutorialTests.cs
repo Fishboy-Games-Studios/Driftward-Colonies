@@ -31,7 +31,7 @@ namespace Driftward.Tests
 
         private static Tutorial Fresh()
         {
-            var t = new Tutorial();
+            Tutorial t = new Tutorial();
             t.ReadFrom(null);
             return t;
         }
@@ -137,8 +137,8 @@ namespace Driftward.Tests
         [Test]
         public void The_real_goal_line_fits_the_card()
         {
-            var catalog = AssetDatabase.LoadAssetAtPath<BuildingCatalog>("Assets/Data/BuildingCatalog.asset");
-            var model = new ColonyEconomyModel(new EconomySettings(), catalog.Buildings, catalog.Rules);
+            BuildingCatalog catalog = AssetDatabase.LoadAssetAtPath<BuildingCatalog>("Assets/Data/BuildingCatalog.asset");
+            ColonyEconomyModel model = new ColonyEconomyModel(new EconomySettings(), catalog.Buildings, catalog.Rules);
             string goal = ColonyGoals.Next(model).Text;
             Tutorial t = Fresh();
             t.Acknowledge();
@@ -156,10 +156,10 @@ namespace Driftward.Tests
             Tutorial t = Fresh();
             t.Acknowledge();
             t.RecordBuy();
-            var data = new ColonySaveData { version = ColonySaveData.CurrentVersion };
+            ColonySaveData data = new ColonySaveData { version = ColonySaveData.CurrentVersion };
             t.WriteTo(data);
 
-            var loaded = new Tutorial();
+            Tutorial loaded = new Tutorial();
             loaded.ReadFrom(data);
 
             Assert.That(loaded.Step, Is.EqualTo(TutorialStep.FollowGoal));
@@ -169,7 +169,7 @@ namespace Driftward.Tests
         [Test]
         public void Saves_from_before_the_tutorial_count_as_done()
         {
-            var loaded = new Tutorial();
+            Tutorial loaded = new Tutorial();
             loaded.ReadFrom(new ColonySaveData { version = 7 });
 
             Assert.That(loaded.Done, Is.True);
@@ -178,7 +178,7 @@ namespace Driftward.Tests
         [Test]
         public void A_broken_step_number_is_kept_in_range()
         {
-            var loaded = new Tutorial();
+            Tutorial loaded = new Tutorial();
             loaded.ReadFrom(new ColonySaveData { version = ColonySaveData.CurrentVersion, tutorialStep = 99 });
             Assert.That(loaded.Step, Is.EqualTo(TutorialStep.WrapUp));
 
@@ -197,8 +197,8 @@ namespace Driftward.Tests
         private ColonyEconomy Economy()
         {
             go = new GameObject("Colony");
-            var economy = go.AddComponent<ColonyEconomy>();
-            var so = new SerializedObject(economy);
+            ColonyEconomy economy = go.AddComponent<ColonyEconomy>();
+            SerializedObject so = new SerializedObject(economy);
             so.FindProperty("catalog").objectReferenceValue = AssetDatabase.LoadAssetAtPath<BuildingCatalog>("Assets/Data/BuildingCatalog.asset");
             so.FindProperty("driftSettings").objectReferenceValue = AssetDatabase.LoadAssetAtPath<ScriptableObject>("Assets/Data/DriftSettings.asset");
             so.FindProperty("useSaveFile").boolValue = false;

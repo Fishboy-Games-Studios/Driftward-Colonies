@@ -151,9 +151,9 @@ namespace Driftward.Tests.Balance
 
         public Result Run(Strategy strategy, int seconds = 7200)
         {
-            var model = new ColonyEconomyModel(settings, buildings, rules, Modifiers);
-            var result = new Result { Strategy = strategy, Seconds = seconds };
-            var shortRun = new Dictionary<ResourceType, int>();
+            ColonyEconomyModel model = new ColonyEconomyModel(settings, buildings, rules, Modifiers);
+            Result result = new Result { Strategy = strategy, Seconds = seconds };
+            Dictionary<ResourceType, int> shortRun = new Dictionary<ResourceType, int>();
             foreach (ResourceType r in Resources)
             {
                 result.ShortSeconds[r] = 0;
@@ -560,9 +560,9 @@ namespace Driftward.Tests.Balance
 
         private ColonyEconomyModel Copy(ColonyEconomyModel model, double credits)
         {
-            var data = model.ToSaveData(DateTime.UtcNow);
+            Save.ColonySaveData data = model.ToSaveData(DateTime.UtcNow);
             data.credits = credits;
-            var copy = new ColonyEconomyModel(settings, buildings, rules, Modifiers);
+            ColonyEconomyModel copy = new ColonyEconomyModel(settings, buildings, rules, Modifiers);
             copy.LoadFrom(data);
             return copy;
         }
@@ -571,7 +571,7 @@ namespace Driftward.Tests.Balance
 
         public string Describe(Result r)
         {
-            var s = new StringBuilder();
+            StringBuilder s = new StringBuilder();
             s.AppendLine($"Strategy: {r.Strategy} ({r.Seconds / 60} simulated minutes, {r.Purchases} purchases)");
             s.AppendLine("  Building           unlocked   first bought   owned at end");
             foreach (BuildingDefinition b in buildings)
@@ -587,7 +587,7 @@ namespace Driftward.Tests.Balance
             }
 
             s.Append("  Credits/sec:");
-            foreach (var kv in r.CreditsPerSecondAtMinute)
+            foreach (KeyValuePair<int, double> kv in r.CreditsPerSecondAtMinute)
             {
                 s.Append(string.Format(CultureInfo.InvariantCulture, "  {0}m={1:0.#}", kv.Key, kv.Value));
             }
@@ -617,7 +617,7 @@ namespace Driftward.Tests.Balance
             }
 
             s.Append("  Population / Happiness:");
-            foreach (var kv in r.PopulationAtMinute)
+            foreach (KeyValuePair<int, double> kv in r.PopulationAtMinute)
             {
                 s.Append(string.Format(CultureInfo.InvariantCulture, "  {0}m={1:0}/{2:0}%", kv.Key, kv.Value, 100 * r.HappinessAtMinute[kv.Key]));
             }
@@ -680,7 +680,7 @@ namespace Driftward.Tests.Balance
 
         public List<NewThing> Timeline(Result r)
         {
-            var things = new List<NewThing>();
+            List<NewThing> things = new List<NewThing>();
             int end = TimelineMinutes * 60;
             foreach (BuildingDefinition b in buildings)
             {
@@ -690,7 +690,7 @@ namespace Driftward.Tests.Balance
                 }
             }
 
-            foreach (var kv in r.LevelReachedAt)
+            foreach (KeyValuePair<int, int> kv in r.LevelReachedAt)
             {
                 if (kv.Value <= end)
                 {
@@ -753,7 +753,7 @@ namespace Driftward.Tests.Balance
         private void AppendTimeline(StringBuilder s, Result r)
         {
             s.AppendLine($"  New things, first {TimelineMinutes / 60} hours (unlocks, levels, finished projects):");
-            foreach (var minute in Timeline(r).GroupBy(x => x.Seconds / 60))
+            foreach (IGrouping<int, NewThing> minute in Timeline(r).GroupBy(x => x.Seconds / 60))
             {
                 s.AppendLine($"    {minute.Key,4}m  {string.Join(", ", minute.Select(x => x.What))}");
             }

@@ -187,7 +187,7 @@ namespace Driftward.Economy
             meadow.skyColor = new Color(0.25f, 0.62f, 0.85f);
             meadow.planetColor = new Color(0.55f, 0.72f, 0.45f);
 
-            var frost = new PlanetRules("frost_moon", "Frost Moon",
+            PlanetRules frost = new PlanetRules("frost_moon", "Frost Moon",
                 "Long nights: every few minutes the sun sets, and Sunlight drops to a fifth. Warm Lanterns and Sun Batteries glow through the dark.",
                 new ColonyEffect(EffectKind.ResourceOutput, 0.6, ResourceType.Water),
                 new ColonyEffect(EffectKind.ResourceOutput, -0.25, ResourceType.Sunlight))
@@ -200,7 +200,7 @@ namespace Driftward.Economy
                 planetColor = new Color(0.75f, 0.86f, 0.95f),
             };
 
-            var desert = new PlanetRules("desert", "Desert",
+            PlanetRules desert = new PlanetRules("desert", "Desert",
                 "The oasis: Dew Collectors only work on oasis spots. You start with 6, and each terraforming project opens 6 more.",
                 new ColonyEffect(EffectKind.ResourceOutput, 0.6, ResourceType.Sunlight),
                 new ColonyEffect(EffectKind.ResourceOutput, -0.35, ResourceType.Water))
@@ -211,7 +211,7 @@ namespace Driftward.Economy
                 planetColor = new Color(0.93f, 0.76f, 0.45f),
             };
 
-            var archipelago = new PlanetRules("archipelago", "Archipelago",
+            PlanetRules archipelago = new PlanetRules("archipelago", "Archipelago",
                 "Islands: only so many kinds of building fit. You start with 5 plots and each colony level raises a new island with 2 more.",
                 new ColonyEffect(EffectKind.ResourceOutput, 0.4, ResourceType.Harvest),
                 new ColonyEffect(EffectKind.ResourceOutput, -0.4, ResourceType.Ore))

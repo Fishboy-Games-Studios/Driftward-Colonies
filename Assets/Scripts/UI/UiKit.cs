@@ -41,7 +41,7 @@ namespace Driftward.UI
 
         public static RectTransform Fill(Transform parent, string name, float margin = 0)
         {
-            var rt = NewRect(parent, name);
+            RectTransform rt = NewRect(parent, name);
             rt.anchorMin = Vector2.zero;
             rt.anchorMax = Vector2.one;
             rt.offsetMin = new Vector2(margin, margin);
@@ -51,7 +51,7 @@ namespace Driftward.UI
 
         public static RectTransform Box(Transform parent, string name, Vector2 size, Vector2 position)
         {
-            var rt = NewRect(parent, name);
+            RectTransform rt = NewRect(parent, name);
             rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
             rt.sizeDelta = size;
             rt.anchoredPosition = position;
@@ -65,7 +65,7 @@ namespace Driftward.UI
         public static RectTransform Anchored(Transform parent, string name, Vector2 anchorMin, Vector2 anchorMax,
             float left = 0, float bottom = 0, float right = 0, float top = 0)
         {
-            var rt = NewRect(parent, name);
+            RectTransform rt = NewRect(parent, name);
             rt.anchorMin = anchorMin;
             rt.anchorMax = anchorMax;
             rt.offsetMin = new Vector2(left, bottom);
@@ -75,7 +75,7 @@ namespace Driftward.UI
 
         public static RectTransform Pinned(Transform parent, string name, Vector2 anchor, Vector2 size, Vector2 offset)
         {
-            var rt = NewRect(parent, name);
+            RectTransform rt = NewRect(parent, name);
             rt.anchorMin = rt.anchorMax = anchor;
             rt.pivot = anchor;
             rt.sizeDelta = size;
@@ -85,10 +85,10 @@ namespace Driftward.UI
 
         public static RectTransform Child(Transform parent, string name, float preferredHeight = -1, float preferredWidth = -1, float flexibleWidth = -1)
         {
-            var rt = NewRect(parent, name);
+            RectTransform rt = NewRect(parent, name);
             if (preferredHeight >= 0 || preferredWidth >= 0 || flexibleWidth >= 0)
             {
-                var le = rt.gameObject.AddComponent<LayoutElement>();
+                LayoutElement le = rt.gameObject.AddComponent<LayoutElement>();
                 le.preferredHeight = preferredHeight;
                 le.minHeight = preferredHeight;
                 le.preferredWidth = preferredWidth;
@@ -106,7 +106,7 @@ namespace Driftward.UI
 
         public static Image Panel(RectTransform rt, Color color, bool catchTaps = true)
         {
-            var image = GetOrAdd<Image>(rt.gameObject);
+            Image image = GetOrAdd<Image>(rt.gameObject);
             image.color = color;
             image.raycastTarget = catchTaps;
             return image;
@@ -130,7 +130,7 @@ namespace Driftward.UI
             Image image = Rounded(rt, color ?? Theme.Card, radius);
             if (lip)
             {
-                var shadow = rt.gameObject.AddComponent<Shadow>();
+                Shadow shadow = rt.gameObject.AddComponent<Shadow>();
                 shadow.effectColor = new Color(0.01f, 0.07f, 0.09f, 0.55f);
                 shadow.effectDistance = new Vector2(0, -6);
             }
@@ -148,7 +148,7 @@ namespace Driftward.UI
         {
             RectTransform b = Fill(rt, "Border");
             b.SetAsFirstSibling();
-            var image = b.gameObject.AddComponent<Image>();
+            Image image = b.gameObject.AddComponent<Image>();
             image.sprite = UiSprites.Outline;
             image.type = Image.Type.Sliced;
             image.pixelsPerUnitMultiplier = UiSprites.RadiusMultiplier(radius);
@@ -199,7 +199,7 @@ namespace Driftward.UI
         public static TextMeshProUGUI Label(RectTransform rt, string text, float size, Color color,
             TextAlignmentOptions align = TextAlignmentOptions.Left, bool heading = false, bool fit = true, bool wrap = true)
         {
-            var tmp = GetOrAdd<TextMeshProUGUI>(rt.gameObject);
+            TextMeshProUGUI tmp = GetOrAdd<TextMeshProUGUI>(rt.gameObject);
             tmp.font = heading ? Theme.HeadingFont : Theme.BodyFont;
             tmp.text = text;
             tmp.fontSize = size;
@@ -254,12 +254,12 @@ namespace Driftward.UI
             Image image = Rounded(rt, color, radius, catchTaps: true);
             if (color.a > 0.05f)
             {
-                var lip = rt.gameObject.AddComponent<Shadow>();
+                Shadow lip = rt.gameObject.AddComponent<Shadow>();
                 lip.effectColor = new Color(0.01f, 0.07f, 0.09f, 0.6f);
                 lip.effectDistance = new Vector2(0, -6);
             }
 
-            var button = rt.gameObject.AddComponent<Button>();
+            Button button = rt.gameObject.AddComponent<Button>();
             button.targetGraphic = image;
             button.transition = Selectable.Transition.None;
             if (onClick != null)
@@ -321,7 +321,7 @@ namespace Driftward.UI
 
         public static void SetLabel(Button button, string label)
         {
-            var text = button.GetComponentInChildren<TextMeshProUGUI>(true);
+            TextMeshProUGUI text = button.GetComponentInChildren<TextMeshProUGUI>(true);
             if (text != null && text.text != label)
             {
                 text.text = label;
@@ -336,7 +336,7 @@ namespace Driftward.UI
             RectTransform f = Fill(rt, "Fill", 0);
             f.anchorMax = new Vector2(0, 1);
             Image fi = Rounded(f, fill, radius);
-            var bar = rt.gameObject.AddComponent<ProgressBar>();
+            ProgressBar bar = rt.gameObject.AddComponent<ProgressBar>();
             bar.FillRect = f;
             bar.FillImage = fi;
             return bar;
@@ -344,7 +344,7 @@ namespace Driftward.UI
 
         public static VerticalLayoutGroup Column(RectTransform rt, float spacing = Theme.Gap, RectOffset padding = null, bool fitHeight = true)
         {
-            var v = rt.gameObject.AddComponent<VerticalLayoutGroup>();
+            VerticalLayoutGroup v = rt.gameObject.AddComponent<VerticalLayoutGroup>();
             v.spacing = spacing;
             v.padding = padding ?? new RectOffset(0, 0, 0, 0);
             v.childControlWidth = true;
@@ -353,7 +353,7 @@ namespace Driftward.UI
             v.childForceExpandHeight = false;
             if (fitHeight)
             {
-                var fit = rt.gameObject.AddComponent<ContentSizeFitter>();
+                ContentSizeFitter fit = rt.gameObject.AddComponent<ContentSizeFitter>();
                 fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
             }
 
@@ -363,7 +363,7 @@ namespace Driftward.UI
         public static HorizontalLayoutGroup Row(RectTransform rt, float spacing = Theme.Gap, RectOffset padding = null,
             TextAnchor align = TextAnchor.MiddleLeft)
         {
-            var h = rt.gameObject.AddComponent<HorizontalLayoutGroup>();
+            HorizontalLayoutGroup h = rt.gameObject.AddComponent<HorizontalLayoutGroup>();
             h.spacing = spacing;
             h.padding = padding ?? new RectOffset(0, 0, 0, 0);
             h.childAlignment = align;
@@ -380,7 +380,7 @@ namespace Driftward.UI
         */
         public static RectTransform Scroll(RectTransform rt, RectOffset padding = null, float spacing = Theme.Gap)
         {
-            var scroll = rt.gameObject.AddComponent<ScrollRect>();
+            ScrollRect scroll = rt.gameObject.AddComponent<ScrollRect>();
             scroll.horizontal = false;
             scroll.movementType = ScrollRect.MovementType.Elastic;
             scroll.scrollSensitivity = 40f;
@@ -412,9 +412,9 @@ namespace Driftward.UI
 
         private static RectTransform NewRect(Transform parent, string name)
         {
-            var go = new GameObject(name, typeof(RectTransform));
+            GameObject go = new GameObject(name, typeof(RectTransform));
             go.layer = parent != null ? parent.gameObject.layer : 5;
-            var rt = (RectTransform)go.transform;
+            RectTransform rt = (RectTransform)go.transform;
             rt.SetParent(parent, false);
             return rt;
         }
@@ -613,7 +613,7 @@ namespace Driftward.UI
 
         private Image[] GetIcons()
         {
-            var list = new System.Collections.Generic.List<Image>();
+            System.Collections.Generic.List<Image> list = new System.Collections.Generic.List<Image>();
             foreach (Image i in GetComponentsInChildren<Image>(true))
             {
                 if (i != image && i.name == "Icon")

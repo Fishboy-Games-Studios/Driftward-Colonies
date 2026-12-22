@@ -1,4 +1,4 @@
-﻿/*
+/*
 ╔═ ColonyEconomyModel.cs ═══════════════════════════════════════════════════════════════
 ║  game logic · economy
 ╠═ declares ════════════════════════════════════════════════════════════════════════════
@@ -529,7 +529,7 @@ namespace Driftward.Economy
         {
             get
             {
-                var needed = new List<TerraformProjectDefinition>();
+                List<TerraformProjectDefinition> needed = new List<TerraformProjectDefinition>();
                 if (NextLevel?.requiredProjects == null)
                 {
                     return needed;
@@ -1126,7 +1126,7 @@ namespace Driftward.Economy
 
         public ColonySaveData ToSaveData(DateTime nowUtc)
         {
-            var data = new ColonySaveData
+            ColonySaveData data = new ColonySaveData
             {
                 version = ColonySaveData.CurrentVersion,
                 credits = Credits,

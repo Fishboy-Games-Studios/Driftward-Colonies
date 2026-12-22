@@ -133,7 +133,7 @@ namespace Driftward.Minigames
         {
             for (int i = 0; i < blocks.Count; i++)
             {
-                var image = blocks[i].GetComponent<Image>();
+                Image image = blocks[i].GetComponent<Image>();
                 image.color = i < current ? Water : i == current ? Glow : Ice;
                 int left = i == current ? IceVeinRules.HitsFor(i) - hitsOnCurrent : 0;
                 UiKit.SetLabel(blocks[i], i == current ? new string('•', left) : "");

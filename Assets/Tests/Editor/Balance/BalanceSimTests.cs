@@ -47,7 +47,7 @@ namespace Driftward.Tests.Balance
             int count = 0;
             foreach (string guid in AssetDatabase.FindAssets("t:MinigameDefinition", new[] { "Assets/Data/Minigames" }))
             {
-                var definition = AssetDatabase.LoadAssetAtPath<MinigameDefinition>(AssetDatabase.GUIDToAssetPath(guid));
+                MinigameDefinition definition = AssetDatabase.LoadAssetAtPath<MinigameDefinition>(AssetDatabase.GUIDToAssetPath(guid));
                 total += MinigameReward.Base(definition, AssumedScore);
                 count++;
             }
@@ -58,10 +58,10 @@ namespace Driftward.Tests.Balance
         [Test]
         public void Report_three_hours_of_play()
         {
-            var catalog = AssetDatabase.LoadAssetAtPath<BuildingCatalog>(CatalogPath);
+            BuildingCatalog catalog = AssetDatabase.LoadAssetAtPath<BuildingCatalog>(CatalogPath);
             Assert.That(catalog, Is.Not.Null, $"No building catalog at {CatalogPath}");
 
-            var sim = new BalanceSimulator(catalog.Buildings, catalog.Rules, new EconomySettings())
+            BalanceSimulator sim = new BalanceSimulator(catalog.Buildings, catalog.Rules, new EconomySettings())
             {
                 CrystalsPerMinigame = AverageCrystals(),
             };
@@ -79,15 +79,15 @@ namespace Driftward.Tests.Balance
         [Test]
         public void Report_crystals_per_day()
         {
-            var daily = AssetDatabase.LoadAssetAtPath<DailySettings>("Assets/Data/DailySettings.asset");
-            var catalog = AssetDatabase.LoadAssetAtPath<BuildingCatalog>(CatalogPath);
+            DailySettings daily = AssetDatabase.LoadAssetAtPath<DailySettings>("Assets/Data/DailySettings.asset");
+            BuildingCatalog catalog = AssetDatabase.LoadAssetAtPath<BuildingCatalog>(CatalogPath);
             Assert.That(daily, Is.Not.Null);
             double perGame = AverageCrystals();
             double gift = Enumerable.Range(1, daily.GiftByDay.Count).Average(daily.GiftFor);
             double perMission = daily.MissionPool.Average(m => m.crystals);
-            var report = new StringBuilder("Crystals per day\n");
+            StringBuilder report = new StringBuilder("Crystals per day\n");
             report.AppendLine($"   Average minigame {perGame:0.0}, average mission {perMission:0.0}, login gift {gift:0.0} a day over a week (day 7: {daily.GiftFor(7)})");
-            foreach (var (name, minutesOpen, missionsDone) in new[] { ("Casual: 2 x 10 min, 2 missions", 20, 2), ("Regular: 4 x 15 min, 3 missions", 60, 3) })
+            foreach ((string name, int minutesOpen, int missionsDone) in new[] { ("Casual: 2 x 10 min, 2 missions", 20, 2), ("Regular: 4 x 15 min, 3 missions", 60, 3) })
             {
                 double games = minutesOpen / 10.0;
                 double fromGames = games * perGame, fromMissions = missionsDone * perMission;
@@ -102,7 +102,7 @@ namespace Driftward.Tests.Balance
         [Test]
         public void Report_drifting_through_five_colonies()
         {
-            var report = new StringBuilder();
+            StringBuilder report = new StringBuilder();
             DriftChain(false, report);
             DriftChain(true, report);
             Debug.Log(report.ToString());
@@ -111,7 +111,7 @@ namespace Driftward.Tests.Balance
         [Test]
         public void Report_whole_loop_through_five_colonies()
         {
-            var report = new StringBuilder();
+            StringBuilder report = new StringBuilder();
             DriftChain(true, report, true);
             Debug.Log(report.ToString());
         }
@@ -119,16 +119,16 @@ namespace Driftward.Tests.Balance
         private static void DriftChain(bool withResearch, StringBuilder report, bool wholeLoop = false)
         {
             const int DriftAfterHours = 3;
-            var catalog = AssetDatabase.LoadAssetAtPath<BuildingCatalog>(CatalogPath);
-            var driftSettings = AssetDatabase.LoadAssetAtPath<DriftSettings>("Assets/Data/DriftSettings.asset");
-            var researchSettings = AssetDatabase.LoadAssetAtPath<ResearchSettings>("Assets/Data/ResearchSettings.asset");
+            BuildingCatalog catalog = AssetDatabase.LoadAssetAtPath<BuildingCatalog>(CatalogPath);
+            DriftSettings driftSettings = AssetDatabase.LoadAssetAtPath<DriftSettings>("Assets/Data/DriftSettings.asset");
+            ResearchSettings researchSettings = AssetDatabase.LoadAssetAtPath<ResearchSettings>("Assets/Data/ResearchSettings.asset");
             Assert.That(catalog, Is.Not.Null);
             Assert.That(driftSettings, Is.Not.Null);
             Assert.That(researchSettings, Is.Not.Null);
 
             int top = catalog.Rules.Levels.Length - 1;
-            var drift = new DriftProgress(driftSettings, 12345);
-            var daily = AssetDatabase.LoadAssetAtPath<DailySettings>("Assets/Data/DailySettings.asset");
+            DriftProgress drift = new DriftProgress(driftSettings, 12345);
+            DailySettings daily = AssetDatabase.LoadAssetAtPath<DailySettings>("Assets/Data/DailySettings.asset");
             int dailyCrystals = wholeLoop ? (int)Math.Round(Enumerable.Range(1, daily.GiftByDay.Count).Average(daily.GiftFor) + 2 * daily.MissionPool.Average(m => m.crystals)) : 0;
             int totalSeconds = 0, totalCrystals = 0, totalBoosts = 0;
             report.AppendLine(wholeLoop
@@ -138,15 +138,15 @@ namespace Driftward.Tests.Balance
                 : "Drifting: Guided bot, five colonies in a row, no research");
             for (int colony = 1; colony <= 5; colony++)
             {
-                var sim = new BalanceSimulator(catalog.Buildings, catalog.Rules, new EconomySettings()) { Modifiers = drift.Modifiers() };
+                BalanceSimulator sim = new BalanceSimulator(catalog.Buildings, catalog.Rules, new EconomySettings()) { Modifiers = drift.Modifiers() };
                 if (wholeLoop)
                 {
                     sim.CrystalsPerMinigame = AverageCrystals();
                     sim.MinigameEverySeconds = Math.Max(60, (int)Math.Round(600 * drift.Modifiers().MinigameWaitMultiplier));
                 }
 
-                var lab = new ResearchLab(researchSettings);
-                var researchDoneAt = new List<(int seconds, string name)>();
+                ResearchLab lab = new ResearchLab(researchSettings);
+                List<(int seconds, string name)> researchDoneAt = new List<(int seconds, string name)>();
                 if (withResearch)
                 {
                     sim.EverySecond = (model, t) =>
@@ -189,7 +189,7 @@ namespace Driftward.Tests.Balance
                 report.AppendLine($"   Next draw: {100 * driftSettings.Council.RarityOdds(points)[(int)Rarity.Legendary]:0.0}% Legendary per leader, " +
                                   $"{100 * driftSettings.Council.ChanceOfLegendaryInDraw(points):0}% chance of at least one in the draw");
 
-                var past = new ColonyEconomyModel(new EconomySettings(), catalog.Buildings, catalog.Rules);
+                ColonyEconomyModel past = new ColonyEconomyModel(new EconomySettings(), catalog.Buildings, catalog.Rules);
                 past.LoadFrom(new ColonySaveData { version = ColonySaveData.CurrentVersion, level = level, projectsDone = projects, secondsPlayed = driftAt });
                 if (!drift.CanDrift(past))
                 {

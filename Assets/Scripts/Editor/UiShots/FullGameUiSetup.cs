@@ -30,7 +30,7 @@ namespace Driftward.EditorTools
         [MenuItem("Driftward/Set up FullGame UI")]
         public static void Run()
         {
-            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            UnityEngine.SceneManagement.Scene scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
             Canvas canvas = null;
             foreach (GameObject root in scene.GetRootGameObjects())
             {
@@ -53,7 +53,7 @@ namespace Driftward.EditorTools
                 removed++;
             }
 
-            var scaler = canvas.GetComponent<CanvasScaler>();
+            CanvasScaler scaler = canvas.GetComponent<CanvasScaler>();
             if (scaler != null)
             {
                 scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
@@ -64,7 +64,7 @@ namespace Driftward.EditorTools
             ColonyHUD hud = canvas.GetComponent<ColonyHUD>();
             if (hud != null)
             {
-                var so = new SerializedObject(hud);
+                SerializedObject so = new SerializedObject(hud);
                 so.FindProperty("canvas").objectReferenceValue = canvas.transform;
                 so.ApplyModifiedPropertiesWithoutUndo();
             }

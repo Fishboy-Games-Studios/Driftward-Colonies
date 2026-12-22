@@ -107,7 +107,7 @@ namespace Driftward.UI
         // without waiting: currency, skipping time, a minigame, the intro.
         private void BuildPlaytestTools(RectTransform section)
         {
-            var types = economy.Drift.Settings.PlanetTypes;
+            System.Collections.Generic.IReadOnlyList<PlanetRules> types = economy.Drift.Settings.PlanetTypes;
             int count = Mathf.Max(1, types.Count);
             int planetRows = Mathf.CeilToInt(count / 2f);
             const int toolRows = 4;

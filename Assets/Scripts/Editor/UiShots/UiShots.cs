@@ -140,7 +140,7 @@ namespace Driftward.EditorTools
             string outDir = Arg("-uiShotsOut");
             string[] sizes = (Arg("-uiShotsSizes") ?? "1080x1920").Split(',');
             ColonyEconomy economy = UnityEngine.Object.FindAnyObjectByType<ColonyEconomy>();
-            var shooter = new Shooter();
+            Shooter shooter = new Shooter();
 
             foreach (string size in sizes)
             {
@@ -170,7 +170,7 @@ namespace Driftward.EditorTools
                     GrowColony(economy);
                 }
 
-                foreach (var shot in ShotList(economy))
+                foreach (KeyValuePair<string, Action> shot in ShotList(economy))
                 {
                     CloseEverything();
                     yield return 0.2f;
@@ -301,7 +301,7 @@ namespace Driftward.EditorTools
                 case "Daily": Call(Find<DailyPanel>(), "Open"); break;
                 case "Settings": Find<SettingsPanel>().Open(); break;
                 default:
-                    var scrollRect = UnityEngine.Object.FindAnyObjectByType<UnityEngine.UI.ScrollRect>();
+                    UnityEngine.UI.ScrollRect scrollRect = UnityEngine.Object.FindAnyObjectByType<UnityEngine.UI.ScrollRect>();
                     if (scrollRect != null && scroll >= 0)
                     {
                         scrollRect.verticalNormalizedPosition = 1f - scroll;
@@ -419,7 +419,7 @@ namespace Driftward.EditorTools
                 if (uiCam == null)
                 {
                     // Far off, where it sees nothing but the canvas in front of it.
-                    var go = new GameObject("UiShotsCamera");
+                    GameObject go = new GameObject("UiShotsCamera");
                     go.transform.position = new Vector3(0, 50000, 0);
                     uiCam = go.AddComponent<Camera>();
                     uiCam.clearFlags = CameraClearFlags.SolidColor;
@@ -458,7 +458,7 @@ namespace Driftward.EditorTools
                 uiCam.Render();
                 Color[] overWhite = Read(ui);
 
-                var output = new Color32[world.Length];
+                Color32[] output = new Color32[world.Length];
                 for (int i = 0; i < world.Length; i++)
                 {
                     Color b = overBlack[i], w = overWhite[i], s = world[i];
@@ -467,7 +467,7 @@ namespace Driftward.EditorTools
                     output[i] = new Color32(Gamma(r), Gamma(g), Gamma(bl), 255);
                 }
 
-                var tex = new Texture2D(scene.width, scene.height, TextureFormat.RGBA32, false);
+                Texture2D tex = new Texture2D(scene.width, scene.height, TextureFormat.RGBA32, false);
                 tex.SetPixels32(output);
                 tex.Apply();
                 Directory.CreateDirectory(outDir);
@@ -483,7 +483,7 @@ namespace Driftward.EditorTools
             {
                 RenderTexture previous = RenderTexture.active;
                 RenderTexture.active = rt;
-                var tex = new Texture2D(rt.width, rt.height, TextureFormat.RGBAFloat, false, true);
+                Texture2D tex = new Texture2D(rt.width, rt.height, TextureFormat.RGBAFloat, false, true);
                 tex.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0);
                 tex.Apply();
                 RenderTexture.active = previous;

@@ -196,7 +196,7 @@ namespace Driftward.UI
 
             built = true;
             block = new MaterialPropertyBlock();
-            var random = new System.Random(seed);
+            System.Random random = new System.Random(seed);
             float Range(float min, float max) => min + (float)random.NextDouble() * (max - min);
 
             ground = Shape(PrimitiveType.Cylinder, "Ground", new Vector3(0, -0.05f, 20f), new Vector3(60f, 0.05f, 60f), dustColor).GetComponent<Renderer>();
@@ -232,11 +232,11 @@ namespace Driftward.UI
 
             for (int i = 0; i < 3; i++)
             {
-                var bird = new GameObject("Bird").transform;
+                Transform bird = new GameObject("Bird").transform;
                 bird.SetParent(transform, false);
                 for (int side = -1; side <= 1; side += 2)
                 {
-                    var pivot = new GameObject("Wing").transform;
+                    Transform pivot = new GameObject("Wing").transform;
                     pivot.SetParent(bird, false);
                     Transform wing = Shape(PrimitiveType.Cube, "Feathers", new Vector3(side * 0.3f, 0, 0), new Vector3(0.6f, 0.05f, 0.25f),
                         new Color(0.2f, 0.2f, 0.25f)).transform;
@@ -261,7 +261,7 @@ namespace Driftward.UI
         // A low-poly tree: a trunk and a few tilted cubes for leaves.
         private void AddTree(Vector3 at, float size, float startsAt, float turn)
         {
-            var tree = new GameObject("Tree").transform;
+            Transform tree = new GameObject("Tree").transform;
             tree.SetParent(transform, false);
             tree.localPosition = at;
             tree.localRotation = Quaternion.Euler(0, turn, 0);

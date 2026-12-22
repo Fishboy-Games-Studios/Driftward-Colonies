@@ -113,7 +113,7 @@ namespace Driftward.Minigames
 
             shown++;
             // Spread stars on a loose grid so none overlap.
-            var cells = new List<Vector2>();
+            List<Vector2> cells = new List<Vector2>();
             const int cols = 3, rows = 4;
             float cw = Area.rect.width / cols, ch = (Area.rect.height - 40) / rows;
             for (int r = 0; r < rows; r++)

@@ -160,7 +160,7 @@ namespace Driftward.UI
                 return "A fresh start, with your council and lasting bonuses.";
             }
 
-            var parts = new List<string>();
+            List<string> parts = new List<string>();
             foreach (ColonyEffect e in planet.effects)
             {
                 parts.Add(e.Describe());
@@ -257,9 +257,9 @@ namespace Driftward.UI
         public static List<string> PlanetLines(ColonyEconomyModel m)
         {
             PlanetRules p = m.Planet;
-            var lines = new List<string> { $"<b>Twist</b>  {p.twist}" };
-            var gifts = new List<string>();
-            var hardships = new List<string>();
+            List<string> lines = new List<string> { $"<b>Twist</b>  {p.twist}" };
+            List<string> gifts = new List<string>();
+            List<string> hardships = new List<string>();
             if (p.effects != null)
             {
                 foreach (ColonyEffect e in p.effects)
@@ -557,7 +557,7 @@ namespace Driftward.UI
                 return;
             }
 
-            var needs = new List<string>();
+            List<string> needs = new List<string>();
             float fraction = 1f;
             if (next.population > 0)
             {
@@ -867,7 +867,7 @@ namespace Driftward.UI
         */
         public static string BonusLine(TerraformProjectDefinition p)
         {
-            var parts = new System.Collections.Generic.List<string>();
+            List<string> parts = new System.Collections.Generic.List<string>();
             if (p.happinessCapBonus > 0)
             {
                 parts.Add($"Happiness can go {p.happinessCapBonus * 100:0}% higher");
@@ -905,7 +905,7 @@ namespace Driftward.UI
 
         private static string FeedNames(TerraformProjectDefinition p)
         {
-            var names = new System.Collections.Generic.List<string>();
+            List<string> names = new System.Collections.Generic.List<string>();
             foreach (ResourceAmount feed in p.feeds)
             {
                 names.Add(feed.resource.ToString());
@@ -927,7 +927,7 @@ namespace Driftward.UI
         */
         public static string ResourceLine(ColonyEconomyModel model)
         {
-            var parts = new System.Collections.Generic.List<string>();
+            List<string> parts = new System.Collections.Generic.List<string>();
             foreach (ResourceType resource in (ResourceType[])System.Enum.GetValues(typeof(ResourceType)))
             {
                 if (resource == ResourceType.Colonists)
@@ -965,7 +965,7 @@ namespace Driftward.UI
                 return line + "   Your colony is all grown up!";
             }
 
-            var needs = new System.Collections.Generic.List<string>();
+            List<string> needs = new System.Collections.Generic.List<string>();
             if (next.population > 0)
             {
                 string color = model.HasPopulationForNextLevel ? Green : Red;

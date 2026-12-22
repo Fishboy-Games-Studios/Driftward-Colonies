@@ -39,9 +39,9 @@ namespace Driftward.Tests
 
         private static ColonyEconomyModel Colony(int level, int projects = 0, bool running = false, double progress = 0)
         {
-            var c = AssetDatabase.LoadAssetAtPath<BuildingCatalog>(CatalogPath);
+            BuildingCatalog c = AssetDatabase.LoadAssetAtPath<BuildingCatalog>(CatalogPath);
             Assert.That(c, Is.Not.Null);
-            var model = new ColonyEconomyModel(new EconomySettings(), c.Buildings, c.Rules);
+            ColonyEconomyModel model = new ColonyEconomyModel(new EconomySettings(), c.Buildings, c.Rules);
             model.LoadFrom(new ColonySaveData
             {
                 version = ColonySaveData.CurrentVersion, credits = 100, level = level, projectsDone = projects,
@@ -73,8 +73,8 @@ namespace Driftward.Tests
         [Test]
         public void A_first_colony_shows_itself_and_the_planets_ahead()
         {
-            var drift = new DriftProgress(settings);
-            var stops = GalaxyMap.Build(drift, Colony(1), false);
+            DriftProgress drift = new DriftProgress(settings);
+            System.Collections.Generic.List<GalaxyStop> stops = GalaxyMap.Build(drift, Colony(1), false);
 
             Assert.That(stops.Count, Is.EqualTo(1 + GalaxyMap.DrawnAhead));
             Assert.That(stops[0].Kind, Is.EqualTo(StopKind.Current));
@@ -86,8 +86,8 @@ namespace Driftward.Tests
         [Test]
         public void Without_star_charts_only_the_next_planet_is_named()
         {
-            var stops = GalaxyMap.Build(new DriftProgress(settings), Colony(1), false);
-            var ahead = stops.Where(s => s.Kind == StopKind.Ahead).ToList();
+            System.Collections.Generic.List<GalaxyStop> stops = GalaxyMap.Build(new DriftProgress(settings), Colony(1), false);
+            System.Collections.Generic.List<GalaxyStop> ahead = stops.Where(s => s.Kind == StopKind.Ahead).ToList();
 
             Assert.That(ahead.Count(s => s.Known), Is.EqualTo(GalaxyMap.KnownAhead));
             Assert.That(ahead[0].Known, Is.True);
@@ -97,7 +97,7 @@ namespace Driftward.Tests
         [Test]
         public void Star_charts_name_more_of_the_path_ahead()
         {
-            var stops = GalaxyMap.Build(new DriftProgress(settings), Colony(1), true);
+            System.Collections.Generic.List<GalaxyStop> stops = GalaxyMap.Build(new DriftProgress(settings), Colony(1), true);
 
             Assert.That(stops.Count(s => s.Kind == StopKind.Ahead && s.Known), Is.EqualTo(GalaxyMap.KnownAheadWithCharts));
             Assert.That(GalaxyMap.KnownAheadWithCharts, Is.GreaterThan(GalaxyMap.KnownAhead));
@@ -120,12 +120,12 @@ namespace Driftward.Tests
         [Test]
         public void Past_colonies_show_in_path_order_with_the_level_they_reached()
         {
-            var drift = new DriftProgress(settings);
+            DriftProgress drift = new DriftProgress(settings);
             Assert.That(drift.Drift(Colony(3, 2), null), Is.True);
             Assert.That(drift.Drift(Colony(2, 1), null), Is.True);
 
             ColonyEconomyModel now = Colony(1);
-            var stops = GalaxyMap.Build(drift, now, false);
+            System.Collections.Generic.List<GalaxyStop> stops = GalaxyMap.Build(drift, now, false);
 
             Assert.That(stops.Select(s => s.Kind).Take(3), Is.EqualTo(new[] { StopKind.Past, StopKind.Past, StopKind.Current }));
             Assert.That(stops.Select(s => s.Name).Take(4), Is.EqualTo(new[] { "Alpha", "Beta", "Gamma", "Alpha II" }));
@@ -138,13 +138,13 @@ namespace Driftward.Tests
         [Test]
         public void The_path_is_endless_and_names_repeat_with_a_numeral()
         {
-            var drift = new DriftProgress(settings);
+            DriftProgress drift = new DriftProgress(settings);
             for (int i = 0; i < 5; i++)
             {
                 drift.Drift(Colony(2), null);
             }
 
-            var stops = GalaxyMap.Build(drift, Colony(1), true);
+            System.Collections.Generic.List<GalaxyStop> stops = GalaxyMap.Build(drift, Colony(1), true);
             GalaxyStop last = stops.Last();
 
             Assert.That(last.PlanetIndex, Is.EqualTo(5 + GalaxyMap.DrawnAhead));
@@ -155,13 +155,13 @@ namespace Driftward.Tests
         [Test]
         public void Very_old_colonies_are_summed_up_not_drawn()
         {
-            var drift = new DriftProgress(settings);
+            DriftProgress drift = new DriftProgress(settings);
             for (int i = 0; i < GalaxyMap.MaxPastShown + 3; i++)
             {
                 drift.Drift(Colony(2), null);
             }
 
-            var stops = GalaxyMap.Build(drift, Colony(1), false);
+            System.Collections.Generic.List<GalaxyStop> stops = GalaxyMap.Build(drift, Colony(1), false);
 
             Assert.That(stops.Count(s => s.Kind == StopKind.Past), Is.EqualTo(GalaxyMap.MaxPastShown));
             Assert.That(GalaxyMap.HiddenPast(drift), Is.EqualTo(3));
@@ -178,8 +178,8 @@ namespace Driftward.Tests
         [Test]
         public void The_map_winds_from_the_bottom_to_the_top_inside_its_box()
         {
-            var size = new Vector2(760, 1060);
-            var points = GalaxyMap.Layout(11, size);
+            Vector2 size = new Vector2(760, 1060);
+            System.Collections.Generic.List<Vector2> points = GalaxyMap.Layout(11, size);
 
             Assert.That(points.Count, Is.EqualTo(11));
             for (int i = 0; i < points.Count; i++)
@@ -201,7 +201,7 @@ namespace Driftward.Tests
         [Test]
         public void Uncharted_planets_point_to_star_charts()
         {
-            var stops = GalaxyMap.Build(new DriftProgress(settings), Colony(1), false);
+            System.Collections.Generic.List<GalaxyStop> stops = GalaxyMap.Build(new DriftProgress(settings), Colony(1), false);
             GalaxyStop uncharted = stops.First(s => !s.Known);
 
             Assert.That(GalaxyMap.StopDetails(uncharted, null), Does.Contain("Star Charts"));
@@ -211,7 +211,7 @@ namespace Driftward.Tests
         [Test]
         public void Past_colony_details_tell_its_story()
         {
-            var drift = new DriftProgress(settings);
+            DriftProgress drift = new DriftProgress(settings);
             drift.Drift(Colony(3, 2), null);
             GalaxyStop first = GalaxyMap.Build(drift, Colony(1), false)[0];
 

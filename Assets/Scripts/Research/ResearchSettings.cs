@@ -165,7 +165,7 @@ namespace Driftward.Research
         public static ResearchSettings Create(int requiredLevel, IEnumerable<ResearchItem> items, SpecialBuilding nature,
             SpecialBuilding discovery, IEnumerable<SpecialBuilding> community)
         {
-            var s = CreateInstance<ResearchSettings>();
+            ResearchSettings s = CreateInstance<ResearchSettings>();
             s.requiredLevel = requiredLevel;
             s.items = new List<ResearchItem>(items ?? Array.Empty<ResearchItem>());
             s.natureBuilding = nature ?? new SpecialBuilding();

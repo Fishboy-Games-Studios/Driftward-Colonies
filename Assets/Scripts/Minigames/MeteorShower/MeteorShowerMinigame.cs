@@ -69,7 +69,7 @@ namespace Driftward.Minigames
             MinigameLook.Backdrop(Area, "Sky", Theme.Hex("#152a45"));
             for (int i = 0; i < 18; i++)
             {
-                var at = new Vector2(Mathf.Lerp(-420f, 420f, (i * 0.618f) % 1f), Mathf.Lerp(-300f, 420f, (i * 0.377f) % 1f));
+                Vector2 at = new Vector2(Mathf.Lerp(-420f, 420f, (i * 0.618f) % 1f), Mathf.Lerp(-300f, 420f, (i * 0.377f) % 1f));
                 MinigameLook.Blob(Area, "Star", Vector2.one * (6 + i % 3 * 3), at, Theme.WithAlpha(Theme.Cream, 0.5f));
             }
 

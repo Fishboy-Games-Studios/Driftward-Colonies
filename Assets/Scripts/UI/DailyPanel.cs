@@ -331,7 +331,7 @@ namespace Driftward.UI
 
             public void Leave(System.Action done)
             {
-                var le = rt.GetComponent<LayoutElement>();
+                LayoutElement le = rt.GetComponent<LayoutElement>();
                 float h = le.preferredHeight;
                 Juice.SlideOut(rt, 0.32f, () =>
                 {

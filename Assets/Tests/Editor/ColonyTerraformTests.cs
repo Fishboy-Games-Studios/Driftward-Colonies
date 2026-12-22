@@ -58,10 +58,10 @@ namespace Driftward.Tests
 
         private static ColonyEconomyModel Model(double credits, params (string id, int count)[] counts)
         {
-            var rules = new BuildingRules(0, new[] { 25 }, new HappinessSettings { cap = 0.8 }, Levels, Projects);
-            var model = new ColonyEconomyModel(new EconomySettings { startingCredits = credits }, Colony(), rules);
-            var data = new ColonySaveData { version = ColonySaveData.CurrentVersion, credits = credits };
-            foreach (var (id, count) in counts)
+            BuildingRules rules = new BuildingRules(0, new[] { 25 }, new HappinessSettings { cap = 0.8 }, Levels, Projects);
+            ColonyEconomyModel model = new ColonyEconomyModel(new EconomySettings { startingCredits = credits }, Colony(), rules);
+            ColonySaveData data = new ColonySaveData { version = ColonySaveData.CurrentVersion, credits = credits };
+            foreach ((string id, int count) in counts)
             {
                 data.buildings.Add(new BuildingSaveEntry { id = id, count = count });
             }
@@ -73,7 +73,7 @@ namespace Driftward.Tests
         [Test]
         public void Spare_is_what_is_made_beyond_what_is_used()
         {
-            var model = Model(0, ("sun", 1), ("dew", 1));
+            ColonyEconomyModel model = Model(0, ("sun", 1), ("dew", 1));
             Assert.That(model.GetSpare(ResourceType.Sunlight), Is.EqualTo(6).Within(1e-9));
             Assert.That(model.GetSpare(ResourceType.Water), Is.EqualTo(4).Within(1e-9));
             Assert.That(model.GetSpare(ResourceType.Ore), Is.EqualTo(0));
@@ -82,7 +82,7 @@ namespace Driftward.Tests
         [Test]
         public void A_project_costs_credits_to_start()
         {
-            var model = Model(99, ("sun", 1));
+            ColonyEconomyModel model = Model(99, ("sun", 1));
             Assert.That(model.IsProjectAvailable, Is.True);
             Assert.That(model.CanStartProject, Is.False);
             Assert.That(model.TryStartProject(), Is.False);
@@ -98,7 +98,7 @@ namespace Driftward.Tests
         [Test]
         public void Spare_resources_feed_the_running_project()
         {
-            var model = Model(100, ("sun", 1), ("dew", 1)); // 6 spare Sunlight
+            ColonyEconomyModel model = Model(100, ("sun", 1), ("dew", 1)); // 6 spare Sunlight
             Assert.That(model.TryStartProject(), Is.True);
             Assert.That(model.ProjectRate, Is.EqualTo(6).Within(1e-9));
             model.Tick(5);
@@ -110,7 +110,7 @@ namespace Driftward.Tests
         [Test]
         public void Nothing_spare_means_no_progress()
         {
-            var model = Model(100, ("sun", 1), ("dew", 3)); // Sunlight: 10 made, 12 used
+            ColonyEconomyModel model = Model(100, ("sun", 1), ("dew", 3)); // Sunlight: 10 made, 12 used
             Assert.That(model.TryStartProject(), Is.True);
             model.Tick(60);
             Assert.That(model.ProjectProgress, Is.EqualTo(0));
@@ -121,7 +121,7 @@ namespace Driftward.Tests
         [Test]
         public void A_project_that_isnt_started_doesnt_move()
         {
-            var model = Model(100, ("sun", 1));
+            ColonyEconomyModel model = Model(100, ("sun", 1));
             model.Tick(60);
             Assert.That(model.ProjectProgress, Is.EqualTo(0));
             Assert.That(model.ProjectsDone, Is.EqualTo(0));
@@ -130,7 +130,7 @@ namespace Driftward.Tests
         [Test]
         public void Finishing_a_project_gives_its_bonus_and_moves_on_to_the_next()
         {
-            var model = Model(100, ("sun", 1)); // 10 spare Sunlight: done in 6 seconds
+            ColonyEconomyModel model = Model(100, ("sun", 1)); // 10 spare Sunlight: done in 6 seconds
             TerraformProjectDefinition finished = null;
             model.ProjectFinished += p => finished = p;
             Assert.That(model.HappinessCap, Is.EqualTo(0.8).Within(1e-9));
@@ -148,11 +148,11 @@ namespace Driftward.Tests
         [Test]
         public void Output_and_credit_bonuses_apply_once_a_project_is_done()
         {
-            var data = new ColonySaveData { version = ColonySaveData.CurrentVersion, credits = 0, projectsDone = 2, level = 1 };
+            ColonySaveData data = new ColonySaveData { version = ColonySaveData.CurrentVersion, credits = 0, projectsDone = 2, level = 1 };
             data.buildings.Add(new BuildingSaveEntry { id = "sun", count = 1 });
             data.buildings.Add(new BuildingSaveEntry { id = "dew", count = 1 });
             data.buildings.Add(new BuildingSaveEntry { id = "home", count = 1 });
-            var model = Model(0);
+            ColonyEconomyModel model = Model(0);
             model.LoadFrom(data);
 
             Assert.That(model.GetSupply(ResourceType.Water), Is.EqualTo(6).Within(1e-9), "4 Water +50%");
@@ -167,7 +167,7 @@ namespace Driftward.Tests
         [Test]
         public void A_level_waits_for_its_project()
         {
-            var model = Model(1000, ("sun", 1), ("dew", 1), ("home", 1));
+            ColonyEconomyModel model = Model(1000, ("sun", 1), ("dew", 1), ("home", 1));
             Assert.That(model.Population, Is.EqualTo(4).Within(1e-9));
             Assert.That(model.Level, Is.EqualTo(0), "Village needs Fresh Air first");
             Assert.That(model.HasProjectForNextLevel, Is.False);
@@ -185,7 +185,7 @@ namespace Driftward.Tests
         [Test]
         public void A_project_waits_for_its_level()
         {
-            var model = Model(1000, ("sun", 1));
+            ColonyEconomyModel model = Model(1000, ("sun", 1));
             Assert.That(model.TryStartProject(), Is.True);
             model.Tick(10);
             // First Rain needs the Village; this colony has no homes.
@@ -199,11 +199,11 @@ namespace Driftward.Tests
         public void Time_away_finishes_a_project_and_earns_with_the_bonus_after()
         {
             // Rain is fed by spare Water x2. Level 1 so Rain can start.
-            var data = new ColonySaveData { version = ColonySaveData.CurrentVersion, credits = 100, projectsDone = 1, level = 1 };
+            ColonySaveData data = new ColonySaveData { version = ColonySaveData.CurrentVersion, credits = 100, projectsDone = 1, level = 1 };
             data.buildings.Add(new BuildingSaveEntry { id = "sun", count = 1 });
             data.buildings.Add(new BuildingSaveEntry { id = "dew", count = 1 });
             data.buildings.Add(new BuildingSaveEntry { id = "home", count = 1 });
-            var model = Model(0);
+            ColonyEconomyModel model = Model(0);
             model.LoadFrom(data);
             Assert.That(model.TryStartProject(), Is.True);
             Assert.That(model.Credits, Is.EqualTo(0).Within(1e-9));
@@ -219,14 +219,14 @@ namespace Driftward.Tests
         [Test]
         public void Project_progress_is_saved_and_loaded()
         {
-            var model = Model(100, ("sun", 1), ("dew", 1));
+            ColonyEconomyModel model = Model(100, ("sun", 1), ("dew", 1));
             model.TryStartProject();
             model.Tick(5);
-            var data = model.ToSaveData(DateTime.UtcNow);
+            ColonySaveData data = model.ToSaveData(DateTime.UtcNow);
             Assert.That(data.projectRunning, Is.True);
             Assert.That(data.projectProgress, Is.EqualTo(30).Within(1e-9));
 
-            var again = Model(0);
+            ColonyEconomyModel again = Model(0);
             again.LoadFrom(data);
             Assert.That(again.IsProjectRunning, Is.True);
             Assert.That(again.ProjectProgress, Is.EqualTo(30).Within(1e-9));
@@ -236,7 +236,7 @@ namespace Driftward.Tests
         [Test]
         public void The_goal_line_suggests_starting_a_project_when_affordable()
         {
-            var model = Model(100, ("sun", 3), ("dew", 3), ("home", 3));
+            ColonyEconomyModel model = Model(100, ("sun", 3), ("dew", 3), ("home", 3));
             ColonyGoal goal = ColonyGoals.Next(model);
             Assert.That(goal.Kind, Is.EqualTo(GoalKind.StartProject));
             Assert.That(goal.Text, Is.EqualTo("Goal: start the Fresh Air project (100 credits)."));
@@ -245,7 +245,7 @@ namespace Driftward.Tests
         [Test]
         public void The_project_line_shows_progress_and_time_left()
         {
-            var model = Model(100, ("sun", 1), ("dew", 1));
+            ColonyEconomyModel model = Model(100, ("sun", 1), ("dew", 1));
             Assert.That(ColonyHUD.ProjectLine(model), Is.EqualTo("Next project: Fresh Air. Spare Sunlight will feed it. Happiness can go 20% higher."));
             model.TryStartProject();
             model.Tick(5);
@@ -256,7 +256,7 @@ namespace Driftward.Tests
         public void Bonus_lines_read_plainly()
         {
             Assert.That(ColonyHUD.BonusLine(Projects[1]), Is.EqualTo("+50% Water, +25% credits."));
-            var life = new TerraformProjectDefinition
+            TerraformProjectDefinition life = new TerraformProjectDefinition
             {
                 outputBonus = L(A(ResourceType.Sunlight, 0.25), A(ResourceType.Water, 0.25), A(ResourceType.Harvest, 0.25)), creditsBonus = 0.25,
             };
@@ -267,17 +267,17 @@ namespace Driftward.Tests
         public void The_goal_line_asks_for_more_of_what_feeds_a_slow_project_holding_up_a_level()
         {
             // 4 colonists (enough for Village) but Air is barely moving: 2 spare Sunlight.
-            var model = Model(110, ("sun", 1), ("dew", 2), ("home", 1));
+            ColonyEconomyModel model = Model(110, ("sun", 1), ("dew", 2), ("home", 1));
             Assert.That(model.TryStartProject(), Is.True);
             Assert.That(model.ProjectRate, Is.EqualTo(2).Within(1e-9));
             Assert.That(ColonyGoals.ProjectIsHoldingUpTheColony(model), Is.False, "30 seconds left is not slow");
 
-            var slow = new BuildingRules(0, new[] { 25 }, null, Levels, new[] { new TerraformProjectDefinition
+            BuildingRules slow = new BuildingRules(0, new[] { 25 }, null, Levels, new[] { new TerraformProjectDefinition
             {
                 id = "air", displayName = "Fresh Air", startCost = 0, feeds = L(A(ResourceType.Sunlight, 1)), progressNeeded = 10000,
             } });
-            var big = new ColonyEconomyModel(new EconomySettings { startingCredits = 10 }, Colony(), slow);
-            var data = new ColonySaveData { version = ColonySaveData.CurrentVersion, credits = 10 };
+            ColonyEconomyModel big = new ColonyEconomyModel(new EconomySettings { startingCredits = 10 }, Colony(), slow);
+            ColonySaveData data = new ColonySaveData { version = ColonySaveData.CurrentVersion, credits = 10 };
             data.buildings.Add(new BuildingSaveEntry { id = "sun", count = 1 });
             data.buildings.Add(new BuildingSaveEntry { id = "dew", count = 2 });
             data.buildings.Add(new BuildingSaveEntry { id = "home", count = 1 });
@@ -292,19 +292,19 @@ namespace Driftward.Tests
         [Test]
         public void A_level_can_wait_for_two_projects()
         {
-            var levels = new[]
+            ColonyLevelDefinition[] levels = new[]
             {
                 new ColonyLevelDefinition("Landing Pod", 0, 0),
                 new ColonyLevelDefinition("Thriving Colony", 0, 0, "air", "rain"),
             };
-            var projects = new[]
+            TerraformProjectDefinition[] projects = new[]
             {
                 new TerraformProjectDefinition { id = "air", displayName = "Fresh Air", startCost = 0, feeds = L(A(ResourceType.Sunlight, 1)), progressNeeded = 10 },
                 new TerraformProjectDefinition { id = "rain", displayName = "First Rain", startCost = 0, feeds = L(A(ResourceType.Sunlight, 1)), progressNeeded = 10 },
             };
-            var rules = new BuildingRules(0, new[] { 25 }, null, levels, projects);
-            var model = new ColonyEconomyModel(new EconomySettings { startingCredits = 0 }, Colony(), rules);
-            var data = new ColonySaveData { version = ColonySaveData.CurrentVersion };
+            BuildingRules rules = new BuildingRules(0, new[] { 25 }, null, levels, projects);
+            ColonyEconomyModel model = new ColonyEconomyModel(new EconomySettings { startingCredits = 0 }, Colony(), rules);
+            ColonySaveData data = new ColonySaveData { version = ColonySaveData.CurrentVersion };
             data.buildings.Add(new BuildingSaveEntry { id = "sun", count = 1 });
             model.LoadFrom(data);
 
@@ -327,7 +327,7 @@ namespace Driftward.Tests
         [Test]
         public void Project_stage_follows_progress_for_the_visuals()
         {
-            var model = Model(100, ("sun", 1), ("dew", 1)); // 6 spare Sunlight, Air needs 60
+            ColonyEconomyModel model = Model(100, ("sun", 1), ("dew", 1)); // 6 spare Sunlight, Air needs 60
             Assert.That(model.GetProjectStage("air"), Is.EqualTo(0), "not started");
             model.TryStartProject();
             model.Tick(5);
@@ -341,10 +341,10 @@ namespace Driftward.Tests
         [Test]
         public void The_scenery_shows_what_each_project_changes()
         {
-            var go = new UnityEngine.GameObject("Scenery");
+            UnityEngine.GameObject go = new UnityEngine.GameObject("Scenery");
             try
             {
-                var scenery = go.AddComponent<TerraformScenery>();
+                TerraformScenery scenery = go.AddComponent<TerraformScenery>();
                 scenery.Show(0, false, 0, 0, 0);
                 Assert.That(Active(go, "Pond"), Is.EqualTo(0), "a dry crater before First Rain");
                 Assert.That(Active(go, "Rain"), Is.EqualTo(0));

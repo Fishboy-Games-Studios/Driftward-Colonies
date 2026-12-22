@@ -40,10 +40,10 @@ namespace Driftward.EditorTools
             EditorUtility.SetDirty(fredoka);
 
             // Any text made without a font gets Nunito instead of Liberation Sans.
-            var settings = AssetDatabase.LoadAssetAtPath<TMP_Settings>("Assets/TextMesh Pro/Resources/TMP Settings.asset");
+            TMP_Settings settings = AssetDatabase.LoadAssetAtPath<TMP_Settings>("Assets/TextMesh Pro/Resources/TMP Settings.asset");
             if (settings != null)
             {
-                var so = new SerializedObject(settings);
+                SerializedObject so = new SerializedObject(settings);
                 so.FindProperty("m_defaultFontAsset").objectReferenceValue = nunito;
                 so.ApplyModifiedPropertiesWithoutUndo();
                 EditorUtility.SetDirty(settings);
@@ -56,7 +56,7 @@ namespace Driftward.EditorTools
         private static TMP_FontAsset Make(string ttfPath, string assetPath)
         {
             AssetDatabase.ImportAsset(ttfPath);
-            var font = AssetDatabase.LoadAssetAtPath<Font>(ttfPath);
+            Font font = AssetDatabase.LoadAssetAtPath<Font>(ttfPath);
             if (font == null)
             {
                 throw new FileNotFoundException(ttfPath);

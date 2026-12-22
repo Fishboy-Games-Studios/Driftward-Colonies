@@ -389,8 +389,8 @@ namespace Driftward.Tests
             ColonySaveData save = SaveSystem.Load(path);
             Assert.That(save, Is.Not.Null, "The save didn't load.");
 
-            var catalog = AssetDatabase.LoadAssetAtPath<BuildingCatalog>("Assets/Data/BuildingCatalog.asset");
-            var game = new Loaded
+            BuildingCatalog catalog = AssetDatabase.LoadAssetAtPath<BuildingCatalog>("Assets/Data/BuildingCatalog.asset");
+            Loaded game = new Loaded
             {
                 Drift = new DriftProgress(AssetDatabase.LoadAssetAtPath<DriftSettings>("Assets/Data/DriftSettings.asset")),
                 Daily = new DailyRewards(AssetDatabase.LoadAssetAtPath<DailySettings>("Assets/Data/DailySettings.asset")),

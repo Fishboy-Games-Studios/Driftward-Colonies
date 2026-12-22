@@ -43,9 +43,9 @@ namespace Driftward.Tests.Minigames
         [Test]
         public void Double_pays_exactly_twice()
         {
-            var wallet = new Wallet();
-            var round = new MinigameRound(wallet, "meteor_shower", 5);
-            var ads = new FakeRewardedAds();
+            Wallet wallet = new Wallet();
+            MinigameRound round = new MinigameRound(wallet, "meteor_shower", 5);
+            FakeRewardedAds ads = new FakeRewardedAds();
             int paid = -1;
             round.Double(ads, p => paid = p);
             Assert.That(paid, Is.EqualTo(10));
@@ -55,9 +55,9 @@ namespace Driftward.Tests.Minigames
         [Test]
         public void A_round_pays_only_once()
         {
-            var wallet = new Wallet();
-            var round = new MinigameRound(wallet, "solar_flare", 4);
-            var ads = new FakeRewardedAds();
+            Wallet wallet = new Wallet();
+            MinigameRound round = new MinigameRound(wallet, "solar_flare", 4);
+            FakeRewardedAds ads = new FakeRewardedAds();
             round.Double(ads);
             round.Double(ads);
             round.Collect();
@@ -65,7 +65,7 @@ namespace Driftward.Tests.Minigames
             Assert.That(ads.Shown, Is.EqualTo(1), "the second Double doesn't show another ad");
             Assert.That(round.CanDouble(ads), Is.False);
 
-            var collected = new MinigameRound(wallet, "solar_flare", 4);
+            MinigameRound collected = new MinigameRound(wallet, "solar_flare", 4);
             collected.Collect();
             Assert.That(collected.CanDouble(ads), Is.False, "no Double after Collect");
             collected.Collect();
@@ -75,8 +75,8 @@ namespace Driftward.Tests.Minigames
         [Test]
         public void An_ad_closed_early_still_pays_the_base()
         {
-            var wallet = new Wallet();
-            var round = new MinigameRound(wallet, "greenhouse_bloom", 6);
+            Wallet wallet = new Wallet();
+            MinigameRound round = new MinigameRound(wallet, "greenhouse_bloom", 6);
             round.Double(new FakeRewardedAds { WatchToEnd = false });
             Assert.That(wallet.Paid, Is.EqualTo(new[] { (6, "minigame:greenhouse_bloom") }));
         }
@@ -84,8 +84,8 @@ namespace Driftward.Tests.Minigames
         [Test]
         public void No_ad_ready_means_no_Double()
         {
-            var wallet = new Wallet();
-            var round = new MinigameRound(wallet, "meteor_shower", 3);
+            Wallet wallet = new Wallet();
+            MinigameRound round = new MinigameRound(wallet, "meteor_shower", 3);
             Assert.That(round.CanDouble(new NoAds()), Is.False);
             Assert.That(round.CanDouble(new FakeRewardedAds { Ready = false }), Is.False, "offline");
             Assert.That(round.CanDouble(null), Is.False);

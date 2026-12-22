@@ -160,7 +160,7 @@ namespace Driftward.Research
 
         public List<SpecialBuilding> SpecialBuildings()
         {
-            var list = new List<SpecialBuilding>();
+            List<SpecialBuilding> list = new List<SpecialBuilding>();
             if (IsBranchDone(ResearchBranch.Nature)) list.Add(settings.NatureBuilding);
             if (CommunityBuilding != null) list.Add(CommunityBuilding);
             if (IsBranchDone(ResearchBranch.Discovery)) list.Add(settings.DiscoveryBuilding);
@@ -169,7 +169,7 @@ namespace Driftward.Research
 
         public ColonyModifiers Modifiers()
         {
-            var m = new ColonyModifiers();
+            ColonyModifiers m = new ColonyModifiers();
             foreach (ResearchItem item in settings.Items.Where(i => i != null && done.Contains(i.id)))
             {
                 m.Add(item.effects);

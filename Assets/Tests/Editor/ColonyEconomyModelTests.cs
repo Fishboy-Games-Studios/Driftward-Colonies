@@ -65,8 +65,8 @@ namespace Driftward.Tests
         */
         private static void SetCounts(ColonyEconomyModel model, double credits, params (string id, int count)[] counts)
         {
-            var data = new ColonySaveData { version = ColonySaveData.CurrentVersion, credits = credits };
-            foreach (var (id, count) in counts)
+            ColonySaveData data = new ColonySaveData { version = ColonySaveData.CurrentVersion, credits = credits };
+            foreach ((string id, int count) in counts)
             {
                 data.buildings.Add(new BuildingSaveEntry { id = id, count = count });
             }
@@ -87,7 +87,7 @@ namespace Driftward.Tests
         [Test]
         public void A_new_game_starts_with_50_credits_and_the_HQ()
         {
-            var model = NewModel();
+            ColonyEconomyModel model = NewModel();
             Assert.That(model.Credits, Is.EqualTo(50).Within(1e-9));
             Assert.That(model.GetOwned(0), Is.EqualTo(1));
             Assert.That(model.CreditsPerSecond, Is.EqualTo(3).Within(1e-9));
@@ -98,7 +98,7 @@ namespace Driftward.Tests
         [Test]
         public void The_HQ_cannot_be_bought()
         {
-            var model = NewModel(credits: 1e9);
+            ColonyEconomyModel model = NewModel(credits: 1e9);
             Assert.That(model.IsPurchasable(0), Is.False);
             Assert.That(model.CanAfford(0), Is.False);
             Assert.That(model.TryBuy(0), Is.False);
@@ -108,7 +108,7 @@ namespace Driftward.Tests
         [Test]
         public void An_empty_catalog_still_works()
         {
-            var model = new ColonyEconomyModel(Settings(), null);
+            ColonyEconomyModel model = new ColonyEconomyModel(Settings(), null);
             Assert.That(model.BuildingCount, Is.EqualTo(0));
             Assert.That(model.CreditsPerSecond, Is.EqualTo(0));
             Assert.That(model.TryBuy(0), Is.False);
@@ -119,7 +119,7 @@ namespace Driftward.Tests
         [Test]
         public void Satisfaction_is_supply_over_demand_capped_at_100_percent()
         {
-            var model = NewModel();
+            ColonyEconomyModel model = NewModel();
             SetCounts(model, 0, ("solar", 1), ("ice", 4)); // 4 Power made, 8 needed.
             Assert.That(model.GetSupply(ResourceType.Sunlight), Is.EqualTo(4).Within(1e-9));
             Assert.That(model.GetDemand(ResourceType.Sunlight), Is.EqualTo(8).Within(1e-9));
@@ -132,7 +132,7 @@ namespace Driftward.Tests
         [Test]
         public void Something_nobody_uses_counts_as_satisfied()
         {
-            var model = NewModel();
+            ColonyEconomyModel model = NewModel();
             Assert.That(model.GetDemand(ResourceType.Ore), Is.EqualTo(0));
             Assert.That(model.GetSatisfaction(ResourceType.Ore), Is.EqualTo(1));
         }
@@ -140,7 +140,7 @@ namespace Driftward.Tests
         [Test]
         public void A_building_runs_at_its_scarcest_input()
         {
-            var model = NewModel();
+            ColonyEconomyModel model = NewModel();
             // Power: 8 made, 4 needed (fine). Water: none made, 2 needed (0%).
             SetCounts(model, 0, ("solar", 2), ("farm", 1));
             Assert.That(model.GetEfficiency(3), Is.EqualTo(0).Within(1e-9));
@@ -153,7 +153,7 @@ namespace Driftward.Tests
         [Test]
         public void A_power_shortage_slows_water_then_food_then_credits()
         {
-            var model = NewModel(Chain());
+            ColonyEconomyModel model = NewModel(Chain());
             SetCounts(model, 0, ("gen", 1), ("pump", 2), ("grow", 2), ("eat", 2));
 
             // Power: 2 made, 4 needed, so pumps run at 50%.
@@ -179,7 +179,7 @@ namespace Driftward.Tests
         {
             List<BuildingDefinition> reversed = Chain();
             reversed.Reverse();
-            var model = NewModel(reversed);
+            ColonyEconomyModel model = NewModel(reversed);
             SetCounts(model, 0, ("gen", 1), ("pump", 2), ("grow", 2), ("eat", 2));
             Assert.That(model.CreditsPerSecond, Is.EqualTo(10).Within(1e-9));
         }
@@ -187,7 +187,7 @@ namespace Driftward.Tests
         [Test]
         public void A_fed_hab_dome_earns_its_credits()
         {
-            var model = NewModel();
+            ColonyEconomyModel model = NewModel();
             // Enough of everything for one Hab Dome: Power 4+... made 12, needed 2+2+1 = 5.
             SetCounts(model, 0, ("solar", 3), ("ice", 1), ("farm", 1), ("hab", 1));
             Assert.That(model.GetEfficiency(4), Is.EqualTo(1).Within(1e-9));
@@ -200,7 +200,7 @@ namespace Driftward.Tests
         [Test]
         public void Buying_is_refused_when_player_cannot_afford_it()
         {
-            var model = NewModel(credits: 9);
+            ColonyEconomyModel model = NewModel(credits: 9);
             Assert.That(model.TryBuy(1), Is.False);
             Assert.That(model.GetOwned(1), Is.EqualTo(0));
             Assert.That(model.Credits, Is.EqualTo(9).Within(1e-9));
@@ -209,7 +209,7 @@ namespace Driftward.Tests
         [Test]
         public void A_bad_building_number_buys_nothing()
         {
-            var model = NewModel(credits: 1000);
+            ColonyEconomyModel model = NewModel(credits: 1000);
             Assert.That(model.TryBuy(-1), Is.False);
             Assert.That(model.TryBuy(99), Is.False);
             Assert.That(model.Credits, Is.EqualTo(1000).Within(1e-9));
@@ -218,7 +218,7 @@ namespace Driftward.Tests
         [Test]
         public void Each_building_costs_more_than_the_last()
         {
-            var model = NewModel(credits: 1000);
+            ColonyEconomyModel model = NewModel(credits: 1000);
             Assert.That(model.GetCost(1), Is.EqualTo(10).Within(1e-9));
             Buy(model, 1, 1);
             Assert.That(model.GetCost(1), Is.EqualTo(11.2).Within(1e-9));
@@ -232,7 +232,7 @@ namespace Driftward.Tests
         [Test]
         public void The_first_buyable_building_is_always_unlocked()
         {
-            var model = NewModel();
+            ColonyEconomyModel model = NewModel();
             Assert.That(model.IsUnlocked(0), Is.True, "the HQ is always shown");
             Assert.That(model.IsUnlocked(1), Is.True);
             Assert.That(model.IsUnlocked(2), Is.False);
@@ -241,7 +241,7 @@ namespace Driftward.Tests
         [Test]
         public void The_next_building_unlocks_at_3_of_the_one_before()
         {
-            var model = NewModel(credits: 1e6);
+            ColonyEconomyModel model = NewModel(credits: 1e6);
             Buy(model, 1, 2);
             Assert.That(model.IsUnlocked(2), Is.False);
             Assert.That(model.TryBuy(2), Is.False, "a locked building can't be bought");
@@ -257,7 +257,7 @@ namespace Driftward.Tests
         [Test]
         public void An_owned_building_stays_unlocked_if_the_rule_changes()
         {
-            var model = NewModel();
+            ColonyEconomyModel model = NewModel();
             SetCounts(model, 0, ("farm", 2));
             Assert.That(model.IsUnlocked(3), Is.True);
         }
@@ -265,7 +265,7 @@ namespace Driftward.Tests
         [Test]
         public void The_unlock_count_comes_from_the_rules()
         {
-            var model = new ColonyEconomyModel(Settings(1e6), Colony(), new BuildingRules(1, new[] { 25 }));
+            ColonyEconomyModel model = new ColonyEconomyModel(Settings(1e6), Colony(), new BuildingRules(1, new[] { 25 }));
             Buy(model, 1, 1);
             Assert.That(model.IsUnlocked(2), Is.True);
         }
@@ -284,7 +284,7 @@ namespace Driftward.Tests
         [TestCase(300, 16)]
         public void Milestones_at_25_50_100_200_each_double_output(int count, double expectedMultiplier)
         {
-            var model = NewModel(Chain());
+            ColonyEconomyModel model = NewModel(Chain());
             SetCounts(model, 0, ("gen", count));
 
             Assert.That(model.GetMultiplier(0), Is.EqualTo(expectedMultiplier).Within(1e-9));
@@ -294,7 +294,7 @@ namespace Driftward.Tests
         [Test]
         public void Milestones_double_credits_too()
         {
-            var model = NewModel(Chain());
+            ColonyEconomyModel model = NewModel(Chain());
             SetCounts(model, 0, ("gen", 50), ("pump", 50), ("grow", 50), ("eat", 25));
             // Food is plentiful, so all 25 eaters run fully: 25 x 10 x2 bonus.
             Assert.That(model.CreditsPerSecond, Is.EqualTo(25 * 10 * 2).Within(1e-9));
@@ -309,7 +309,7 @@ namespace Driftward.Tests
         [TestCase(200, -1, 1f)]
         public void Shows_the_next_bonus_and_progress_to_it(int count, int expectedNext, float expectedProgress)
         {
-            var model = NewModel(Chain());
+            ColonyEconomyModel model = NewModel(Chain());
             SetCounts(model, 0, ("gen", count));
             Assert.That(model.GetNextMilestone(0), Is.EqualTo(expectedNext));
             Assert.That(model.GetMilestoneProgress(0), Is.EqualTo(expectedProgress).Within(1e-6));
@@ -318,7 +318,7 @@ namespace Driftward.Tests
         [Test]
         public void Milestones_in_the_wrong_order_are_sorted()
         {
-            var rules = new BuildingRules(3, new[] { 50, 0, 25, 25 });
+            BuildingRules rules = new BuildingRules(3, new[] { 50, 0, 25, 25 });
             Assert.That(rules.Milestones, Is.EqualTo(new[] { 25, 50 }));
         }
 
@@ -327,7 +327,7 @@ namespace Driftward.Tests
         [Test]
         public void Offline_earnings_pay_credits_per_second_for_time_away()
         {
-            var model = NewModel();
+            ColonyEconomyModel model = NewModel();
             SetCounts(model, 0, ("solar", 3), ("ice", 1), ("farm", 1), ("hab", 1)); // 13 credits/sec
             double earned = model.ApplyOfflineEarnings(TimeSpan.FromMinutes(10));
             Assert.That(earned, Is.EqualTo(13 * 600).Within(1e-6));
@@ -337,7 +337,7 @@ namespace Driftward.Tests
         [Test]
         public void Offline_earnings_are_capped_at_8_hours()
         {
-            var model = NewModel(credits: 0);
+            ColonyEconomyModel model = NewModel(credits: 0);
             double earned = model.ApplyOfflineEarnings(TimeSpan.FromDays(3));
             Assert.That(earned, Is.EqualTo(3 * 8 * 3600).Within(1e-6));
         }
@@ -345,7 +345,7 @@ namespace Driftward.Tests
         [Test]
         public void Clock_moved_backwards_earns_nothing()
         {
-            var model = NewModel(credits: 0);
+            ColonyEconomyModel model = NewModel(credits: 0);
             Assert.That(model.ApplyOfflineEarnings(TimeSpan.FromHours(-2)), Is.EqualTo(0));
             Assert.That(model.Credits, Is.EqualTo(0));
         }
@@ -358,17 +358,17 @@ namespace Driftward.Tests
             string path = Path.Combine(Path.GetTempPath(), $"driftward_test_{Guid.NewGuid():N}.json");
             try
             {
-                var model = NewModel(credits: 500);
+                ColonyEconomyModel model = NewModel(credits: 500);
                 Buy(model, 1, 3);
                 Buy(model, 2, 1);
-                var savedAt = new DateTime(2026, 12, 14, 12, 0, 0, DateTimeKind.Utc);
+                DateTime savedAt = new DateTime(2026, 12, 14, 12, 0, 0, DateTimeKind.Utc);
 
                 SaveSystem.Save(model.ToSaveData(savedAt), path);
                 // Save a second time to exercise replacing an existing file.
                 SaveSystem.Save(model.ToSaveData(savedAt), path);
                 ColonySaveData loaded = SaveSystem.Load(path);
 
-                var restored = NewModel();
+                ColonyEconomyModel restored = NewModel();
                 restored.LoadFrom(loaded);
                 Assert.That(restored.Credits, Is.EqualTo(model.Credits).Within(1e-9));
                 Assert.That(restored.GetOwned(1), Is.EqualTo(3));
@@ -386,14 +386,14 @@ namespace Driftward.Tests
         [Test]
         public void Saves_still_load_after_the_catalog_is_reordered()
         {
-            var model = NewModel(credits: 500);
+            ColonyEconomyModel model = NewModel(credits: 500);
             Buy(model, 1, 3);
             Buy(model, 2, 1);
             ColonySaveData data = model.ToSaveData(DateTime.UtcNow);
 
             List<BuildingDefinition> reordered = Colony();
             reordered.Reverse();
-            var restored = NewModel(reordered);
+            ColonyEconomyModel restored = NewModel(reordered);
             restored.LoadFrom(data);
 
             Assert.That(restored.GetDefinition(3).id, Is.EqualTo("solar"));
@@ -404,7 +404,7 @@ namespace Driftward.Tests
         [Test]
         public void Buildings_missing_from_the_catalog_are_skipped_on_load()
         {
-            var model = NewModel();
+            ColonyEconomyModel model = NewModel();
             SetCounts(model, 5, ("removed_building", 7), ("solar", 3));
             Assert.That(model.GetOwned(1), Is.EqualTo(3));
             Assert.That(model.Credits, Is.EqualTo(5).Within(1e-9));
@@ -413,7 +413,7 @@ namespace Driftward.Tests
         [Test]
         public void The_HQ_count_is_never_taken_from_a_save()
         {
-            var model = NewModel();
+            ColonyEconomyModel model = NewModel();
             SetCounts(model, 0, ("hq", 40));
             Assert.That(model.GetOwned(0), Is.EqualTo(1));
         }
@@ -426,7 +426,7 @@ namespace Driftward.Tests
                 "{\"version\":1,\"credits\":50.0,\"upgradeLevel\":3,\"savedAtUtcTicks\":639013248000000000}";
             ColonySaveData data = UnityEngine.JsonUtility.FromJson<ColonySaveData>(version1Json);
 
-            var model = NewModel();
+            ColonyEconomyModel model = NewModel();
             model.LoadFrom(data);
 
             Assert.That(model.Credits, Is.EqualTo(50 + 10 + 11.5 + 13.225).Within(1e-9));
@@ -457,7 +457,7 @@ namespace Driftward.Tests
         [Test]
         public void The_resource_bar_is_red_when_short_and_green_when_not()
         {
-            var model = NewModel();
+            ColonyEconomyModel model = NewModel();
             SetCounts(model, 0, ("solar", 1), ("ice", 4));
             string line = ColonyHUD.ResourceLine(model);
             StringAssert.Contains("<color=#C62828>Sunlight 4/8</color>", line);

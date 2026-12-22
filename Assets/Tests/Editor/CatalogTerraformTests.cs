@@ -22,7 +22,7 @@ namespace Driftward.Tests
 
         private static BuildingRules Rules()
         {
-            var catalog = AssetDatabase.LoadAssetAtPath<BuildingCatalog>(CatalogPath);
+            BuildingCatalog catalog = AssetDatabase.LoadAssetAtPath<BuildingCatalog>(CatalogPath);
             Assert.That(catalog, Is.Not.Null, $"No building catalog at {CatalogPath}");
             return catalog.Rules;
         }
@@ -59,15 +59,15 @@ namespace Driftward.Tests
         [Test]
         public void The_balance_timeline_finds_the_biggest_gap()
         {
-            var catalog = AssetDatabase.LoadAssetAtPath<BuildingCatalog>(CatalogPath);
-            var sim = new BalanceSimulator(catalog.Buildings, catalog.Rules, new EconomySettings());
-            var result = new BalanceSimulator.Result { Seconds = 7200 };
+            BuildingCatalog catalog = AssetDatabase.LoadAssetAtPath<BuildingCatalog>(CatalogPath);
+            BalanceSimulator sim = new BalanceSimulator(catalog.Buildings, catalog.Rules, new EconomySettings());
+            BalanceSimulator.Result result = new BalanceSimulator.Result { Seconds = 7200 };
             result.UnlockedAt["dew_collector"] = 60;
             result.LevelReachedAt[1] = 600;
             result.ProjectStartedAt["fresh_air"] = 1500;
             result.ProjectDoneAt["fresh_air"] = 3000;
 
-            var timeline = sim.Timeline(result);
+            System.Collections.Generic.List<BalanceSimulator.NewThing> timeline = sim.Timeline(result);
             Assert.That(timeline.Select(t => t.Seconds), Is.EqualTo(new[] { 60, 600, 1500, 3000 }));
             Assert.That(timeline[2].Counts, Is.False, "starting a project isn't something new");
             Assert.That(sim.BiggestGap(result), Is.EqualTo((3000, 7200)), "nothing after Fresh Air until the 2 hours are up");

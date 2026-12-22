@@ -61,10 +61,10 @@ namespace Driftward.Tests
 
         private static ColonyEconomyModel Model(PlanetRules planet, double credits, params (string id, int count)[] counts)
         {
-            var rules = new BuildingRules(3, new[] { 1000 }, upgradeAtCount: 10);
-            var model = new ColonyEconomyModel(new EconomySettings { startingCredits = credits }, Colony(), rules, null, planet);
-            var data = new ColonySaveData { version = ColonySaveData.CurrentVersion, credits = credits };
-            foreach (var (id, count) in counts)
+            BuildingRules rules = new BuildingRules(3, new[] { 1000 }, upgradeAtCount: 10);
+            ColonyEconomyModel model = new ColonyEconomyModel(new EconomySettings { startingCredits = credits }, Colony(), rules, null, planet);
+            ColonySaveData data = new ColonySaveData { version = ColonySaveData.CurrentVersion, credits = credits };
+            foreach ((string id, int count) in counts)
             {
                 data.buildings.Add(new BuildingSaveEntry { id = id, count = count });
             }
@@ -142,7 +142,7 @@ namespace Driftward.Tests
         [Test]
         public void Plots_limit_how_many_kinds_of_building_fit()
         {
-            var islands = new PlanetRules("islands", "Archipelago", "") { plots = 2, plotsPerLevel = 1 };
+            PlanetRules islands = new PlanetRules("islands", "Archipelago", "") { plots = 2, plotsPerLevel = 1 };
             ColonyEconomyModel m = Model(islands, 100000, ("sun", 3), ("dew", 3));
             Assert.That(m.PlotsUsed, Is.EqualTo(2));
             Assert.That(m.PlotsTotal, Is.EqualTo(2));
@@ -156,7 +156,7 @@ namespace Driftward.Tests
         [Test]
         public void A_building_limit_grows_with_terraforming()
         {
-            var desert = new PlanetRules("desert", "Desert", "") { limits = new List<BuildingLimit> { new BuildingLimit("dew", 2, 3, "oasis spots") } };
+            PlanetRules desert = new PlanetRules("desert", "Desert", "") { limits = new List<BuildingLimit> { new BuildingLimit("dew", 2, 3, "oasis spots") } };
             ColonyEconomyModel m = Model(desert, 100000, ("sun", 5), ("dew", 2));
             int dew = Index(m, "dew");
             Assert.That(m.GetLimit(dew), Is.EqualTo(2));
@@ -233,7 +233,7 @@ namespace Driftward.Tests
             ColonySaveData data = m.ToSaveData(DateTime.UtcNow);
             Assert.That(data.upgrades.Single().upgradeId, Is.EqualTo("battery"));
 
-            var loaded = new ColonyEconomyModel(new EconomySettings(), Colony(), new BuildingRules(3, new[] { 1000 }));
+            ColonyEconomyModel loaded = new ColonyEconomyModel(new EconomySettings(), Colony(), new BuildingRules(3, new[] { 1000 }));
             loaded.LoadFrom(data);
             Assert.That(loaded.GetChosenUpgrade(sun)?.id, Is.EqualTo("battery"));
             Assert.That(loaded.GetSupply(ResourceType.Sunlight), Is.EqualTo(50).Within(1e-6));
@@ -242,10 +242,10 @@ namespace Driftward.Tests
         [Test]
         public void A_save_from_before_upgrades_loads_with_none_chosen()
         {
-            var data = new ColonySaveData { version = 8, credits = 5 };
+            ColonySaveData data = new ColonySaveData { version = 8, credits = 5 };
             data.buildings.Add(new BuildingSaveEntry { id = "sun", count = 12 });
             data.upgrades = null;
-            var m = new ColonyEconomyModel(new EconomySettings(), Colony(), new BuildingRules(3, new[] { 1000 }));
+            ColonyEconomyModel m = new ColonyEconomyModel(new EconomySettings(), Colony(), new BuildingRules(3, new[] { 1000 }));
             m.LoadFrom(data);
             Assert.That(m.GetChosenUpgrade(Index(m, "sun")), Is.Null);
             Assert.That(m.GetOwned(Index(m, "sun")), Is.EqualTo(12));
@@ -278,7 +278,7 @@ namespace Driftward.Tests
             Assert.That(settings.PlanetType(1).id, Is.EqualTo("frost_moon"));
             Assert.That(settings.PlanetType(4).id, Is.EqualTo("meadow"), "after the last type the path starts round again");
 
-            var drift = new DriftProgress(settings, 7);
+            DriftProgress drift = new DriftProgress(settings, 7);
             drift.JumpToPlanet(2);
             Assert.That(drift.Planet.id, Is.EqualTo("desert"));
             ColonyModifiers m = drift.Modifiers();
@@ -299,16 +299,16 @@ namespace Driftward.Tests
         [Test]
         public void The_real_catalog_and_planets_fit_together()
         {
-            var catalog = AssetDatabase.LoadAssetAtPath<BuildingCatalog>("Assets/Data/BuildingCatalog.asset");
-            var drift = AssetDatabase.LoadAssetAtPath<DriftSettings>("Assets/Data/DriftSettings.asset");
+            BuildingCatalog catalog = AssetDatabase.LoadAssetAtPath<BuildingCatalog>("Assets/Data/BuildingCatalog.asset");
+            DriftSettings drift = AssetDatabase.LoadAssetAtPath<DriftSettings>("Assets/Data/DriftSettings.asset");
             Assert.That(catalog, Is.Not.Null);
             Assert.That(drift, Is.Not.Null);
             Assert.That(drift.PlanetTypes.Count, Is.GreaterThanOrEqualTo(3), "the starter plus at least two kinds of planet");
             Assert.That(drift.PlanetType(0).HasNight || drift.PlanetType(0).plots > 0 || drift.PlanetType(0).limits.Count > 0, Is.False,
                 "the first planet is the plain starter");
 
-            var planetIds = new HashSet<string>(drift.PlanetTypes.Select(p => p.id));
-            var buildingIds = new HashSet<string>(catalog.Buildings.Select(b => b.id));
+            HashSet<string> planetIds = new HashSet<string>(drift.PlanetTypes.Select(p => p.id));
+            HashSet<string> buildingIds = new HashSet<string>(catalog.Buildings.Select(b => b.id));
             foreach (BuildingDefinition b in catalog.Buildings)
             {
                 if (!string.IsNullOrEmpty(b.onlyOnPlanet))
@@ -337,13 +337,13 @@ namespace Driftward.Tests
         [Test]
         public void Every_planet_type_can_reach_its_first_level_with_the_real_catalog()
         {
-            var catalog = AssetDatabase.LoadAssetAtPath<BuildingCatalog>("Assets/Data/BuildingCatalog.asset");
-            var settings = AssetDatabase.LoadAssetAtPath<DriftSettings>("Assets/Data/DriftSettings.asset");
+            BuildingCatalog catalog = AssetDatabase.LoadAssetAtPath<BuildingCatalog>("Assets/Data/BuildingCatalog.asset");
+            DriftSettings settings = AssetDatabase.LoadAssetAtPath<DriftSettings>("Assets/Data/DriftSettings.asset");
             for (int t = 0; t < settings.PlanetTypes.Count; t++)
             {
-                var drift = new DriftProgress(settings, 7);
+                DriftProgress drift = new DriftProgress(settings, 7);
                 drift.JumpToPlanet(t);
-                var m = new ColonyEconomyModel(new EconomySettings(), catalog.Buildings, catalog.Rules, drift.Modifiers(), drift.Planet);
+                ColonyEconomyModel m = new ColonyEconomyModel(new EconomySettings(), catalog.Buildings, catalog.Rules, drift.Modifiers(), drift.Planet);
                 for (int step = 0; step < 2000 && m.Level < 1; step++)
                 {
                     m.Tick(5);

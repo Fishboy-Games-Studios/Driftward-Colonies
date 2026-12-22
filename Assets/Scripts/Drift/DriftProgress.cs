@@ -59,7 +59,7 @@ namespace Driftward.Drift
         */
         public ColonyModifiers Bonus(LegacySettings legacy)
         {
-            var m = new ColonyModifiers();
+            ColonyModifiers m = new ColonyModifiers();
             m.Add(new ColonyEffect(EffectKind.Credits,
                 legacy.creditsPerLevel * LevelReached + legacy.creditsPerProject * ProjectsDone + legacy.creditsPerResearch * ResearchDone));
             m.Add(new ColonyEffect(EffectKind.ResearchSpeed, legacy.researchSpeedPerResearch * ResearchDone));
@@ -142,7 +142,7 @@ namespace Driftward.Drift
 
         public ColonyModifiers LegacyBonus()
         {
-            var m = new ColonyModifiers();
+            ColonyModifiers m = new ColonyModifiers();
             foreach (PastColony p in past)
             {
                 m.Add(p.Bonus(settings.Legacy));

@@ -184,7 +184,7 @@ namespace Driftward.Minigames
             UiKit.Set(title, playing.displayName);
             titleIcon.sprite = Icons.Get(Icons.ForMinigame(playing.id));
             game = Instantiate(playing.prefab, playArea);
-            var rt = (RectTransform)game.transform;
+            RectTransform rt = (RectTransform)game.transform;
             rt.anchorMin = Vector2.zero;
             rt.anchorMax = Vector2.one;
             rt.offsetMin = rt.offsetMax = Vector2.zero;

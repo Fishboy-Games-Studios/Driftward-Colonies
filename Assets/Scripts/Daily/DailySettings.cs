@@ -136,7 +136,7 @@ namespace Driftward.Daily
 
         public static DailySettings Create(int missionsPerDay, IEnumerable<MissionDefinition> pool, int[] gifts, float slackMinutes = 10)
         {
-            var s = CreateInstance<DailySettings>();
+            DailySettings s = CreateInstance<DailySettings>();
             s.missionsPerDay = missionsPerDay;
             s.missionPool = new List<MissionDefinition>(pool ?? Array.Empty<MissionDefinition>());
             s.giftByDay = gifts ?? new int[0];

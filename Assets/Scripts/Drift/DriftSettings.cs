@@ -105,7 +105,7 @@ namespace Driftward.Drift
         public static DriftSettings Create(int minLevelToDrift, IEnumerable<string> planetNames, IEnumerable<LeaderArchetype> leaders,
             LegacySettings legacy = null, CouncilSettings council = null, IEnumerable<PlanetRules> planetTypes = null)
         {
-            var s = CreateInstance<DriftSettings>();
+            DriftSettings s = CreateInstance<DriftSettings>();
             s.planetTypes = new List<PlanetRules>(planetTypes ?? Array.Empty<PlanetRules>());
             s.minLevelToDrift = minLevelToDrift;
             s.planetNames = new List<string>(planetNames ?? Array.Empty<string>());

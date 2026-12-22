@@ -388,7 +388,7 @@ namespace Driftward.UI
         */
         public static string RoadSoFarText(DriftProgress d, ColonyEconomyModel model)
         {
-            var s = new StringBuilder();
+            StringBuilder s = new StringBuilder();
             if (d.PastColonies.Count == 0)
             {
                 s.AppendLine("No colonies left behind yet. Reach Village to drift to the next planet.\n");

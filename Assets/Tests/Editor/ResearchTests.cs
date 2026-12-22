@@ -44,8 +44,8 @@ namespace Driftward.Tests
 
         private static ColonyEconomyModel Colony(int level, double credits = 1e9)
         {
-            var c = AssetDatabase.LoadAssetAtPath<BuildingCatalog>(CatalogPath);
-            var model = new ColonyEconomyModel(new EconomySettings(), c.Buildings, c.Rules);
+            BuildingCatalog c = AssetDatabase.LoadAssetAtPath<BuildingCatalog>(CatalogPath);
+            ColonyEconomyModel model = new ColonyEconomyModel(new EconomySettings(), c.Buildings, c.Rules);
             model.LoadFrom(new ColonySaveData { version = ColonySaveData.CurrentVersion, credits = credits, level = level });
             return model;
         }
@@ -67,7 +67,7 @@ namespace Driftward.Tests
         [Test]
         public void The_lab_opens_at_Outpost()
         {
-            var lab = new ResearchLab(settings);
+            ResearchLab lab = new ResearchLab(settings);
             Assert.That(lab.IsOpen(Colony(0)), Is.False);
             Assert.That(lab.TryStart(Item("compost_beds"), Colony(0)), Is.False);
             StringAssert.Contains("opens at Outpost", lab.WhyNot(Item("compost_beds"), Colony(0)));
@@ -77,7 +77,7 @@ namespace Driftward.Tests
         [Test]
         public void Studying_takes_time_and_costs_credits()
         {
-            var lab = new ResearchLab(settings);
+            ResearchLab lab = new ResearchLab(settings);
             ColonyEconomyModel model = Colony(1, 1000);
             ResearchItem compost = Item("compost_beds");
             Assert.That(lab.TryStart(compost, model), Is.True);
@@ -93,7 +93,7 @@ namespace Driftward.Tests
         [Test]
         public void Research_speed_makes_it_faster()
         {
-            var lab = new ResearchLab(settings);
+            ResearchLab lab = new ResearchLab(settings);
             ResearchItem compost = Item("compost_beds");
             lab.TryStart(compost, Colony(1));
             Assert.That(lab.SecondsLeft(2), Is.EqualTo(compost.StudySeconds / 2).Within(1e-9));
@@ -103,7 +103,7 @@ namespace Driftward.Tests
         [Test]
         public void Without_enough_credits_nothing_starts()
         {
-            var lab = new ResearchLab(settings);
+            ResearchLab lab = new ResearchLab(settings);
             ColonyEconomyModel model = Colony(1, 10);
             Assert.That(lab.TryStart(Item("compost_beds"), model), Is.False);
             Assert.That(model.Credits, Is.EqualTo(10).Within(1e-9));
@@ -113,7 +113,7 @@ namespace Driftward.Tests
         [Test]
         public void Items_in_a_branch_go_in_order_and_one_at_a_time()
         {
-            var lab = new ResearchLab(settings);
+            ResearchLab lab = new ResearchLab(settings);
             ColonyEconomyModel model = Colony(1);
             Assert.That(lab.TryStart(Item("rain_gardens"), model), Is.False);
             StringAssert.Contains("Compost Beds first", lab.WhyNot(Item("rain_gardens"), model));
@@ -138,7 +138,7 @@ namespace Driftward.Tests
         [Test]
         public void Finished_research_changes_the_colony()
         {
-            var lab = new ResearchLab(settings);
+            ResearchLab lab = new ResearchLab(settings);
             ColonyEconomyModel model = Colony(1);
             lab.TryStart(Item("compost_beds"), model);
             lab.Advance(1e6);
@@ -150,9 +150,9 @@ namespace Driftward.Tests
         [Test]
         public void Extra_modifiers_stack_on_the_council_and_past_colonies()
         {
-            var c = AssetDatabase.LoadAssetAtPath<BuildingCatalog>(CatalogPath);
-            var baseMods = new ColonyModifiers().Add(new ColonyEffect(EffectKind.Credits, 0.2));
-            var model = new ColonyEconomyModel(new EconomySettings(), c.Buildings, c.Rules, baseMods);
+            BuildingCatalog c = AssetDatabase.LoadAssetAtPath<BuildingCatalog>(CatalogPath);
+            ColonyModifiers baseMods = new ColonyModifiers().Add(new ColonyEffect(EffectKind.Credits, 0.2));
+            ColonyEconomyModel model = new ColonyEconomyModel(new EconomySettings(), c.Buildings, c.Rules, baseMods);
             model.SetExtraModifiers(new ColonyModifiers().Add(new ColonyEffect(EffectKind.Credits, 0.1)));
             Assert.That(model.Modifiers.Credits, Is.EqualTo(0.3).Within(1e-9));
             model.SetExtraModifiers(null);
@@ -162,7 +162,7 @@ namespace Driftward.Tests
         [Test]
         public void Finishing_Nature_and_Discovery_builds_their_buildings()
         {
-            var lab = new ResearchLab(settings);
+            ResearchLab lab = new ResearchLab(settings);
             ColonyEconomyModel model = Colony(1);
             Assert.That(lab.SpecialBuildings(), Is.Empty);
             Finish(lab, model, ResearchBranch.Nature);
@@ -177,7 +177,7 @@ namespace Driftward.Tests
         [Test]
         public void Star_Charts_unlocks_the_galaxy_map()
         {
-            var lab = new ResearchLab(settings);
+            ResearchLab lab = new ResearchLab(settings);
             ColonyEconomyModel model = Colony(1);
             Assert.That(lab.HasUnlock("galaxy_map"), Is.False);
             Finish(lab, model, ResearchBranch.Discovery);
@@ -187,7 +187,7 @@ namespace Driftward.Tests
         [Test]
         public void Community_offers_one_of_three_buildings_once()
         {
-            var lab = new ResearchLab(settings);
+            ResearchLab lab = new ResearchLab(settings);
             ColonyEconomyModel model = Colony(1);
             Assert.That(lab.CommunityOffer(), Is.Empty);
             Assert.That(lab.TryChooseCommunityBuilding("market_hall"), Is.False, "not before the branch is done");
@@ -212,9 +212,9 @@ namespace Driftward.Tests
         [Test]
         public void Council_research_makes_leader_bonuses_bigger()
         {
-            var drift = new DriftProgress(driftSettings, 3);
+            DriftProgress drift = new DriftProgress(driftSettings, 3);
             drift.Drift(Colony(2), new[] { new Leader(driftSettings.FindLeader("merchant"), Rarity.Common, driftSettings.Council) });
-            var lab = new ResearchLab(settings);
+            ResearchLab lab = new ResearchLab(settings);
             ColonyEconomyModel model = Colony(1);
             Assert.That(ColonyEconomy.ResearchModifiers(lab, drift).Credits, Is.EqualTo(0).Within(1e-9));
             for (int i = 0; i < 3; i++)
@@ -230,7 +230,7 @@ namespace Driftward.Tests
         [Test]
         public void Research_adds_minigame_frequency_and_research_speed_kinds()
         {
-            var m = new ColonyModifiers().Add(new ColonyEffect(EffectKind.MinigameFrequency, 0.25)).Add(new ColonyEffect(EffectKind.ResearchSpeed, 0.5));
+            ColonyModifiers m = new ColonyModifiers().Add(new ColonyEffect(EffectKind.MinigameFrequency, 0.25)).Add(new ColonyEffect(EffectKind.ResearchSpeed, 0.5));
             Assert.That(m.MinigameWaitMultiplier, Is.EqualTo(0.8).Within(1e-9));
             Assert.That(m.ResearchSpeedMultiplier, Is.EqualTo(1.5).Within(1e-9));
             Assert.That(new ColonyEffect(EffectKind.MinigameFrequency, 0.1).Describe(), Is.EqualTo("+10% more minigames"));
@@ -241,12 +241,12 @@ namespace Driftward.Tests
         [Test]
         public void Finished_research_feeds_the_past_colony_bonus()
         {
-            var none = new PastColony(0, "A", 2, 1, 600).Bonus(driftSettings.Legacy);
-            var studied = new PastColony(0, "A", 2, 1, 600, 10).Bonus(driftSettings.Legacy);
+            ColonyModifiers none = new PastColony(0, "A", 2, 1, 600).Bonus(driftSettings.Legacy);
+            ColonyModifiers studied = new PastColony(0, "A", 2, 1, 600, 10).Bonus(driftSettings.Legacy);
             Assert.That(studied.Credits - none.Credits, Is.EqualTo(0.1).Within(1e-9));
             Assert.That(studied.ResearchSpeed, Is.EqualTo(0.2).Within(1e-9));
 
-            var drift = new DriftProgress(driftSettings, 3);
+            DriftProgress drift = new DriftProgress(driftSettings, 3);
             drift.Drift(Colony(2), null, 7);
             Assert.That(drift.PastColonies.Single().ResearchDone, Is.EqualTo(7));
         }
@@ -255,10 +255,10 @@ namespace Driftward.Tests
         public void Research_resets_on_drift_through_a_new_lab()
         {
             // ColonyEconomy makes a new ResearchLab for every colony; a new lab knows nothing.
-            var lab = new ResearchLab(settings);
+            ResearchLab lab = new ResearchLab(settings);
             Finish(lab, Colony(1), ResearchBranch.Community);
             lab.TryChooseCommunityBuilding("festival_square");
-            var next = new ResearchLab(settings);
+            ResearchLab next = new ResearchLab(settings);
             Assert.That(next.DoneCount, Is.Zero);
             Assert.That(next.CommunityBuildingId, Is.Empty);
             Assert.That(next.CommunityOffer(), Is.Empty);
@@ -269,16 +269,16 @@ namespace Driftward.Tests
         [Test]
         public void Research_survives_save_and_load()
         {
-            var lab = new ResearchLab(settings);
+            ResearchLab lab = new ResearchLab(settings);
             ColonyEconomyModel model = Colony(1);
             Finish(lab, model, ResearchBranch.Community);
             lab.TryChooseCommunityBuilding("market_hall");
             lab.TryStart(Item("sky_watching"), model);
             lab.Advance(30);
 
-            var data = new ColonySaveData { version = ColonySaveData.CurrentVersion };
+            ColonySaveData data = new ColonySaveData { version = ColonySaveData.CurrentVersion };
             lab.WriteTo(data);
-            var loaded = new ResearchLab(settings);
+            ResearchLab loaded = new ResearchLab(settings);
             loaded.ReadFrom(JsonUtility.FromJson<ColonySaveData>(JsonUtility.ToJson(data)));
 
             Assert.That(loaded.DoneCount, Is.EqualTo(5));
@@ -291,11 +291,11 @@ namespace Driftward.Tests
         [Test]
         public void Past_colony_research_survives_save_and_load()
         {
-            var drift = new DriftProgress(driftSettings, 3);
+            DriftProgress drift = new DriftProgress(driftSettings, 3);
             drift.Drift(Colony(2), null, 4);
-            var data = new ColonySaveData { version = ColonySaveData.CurrentVersion };
+            ColonySaveData data = new ColonySaveData { version = ColonySaveData.CurrentVersion };
             drift.WriteTo(data);
-            var loaded = new DriftProgress(driftSettings, 1);
+            DriftProgress loaded = new DriftProgress(driftSettings, 1);
             loaded.ReadFrom(JsonUtility.FromJson<ColonySaveData>(JsonUtility.ToJson(data)));
             Assert.That(loaded.PastColonies.Single().ResearchDone, Is.EqualTo(4));
         }
@@ -306,9 +306,9 @@ namespace Driftward.Tests
             const string v5 = "{\"version\":5,\"credits\":500,\"level\":2,\"planetIndex\":1,\"driftSeed\":4," +
                               "\"pastColonies\":[{\"planetIndex\":0,\"planetName\":\"Alpha\",\"levelReached\":3,\"projectsDone\":2,\"secondsPlayed\":900}]}";
             ColonySaveData data = JsonUtility.FromJson<ColonySaveData>(v5);
-            var lab = new ResearchLab(settings);
+            ResearchLab lab = new ResearchLab(settings);
             lab.ReadFrom(data);
-            var drift = new DriftProgress(driftSettings, 1);
+            DriftProgress drift = new DriftProgress(driftSettings, 1);
             drift.ReadFrom(data);
             Assert.That(lab.DoneCount, Is.Zero);
             Assert.That(lab.Current, Is.Null);
@@ -319,10 +319,10 @@ namespace Driftward.Tests
         [Test]
         public void Unknown_research_in_a_save_is_dropped()
         {
-            var data = new ColonySaveData { version = 6, researchCurrent = "time_travel", communityBuilding = "market_hall" };
+            ColonySaveData data = new ColonySaveData { version = 6, researchCurrent = "time_travel", communityBuilding = "market_hall" };
             data.researchDone.Add("compost_beds");
             data.researchDone.Add("old_item");
-            var lab = new ResearchLab(settings);
+            ResearchLab lab = new ResearchLab(settings);
             lab.ReadFrom(data);
             Assert.That(lab.DoneCount, Is.EqualTo(1));
             Assert.That(lab.Current, Is.Null);
@@ -340,7 +340,7 @@ namespace Driftward.Tests
         [Test]
         public void Panel_text_shows_state_cost_and_time()
         {
-            var lab = new ResearchLab(settings);
+            ResearchLab lab = new ResearchLab(settings);
             ColonyEconomyModel model = Colony(1);
             Assert.That(ResearchPanel.ItemLabel(lab, Item("compost_beds"), model), Is.EqualTo("<b>Compost Beds</b>  100 credits, 1m: +15% Harvest"));
             lab.TryStart(Item("compost_beds"), model);
@@ -354,7 +354,7 @@ namespace Driftward.Tests
         [Test]
         public void The_real_research_asset_is_set_up()
         {
-            var asset = AssetDatabase.LoadAssetAtPath<ResearchSettings>(ResearchPath);
+            ResearchSettings asset = AssetDatabase.LoadAssetAtPath<ResearchSettings>(ResearchPath);
             Assert.That(asset, Is.Not.Null, $"No research settings at {ResearchPath}");
             Assert.That(asset.Items.Select(i => i.id).Distinct().Count(), Is.EqualTo(asset.Items.Count), "ids are unique");
             Assert.That(asset.NatureBuilding.displayName, Is.EqualTo("Seed Vault"));

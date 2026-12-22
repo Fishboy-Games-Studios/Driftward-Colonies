@@ -45,10 +45,10 @@ namespace Driftward.Tests
 
         private static ColonyEconomyModel Model(List<BuildingDefinition> roster, HappinessSettings happiness, double credits, params (string id, int count)[] counts)
         {
-            var rules = new BuildingRules(3, new[] { 25, 50, 100, 200 }, happiness);
-            var model = new ColonyEconomyModel(new EconomySettings { startingCredits = credits }, roster, rules);
-            var data = new ColonySaveData { version = ColonySaveData.CurrentVersion, credits = credits };
-            foreach (var (id, count) in counts)
+            BuildingRules rules = new BuildingRules(3, new[] { 25, 50, 100, 200 }, happiness);
+            ColonyEconomyModel model = new ColonyEconomyModel(new EconomySettings { startingCredits = credits }, roster, rules);
+            ColonySaveData data = new ColonySaveData { version = ColonySaveData.CurrentVersion, credits = credits };
+            foreach ((string id, int count) in counts)
             {
                 data.buildings.Add(new BuildingSaveEntry { id = id, count = count });
             }
@@ -63,7 +63,7 @@ namespace Driftward.Tests
         [Test]
         public void With_no_colonists_happiness_is_the_starting_50_percent()
         {
-            var model = Model(Colony(), 50);
+            ColonyEconomyModel model = Model(Colony(), 50);
             Assert.That(model.Population, Is.EqualTo(0));
             Assert.That(model.Happiness, Is.EqualTo(0.5).Within(1e-9));
             Assert.That(model.IncomeMultiplier, Is.EqualTo(1).Within(1e-9));
@@ -72,7 +72,7 @@ namespace Driftward.Tests
         [Test]
         public void Fed_colonists_with_nothing_to_do_are_50_percent_happy_and_earn_normally()
         {
-            var model = Model(Colony(), 0, TwelveColonists);
+            ColonyEconomyModel model = Model(Colony(), 0, TwelveColonists);
             Assert.That(model.Population, Is.EqualTo(12).Within(1e-9));
             Assert.That(model.Happiness, Is.EqualTo(0.5).Within(1e-9));
             Assert.That(model.CreditsPerSecond, Is.EqualTo(3 + 3 * 4).Within(1e-9));
@@ -81,7 +81,7 @@ namespace Driftward.Tests
         [Test]
         public void A_campfire_for_everyone_makes_them_100_percent_happy_and_earn_half_as_much_again()
         {
-            var model = Model(Colony(), 0, ("sun", 10), ("dew", 4), ("garden", 4), ("home", 3), ("campfire", 1));
+            ColonyEconomyModel model = Model(Colony(), 0, ("sun", 10), ("dew", 4), ("garden", 4), ("home", 3), ("campfire", 1));
             Assert.That(model.Cheer, Is.EqualTo(12).Within(1e-9));
             Assert.That(model.Happiness, Is.EqualTo(1).Within(1e-9));
             Assert.That(model.IncomeMultiplier, Is.EqualTo(1.5).Within(1e-9));
@@ -93,7 +93,7 @@ namespace Driftward.Tests
         public void A_campfire_for_half_the_colonists_gives_75_percent()
         {
             // 24 colonists, 12 cheered.
-            var model = Model(Colony(), 0, ("sun", 6), ("dew", 6), ("garden", 5), ("home", 6), ("campfire", 1));
+            ColonyEconomyModel model = Model(Colony(), 0, ("sun", 6), ("dew", 6), ("garden", 5), ("home", 6), ("campfire", 1));
             Assert.That(model.Population, Is.EqualTo(24).Within(1e-9));
             Assert.That(model.GetSatisfaction(ResourceType.Water), Is.EqualTo(1).Within(1e-9));
             Assert.That(model.GetSatisfaction(ResourceType.Harvest), Is.EqualTo(1).Within(1e-9));
@@ -104,7 +104,7 @@ namespace Driftward.Tests
         [Test]
         public void A_water_shortage_makes_colonists_unhappy_and_earn_less()
         {
-            var roster = new List<BuildingDefinition>
+            List<BuildingDefinition> roster = new List<BuildingDefinition>
             {
                 B("well", "Well", 1, L(), L(A(ResourceType.Water, 1))),
                 B("farm", "Farm", 1, L(), L(A(ResourceType.Harvest, 1))),
@@ -112,7 +112,7 @@ namespace Driftward.Tests
             };
 
             // Water is at 50%, so the home runs at half speed and Happiness drops by a quarter.
-            var model = Model(roster, 0, ("well", 1), ("farm", 1), ("home", 1));
+            ColonyEconomyModel model = Model(roster, 0, ("well", 1), ("farm", 1), ("home", 1));
             Assert.That(model.Population, Is.EqualTo(2).Within(1e-9));
             Assert.That(model.Happiness, Is.EqualTo(0.25).Within(1e-9));
             Assert.That(model.IncomeMultiplier, Is.EqualTo(0.75).Within(1e-9));
@@ -123,7 +123,7 @@ namespace Driftward.Tests
         public void Happiness_never_goes_below_zero()
         {
             // Homes with no Water or Harvest at all.
-            var model = Model(Colony(), 0, ("home", 3));
+            ColonyEconomyModel model = Model(Colony(), 0, ("home", 3));
             Assert.That(model.Happiness, Is.EqualTo(0));
             Assert.That(model.IncomeMultiplier, Is.EqualTo(0.5).Within(1e-9));
         }
@@ -131,8 +131,8 @@ namespace Driftward.Tests
         [Test]
         public void Happiness_stops_at_the_cap()
         {
-            var settings = new HappinessSettings { cap = 0.8 };
-            var model = Model(Colony(), settings, 0, ("sun", 10), ("dew", 4), ("garden", 4), ("home", 3), ("campfire", 1));
+            HappinessSettings settings = new HappinessSettings { cap = 0.8 };
+            ColonyEconomyModel model = Model(Colony(), settings, 0, ("sun", 10), ("dew", 4), ("garden", 4), ("home", 3), ("campfire", 1));
             Assert.That(model.Happiness, Is.EqualTo(0.8).Within(1e-9));
             Assert.That(model.IncomeMultiplier, Is.EqualTo(1.3).Within(1e-9));
         }
@@ -140,7 +140,7 @@ namespace Driftward.Tests
         [Test]
         public void Previewing_a_campfire_shows_its_extra_income_and_changes_nothing()
         {
-            var model = Model(Colony(), 0, TwelveColonists);
+            ColonyEconomyModel model = Model(Colony(), 0, TwelveColonists);
             double before = model.CreditsPerSecond;
             Assert.That(model.PreviewCreditsPerSecondGain(5), Is.EqualTo(12 * 0.5).Within(1e-9));
             Assert.That(model.CreditsPerSecond, Is.EqualTo(before).Within(1e-9));
@@ -152,9 +152,9 @@ namespace Driftward.Tests
         {
             // 24 colonists and one Campfire. Another Campfire adds 6 credits/sec
             // for 460; with homes this pricey, another home adds 5 for 2,313.
-            var roster = Colony();
+            List<BuildingDefinition> roster = Colony();
             roster[4].baseCost = 1000;
-            var model = Model(roster, 0, ("sun", 6), ("dew", 6), ("garden", 5), ("home", 6), ("campfire", 1));
+            ColonyEconomyModel model = Model(roster, 0, ("sun", 6), ("dew", 6), ("garden", 5), ("home", 6), ("campfire", 1));
             ColonyGoal goal = ColonyGoals.Next(model);
             Assert.That(goal.Kind, Is.EqualTo(GoalKind.EarnMore));
             Assert.That(goal.Text, Is.EqualTo("Goal: build another Campfire to cheer up your colonists."));
@@ -164,17 +164,17 @@ namespace Driftward.Tests
         public void A_campfire_row_explains_itself()
         {
             Assert.That(BuildingRow.FlowLine(Colony()[5]), Is.EqualTo("Uses 2 Harvest  ->  Cheers up 12 colonists each"));
-            var model = Model(Colony(), 0, TwelveColonists);
+            ColonyEconomyModel model = Model(Colony(), 0, TwelveColonists);
             Assert.That(BuildingRow.NeededByLine(model, 5), Is.EqualTo("Raises Happiness, so colonists earn more"));
         }
 
         [Test]
         public void The_population_line_shows_crew_and_happiness()
         {
-            var model = Model(Colony(), 0, ("sun", 10), ("dew", 4), ("garden", 4), ("home", 3), ("campfire", 1));
+            ColonyEconomyModel model = Model(Colony(), 0, ("sun", 10), ("dew", 4), ("garden", 4), ("home", 3), ("campfire", 1));
             Assert.That(ColonyHUD.PopulationLine(model), Is.EqualTo("Population 12   <color=#1E8A3E>Happiness 100% (x1.50 income)</color>"));
 
-            var roster = Colony();
+            List<BuildingDefinition> roster = Colony();
             roster.Add(B("quarry", "Pebble Quarry", 10, L(A(ResourceType.Colonists, 20)), L(A(ResourceType.Ore, 5))));
             model = Model(roster, 0, ("sun", 10), ("dew", 4), ("garden", 4), ("home", 3), ("quarry", 1));
             Assert.That(ColonyHUD.PopulationLine(model),
@@ -184,11 +184,11 @@ namespace Driftward.Tests
         [Test]
         public void Version_2_saves_keep_their_buildings_under_the_new_names()
         {
-            var roster = Colony();
+            List<BuildingDefinition> roster = Colony();
             roster[1].id = "sun_catcher";
             roster[4].id = "cozy_home";
-            var model = new ColonyEconomyModel(new EconomySettings(), roster);
-            var data = new ColonySaveData { version = 2, credits = 100 };
+            ColonyEconomyModel model = new ColonyEconomyModel(new EconomySettings(), roster);
+            ColonySaveData data = new ColonySaveData { version = 2, credits = 100 };
             data.buildings.Add(new BuildingSaveEntry { id = "solar_panel", count = 5 });
             data.buildings.Add(new BuildingSaveEntry { id = "hab_dome", count = 2 });
             data.buildings.Add(new BuildingSaveEntry { id = "fusion_reactor", count = 3 });

@@ -189,9 +189,9 @@ namespace Driftward.Daily
         {
             missions.Clear();
             MissionDay = day;
-            var random = new Random(day * 7919 + 17);
-            var pool = settings.MissionPool.Where(m => m != null).OrderBy(_ => random.Next()).ToList();
-            var kinds = new HashSet<MissionKind>();
+            Random random = new Random(day * 7919 + 17);
+            List<MissionDefinition> pool = settings.MissionPool.Where(m => m != null).OrderBy(_ => random.Next()).ToList();
+            HashSet<MissionKind> kinds = new HashSet<MissionKind>();
             foreach (MissionDefinition m in pool)
             {
                 if (missions.Count >= settings.MissionsPerDay)

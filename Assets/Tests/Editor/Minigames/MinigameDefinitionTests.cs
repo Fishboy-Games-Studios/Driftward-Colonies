@@ -22,7 +22,7 @@ namespace Driftward.Tests.Minigames
             foreach (string guid in guids)
             {
                 string path = AssetDatabase.GUIDToAssetPath(guid);
-                var definition = AssetDatabase.LoadAssetAtPath<MinigameDefinition>(path);
+                MinigameDefinition definition = AssetDatabase.LoadAssetAtPath<MinigameDefinition>(path);
                 Assert.That(definition.Problem(), Is.Null, path);
                 Assert.That(definition.durationSeconds, Is.InRange(10f, 20f), path);
                 Assert.That(definition.minReward, Is.GreaterThanOrEqualTo(1), path);
@@ -34,7 +34,7 @@ namespace Driftward.Tests.Minigames
         [Test]
         public void Problem_catches_bad_numbers()
         {
-            var definition = UnityEngine.ScriptableObject.CreateInstance<MinigameDefinition>();
+            MinigameDefinition definition = UnityEngine.ScriptableObject.CreateInstance<MinigameDefinition>();
             try
             {
                 definition.id = "test";

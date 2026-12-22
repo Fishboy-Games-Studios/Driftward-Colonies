@@ -68,7 +68,7 @@ namespace Driftward.UI
                 return s;
             }
 
-            var p = new Painter(Size, mono);
+            Painter p = new Painter(Size, mono);
             Draw(icon, p);
             s = p.ToSprite($"Icon_{icon}{(mono ? "_mono" : "")}");
             Cache[(icon, mono)] = s;
@@ -468,7 +468,7 @@ namespace Driftward.UI
 
             public Sprite ToSprite(string name)
             {
-                var tex = new Texture2D(size, size, TextureFormat.RGBA32, true)
+                Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, true)
                 {
                     name = name,
                     wrapMode = TextureWrapMode.Clamp,

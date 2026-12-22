@@ -29,7 +29,7 @@ namespace Driftward.EditorTools
 
         public static void Run()
         {
-            var outDir = Arg("-webBuildOut");
+            string outDir = Arg("-webBuildOut");
             if (string.IsNullOrEmpty(outDir))
             {
                 Fail("Pass -webBuildOut <folder>, outside the repo.");
@@ -37,14 +37,14 @@ namespace Driftward.EditorTools
             }
 
             outDir = Path.GetFullPath(outDir);
-            var oldCompression = PlayerSettings.WebGL.compressionFormat;
-            var oldFallback = PlayerSettings.WebGL.decompressionFallback;
+            WebGLCompressionFormat oldCompression = PlayerSettings.WebGL.compressionFormat;
+            bool oldFallback = PlayerSettings.WebGL.decompressionFallback;
             try
             {
                 PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Disabled;
                 PlayerSettings.WebGL.decompressionFallback = false;
 
-                var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+                BuildReport report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
                 {
                     scenes = new[] { ScenePath },
                     target = BuildTarget.WebGL,
@@ -75,7 +75,7 @@ namespace Driftward.EditorTools
 
         private static string Page(string name)
         {
-            var b = "Build/" + name;
+            string b = "Build/" + name;
             return $@"<!DOCTYPE html>
 <html lang=""en"">
 <head>
@@ -130,8 +130,8 @@ namespace Driftward.EditorTools
 
         private static string Arg(string name)
         {
-            var args = Environment.GetCommandLineArgs();
-            var i = Array.IndexOf(args, name);
+            string[] args = Environment.GetCommandLineArgs();
+            int i = Array.IndexOf(args, name);
             return i >= 0 && i + 1 < args.Length ? args[i + 1] : null;
         }
     }

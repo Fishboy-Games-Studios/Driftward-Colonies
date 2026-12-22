@@ -118,7 +118,7 @@ namespace Driftward.Tests
 
             // A world-space canvas can be given any size, whatever the
             // window the tests run in.
-            var canvasRect = (RectTransform)canvas.transform;
+            RectTransform canvasRect = (RectTransform)canvas.transform;
             canvas.renderMode = RenderMode.WorldSpace;
             canvasRect.localScale = Vector3.one;
             canvasRect.sizeDelta = Screens[0].canvas;
@@ -190,8 +190,8 @@ namespace Driftward.Tests
         [UnityTest]
         public IEnumerator The_check_catches_text_that_does_not_fit_and_wrong_fonts()
         {
-            var go = new GameObject("FitCheck", typeof(RectTransform), typeof(Canvas));
-            var root = (RectTransform)go.transform;
+            GameObject go = new GameObject("FitCheck", typeof(RectTransform), typeof(Canvas));
+            RectTransform root = (RectTransform)go.transform;
             root.sizeDelta = new Vector2(1080, 1920);
             go.GetComponent<Canvas>().renderMode = RenderMode.WorldSpace;
             for (int i = 0; i < 6; i++)
@@ -220,7 +220,7 @@ namespace Driftward.Tests
         private static void WorstCase(ColonyEconomy economy)
         {
             ColonyEconomyModel m = economy.Model;
-            var data = new ColonySaveData
+            ColonySaveData data = new ColonySaveData
             {
                 version = ColonySaveData.CurrentVersion,
                 credits = 9.9999e17,
@@ -365,7 +365,7 @@ namespace Driftward.Tests
 
         private static string Path(Transform t)
         {
-            var names = new List<string>();
+            List<string> names = new List<string>();
             for (int i = 0; i < 4 && t != null; i++, t = t.parent)
             {
                 names.Insert(0, t.name);

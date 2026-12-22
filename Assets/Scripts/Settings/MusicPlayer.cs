@@ -49,14 +49,14 @@ namespace Driftward.Settings
                 return;
             }
 
-            var clip = Resources.Load<AudioClip>(TrackPath);
+            AudioClip clip = Resources.Load<AudioClip>(TrackPath);
             if (clip == null)
             {
                 Debug.LogWarning($"MusicPlayer: no music at Resources/{TrackPath}, so the game stays quiet.");
                 return;
             }
 
-            var go = new GameObject("Music");
+            GameObject go = new GameObject("Music");
             DontDestroyOnLoad(go);
             instance = go.AddComponent<MusicPlayer>();
             instance.Play(clip);

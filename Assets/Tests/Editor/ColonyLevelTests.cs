@@ -49,10 +49,10 @@ namespace Driftward.Tests
 
         private static ColonyEconomyModel Model(double credits = 1e6, params (string id, int count)[] counts)
         {
-            var rules = new BuildingRules(3, new[] { 25, 50, 100, 200 }, null, Levels);
-            var model = new ColonyEconomyModel(new EconomySettings { startingCredits = credits }, Colony(), rules);
-            var data = new ColonySaveData { version = ColonySaveData.CurrentVersion, credits = credits };
-            foreach (var (id, count) in counts)
+            BuildingRules rules = new BuildingRules(3, new[] { 25, 50, 100, 200 }, null, Levels);
+            ColonyEconomyModel model = new ColonyEconomyModel(new EconomySettings { startingCredits = credits }, Colony(), rules);
+            ColonySaveData data = new ColonySaveData { version = ColonySaveData.CurrentVersion, credits = credits };
+            foreach ((string id, int count) in counts)
             {
                 data.buildings.Add(new BuildingSaveEntry { id = id, count = count });
             }
@@ -75,7 +75,7 @@ namespace Driftward.Tests
         [Test]
         public void A_new_colony_starts_at_the_first_level()
         {
-            var model = Model();
+            ColonyEconomyModel model = Model();
             Assert.That(model.Level, Is.EqualTo(0));
             Assert.That(model.LevelName, Is.EqualTo("Landing Pod"));
             Assert.That(model.NextLevel.displayName, Is.EqualTo("Outpost"));
@@ -84,7 +84,7 @@ namespace Driftward.Tests
         [Test]
         public void Buildings_for_a_later_level_stay_locked_until_the_colony_gets_there()
         {
-            var model = Model(1e6, ("well", 3), ("home", 1));
+            ColonyEconomyModel model = Model(1e6, ("well", 3), ("home", 1));
             Assert.That(model.IsUnlocked(2), Is.False);
             Assert.That(model.IsWaitingForLevel(2), Is.True);
             Assert.That(model.TryBuy(2), Is.False);
@@ -94,7 +94,7 @@ namespace Driftward.Tests
         [Test]
         public void Enough_colonists_moves_the_colony_up_and_opens_the_next_buildings()
         {
-            var model = Model(1e6, ("well", 3), ("home", 1));
+            ColonyEconomyModel model = Model(1e6, ("well", 3), ("home", 1));
             int reached = -1;
             model.LevelReached += level => reached = level;
 
@@ -110,7 +110,7 @@ namespace Driftward.Tests
         public void A_level_that_needs_happiness_waits_for_it()
         {
             // 20 colonists but only 50% Happiness: still an Outpost.
-            var model = Model(1e6, ("well", 3), ("home", 5));
+            ColonyEconomyModel model = Model(1e6, ("well", 3), ("home", 5));
             Assert.That(model.Population, Is.EqualTo(20).Within(1e-9));
             Assert.That(model.Level, Is.EqualTo(1));
             Assert.That(model.HasPopulationForNextLevel, Is.True);
@@ -126,7 +126,7 @@ namespace Driftward.Tests
         [Test]
         public void The_goal_line_asks_for_a_campfire_when_happiness_is_all_thats_missing()
         {
-            var model = Model(1e6, ("well", 3), ("home", 5));
+            ColonyEconomyModel model = Model(1e6, ("well", 3), ("home", 5));
             ColonyGoal goal = ColonyGoals.Next(model);
             Assert.That(goal.Kind, Is.EqualTo(GoalKind.LevelUp));
             Assert.That(goal.BuildingIndex, Is.EqualTo(2));
@@ -136,7 +136,7 @@ namespace Driftward.Tests
         [Test]
         public void The_goal_line_counts_colonists_toward_the_next_level()
         {
-            var model = Model(1e6, ("well", 3));
+            ColonyEconomyModel model = Model(1e6, ("well", 3));
             Assert.That(Buy(model, 1, 2), Is.EqualTo(2)); // 8 colonists
             Assert.That(model.Level, Is.EqualTo(1));
             // Build out the Outpost so nothing new is waiting.
@@ -151,14 +151,14 @@ namespace Driftward.Tests
         [Test]
         public void The_colony_never_moves_back_down()
         {
-            var model = Model(1e6, ("well", 3), ("home", 2));
+            ColonyEconomyModel model = Model(1e6, ("well", 3), ("home", 2));
             Assert.That(model.Level, Is.EqualTo(1));
-            var data = model.ToSaveData(System.DateTime.UtcNow);
+            ColonySaveData data = model.ToSaveData(System.DateTime.UtcNow);
             Assert.That(data.level, Is.EqualTo(1));
 
             // The same save with its homes gone still loads as an Outpost.
             data.buildings.RemoveAll(b => b.id == "home");
-            var again = Model();
+            ColonyEconomyModel again = Model();
             again.LoadFrom(data);
             Assert.That(again.Level, Is.EqualTo(1));
         }
@@ -166,14 +166,14 @@ namespace Driftward.Tests
         [Test]
         public void An_older_save_catches_up_to_its_level_when_loaded()
         {
-            var model = Model(1e6, ("well", 3), ("home", 5), ("campfire", 1));
+            ColonyEconomyModel model = Model(1e6, ("well", 3), ("home", 5), ("campfire", 1));
             Assert.That(model.Level, Is.EqualTo(2), "an Outpost save with Village numbers moves up two levels on load");
         }
 
         [Test]
         public void The_level_line_shows_what_the_next_level_needs()
         {
-            var model = Model(1e6, ("well", 3), ("home", 3));
+            ColonyEconomyModel model = Model(1e6, ("well", 3), ("home", 3));
             Assert.That(ColonyHUD.LevelLine(model),
                 Is.EqualTo("<b>Outpost</b>   Next: Village needs <color=#C62828>20 colonists (12)</color>, <color=#C62828>60% Happiness</color>"));
 
@@ -184,7 +184,7 @@ namespace Driftward.Tests
         [Test]
         public void With_no_levels_set_up_everything_works_as_before()
         {
-            var model = new ColonyEconomyModel(new EconomySettings(), Colony());
+            ColonyEconomyModel model = new ColonyEconomyModel(new EconomySettings(), Colony());
             Assert.That(model.LevelCount, Is.EqualTo(1));
             Assert.That(model.NextLevel, Is.Null);
             Assert.That(model.IsWaitingForLevel(2), Is.True, "with one level, later-level buildings stay locked");

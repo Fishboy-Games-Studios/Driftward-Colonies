@@ -55,8 +55,8 @@ namespace Driftward.UI
         {
             int pad = Mathf.CeilToInt(blur) + 2;
             int size = (int)(SpriteRadius * 2) + 4 + pad * 2;
-            var tex = NewTexture(size, name);
-            var px = new Color32[size * size];
+            Texture2D tex = NewTexture(size, name);
+            Color32[] px = new Color32[size * size];
             float half = size / 2f;
             float inner = half - pad; // half-size of the rectangle itself
             for (int y = 0; y < size; y++)
@@ -93,8 +93,8 @@ namespace Driftward.UI
         private static Sprite MakeCircle(float thickness, string name)
         {
             const int size = 256;
-            var tex = NewTexture(size, name);
-            var px = new Color32[size * size];
+            Texture2D tex = NewTexture(size, name);
+            Color32[] px = new Color32[size * size];
             float r = size / 2f - 1;
             for (int y = 0; y < size; y++)
             {

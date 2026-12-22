@@ -230,7 +230,7 @@ namespace Driftward.Economy
 
         public List<ColonyEffect> ToEffects()
         {
-            var list = new List<ColonyEffect>();
+            List<ColonyEffect> list = new List<ColonyEffect>();
             void Put(EffectKind k, double a, ResourceType r = ResourceType.Sunlight)
             {
                 if (Math.Abs(a) > 1e-9)

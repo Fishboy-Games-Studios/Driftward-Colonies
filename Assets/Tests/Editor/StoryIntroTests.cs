@@ -16,7 +16,7 @@ namespace Driftward.Tests
     {
         private static StoryIntro Fresh()
         {
-            var s = new StoryIntro();
+            StoryIntro s = new StoryIntro();
             s.ReadFrom(null);
             return s;
         }
@@ -65,10 +65,10 @@ namespace Driftward.Tests
         {
             StoryIntro s = Fresh();
             s.Skip();
-            var data = new ColonySaveData { version = ColonySaveData.CurrentVersion };
+            ColonySaveData data = new ColonySaveData { version = ColonySaveData.CurrentVersion };
             s.WriteTo(data);
 
-            var loaded = new StoryIntro();
+            StoryIntro loaded = new StoryIntro();
             loaded.ReadFrom(data);
 
             Assert.That(data.introSeen, Is.True);
@@ -78,7 +78,7 @@ namespace Driftward.Tests
         [Test]
         public void A_save_where_it_was_not_finished_shows_it_again()
         {
-            var loaded = new StoryIntro();
+            StoryIntro loaded = new StoryIntro();
             loaded.ReadFrom(new ColonySaveData { version = ColonySaveData.CurrentVersion, introSeen = false });
 
             Assert.That(loaded.Seen, Is.False);
@@ -87,7 +87,7 @@ namespace Driftward.Tests
         [Test]
         public void Players_from_before_the_story_existed_skip_it()
         {
-            var loaded = new StoryIntro();
+            StoryIntro loaded = new StoryIntro();
             loaded.ReadFrom(new ColonySaveData { version = 9 });
 
             Assert.That(loaded.Seen, Is.True);

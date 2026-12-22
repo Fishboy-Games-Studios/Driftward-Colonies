@@ -32,7 +32,7 @@ namespace Driftward.Tests
 
         private DailyRewards At(DateTime utc)
         {
-            var d = new DailyRewards(settings);
+            DailyRewards d = new DailyRewards(settings);
             d.Observe(utc, Utc);
             return d;
         }
@@ -57,7 +57,7 @@ namespace Driftward.Tests
         public void Day_7_of_a_streak_is_bigger_and_then_the_week_starts_again()
         {
             DailyRewards d = At(Monday);
-            var paid = Enumerable.Range(0, 8).Select(day =>
+            int[] paid = Enumerable.Range(0, 8).Select(day =>
             {
                 d.Observe(Monday.AddDays(day), Utc);
                 return d.ClaimGift();
@@ -191,10 +191,10 @@ namespace Driftward.Tests
             d.Observe(Monday.AddDays(1), Utc);
             d.ClaimGift();
             d.Record(d.Missions[1].Definition.kind, 1);
-            var data = new ColonySaveData { version = ColonySaveData.CurrentVersion };
+            ColonySaveData data = new ColonySaveData { version = ColonySaveData.CurrentVersion };
             d.WriteTo(data);
 
-            var loaded = new DailyRewards(settings);
+            DailyRewards loaded = new DailyRewards(settings);
             loaded.ReadFrom(JsonUtility.FromJson<ColonySaveData>(JsonUtility.ToJson(data)));
             Assert.That(loaded.Streak, Is.EqualTo(2));
             Assert.That(loaded.GiftReady, Is.False);
@@ -213,7 +213,7 @@ namespace Driftward.Tests
         public void A_version_6_save_starts_fresh_with_a_gift_ready()
         {
             ColonySaveData data = JsonUtility.FromJson<ColonySaveData>("{\"version\":6,\"credits\":10,\"crystals\":4}");
-            var d = new DailyRewards(settings);
+            DailyRewards d = new DailyRewards(settings);
             d.ReadFrom(data);
             d.Observe(Monday, Utc);
             Assert.That(d.GiftReady, Is.True);
@@ -245,7 +245,7 @@ namespace Driftward.Tests
         [Test]
         public void The_real_daily_asset_is_set_up()
         {
-            var asset = AssetDatabase.LoadAssetAtPath<DailySettings>("Assets/Data/DailySettings.asset");
+            DailySettings asset = AssetDatabase.LoadAssetAtPath<DailySettings>("Assets/Data/DailySettings.asset");
             Assert.That(asset, Is.Not.Null);
             Assert.That(asset.MissionsPerDay, Is.EqualTo(3));
             Assert.That(asset.GiftByDay.Count, Is.EqualTo(7));

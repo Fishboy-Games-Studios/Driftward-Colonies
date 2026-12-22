@@ -120,7 +120,7 @@ namespace Driftward.CameraControl
 
         private void HandleTouch()
         {
-            var touches = Touch.activeTouches;
+            UnityEngine.InputSystem.Utilities.ReadOnlyArray<Touch> touches = Touch.activeTouches;
 
             if (touches.Count >= 2)
             {
@@ -137,7 +137,7 @@ namespace Driftward.CameraControl
             }
 
             lastPinchDistance = 0f;
-            var touch = touches[0];
+            Touch touch = touches[0];
             bool began = touch.phase == UnityEngine.InputSystem.TouchPhase.Began;
             DragWithPointer(touch.screenPosition, began, IsOverUI(touch.touchId));
         }
@@ -145,7 +145,7 @@ namespace Driftward.CameraControl
         private void HandleMouse()
         {
             lastPinchDistance = 0f;
-            var mouse = Mouse.current;
+            Mouse mouse = Mouse.current;
             if (mouse == null)
             {
                 dragging = false;
@@ -202,7 +202,7 @@ namespace Driftward.CameraControl
 
         private static bool IsOverUI(int pointerId)
         {
-            var eventSystem = EventSystem.current;
+            EventSystem eventSystem = EventSystem.current;
             return eventSystem != null && eventSystem.IsPointerOverGameObject(pointerId);
         }
 

@@ -198,7 +198,7 @@ namespace Driftward.UI
 
         public static string ProjectList(ColonyEconomyModel m)
         {
-            var sb = new StringBuilder();
+            StringBuilder sb = new StringBuilder();
             for (int i = 0; i < m.ProjectCount; i++)
             {
                 TerraformProjectDefinition p = m.GetProject(i);
@@ -257,7 +257,7 @@ namespace Driftward.UI
                 color.a = 1;
                 Image planet = Circle(root, $"Stop{i}", size, at, color);
                 planet.raycastTarget = true;
-                var tap = planet.gameObject.AddComponent<Button>();
+                Button tap = planet.gameObject.AddComponent<Button>();
                 tap.targetGraphic = planet;
                 tap.onClick.AddListener(() => ShowDetails(stop));
 
@@ -331,7 +331,7 @@ namespace Driftward.UI
             Random.InitState(3);
             for (int i = 0; i < 70; i++)
             {
-                var at = new Vector2(Random.Range(-530f, 530f), Random.Range(-950f, 950f));
+                Vector2 at = new Vector2(Random.Range(-530f, 530f), Random.Range(-950f, 950f));
                 Circle(root, $"Star{i}", Random.Range(3f, 8f), at, new Color(1, 1, 1, Random.Range(0.25f, 0.8f)));
             }
 
@@ -362,8 +362,8 @@ namespace Driftward.UI
             }
 
             const int size = 128;
-            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "ZoomCircle" };
-            var pixels = new Color32[size * size];
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "ZoomCircle" };
+            Color32[] pixels = new Color32[size * size];
             float r = size / 2f;
             for (int y = 0; y < size; y++)
             {

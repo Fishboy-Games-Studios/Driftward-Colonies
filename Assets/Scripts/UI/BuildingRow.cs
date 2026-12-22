@@ -71,7 +71,7 @@ namespace Driftward.UI
         public static BuildingRow Create(RectTransform list, ColonyEconomy economy, UiShell shell, int index)
         {
             RectTransform rt = UiKit.Child(list, $"Row_{economy.Model.GetDefinition(index).id}", Height);
-            var row = rt.gameObject.AddComponent<BuildingRow>();
+            BuildingRow row = rt.gameObject.AddComponent<BuildingRow>();
             row.economy = economy;
             row.shell = shell;
             row.index = index;
@@ -276,7 +276,7 @@ namespace Driftward.UI
                 return building.description;
             }
 
-            var parts = new List<string>();
+            List<string> parts = new List<string>();
             if (efficiency >= 0.999)
             {
                 parts.Add($"<color={Theme.Tag(Theme.Mint)}>Running 100%</color>");
@@ -517,7 +517,7 @@ namespace Driftward.UI
         public static string NeededByLine(ColonyEconomyModel model, int index)
         {
             BuildingDefinition building = model.GetDefinition(index);
-            var shown = new System.Collections.Generic.List<string>();
+            List<string> shown = new System.Collections.Generic.List<string>();
             int hidden = 0;
             // Credit earners start with "Earns credits.", so they list one name fewer to fit the row.
             int maxShown = building.creditsPerSecond > 0 ? 2 : 3;
@@ -587,7 +587,7 @@ namespace Driftward.UI
                 return "";
             }
 
-            var parts = new System.Collections.Generic.List<string>();
+            List<string> parts = new System.Collections.Generic.List<string>();
             foreach (ResourceAmount a in list)
             {
                 parts.Add($"{ColonyHUD.FormatNumber(a.amount)} {a.resource}");

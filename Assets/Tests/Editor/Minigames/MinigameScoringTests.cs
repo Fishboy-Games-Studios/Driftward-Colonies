@@ -83,7 +83,7 @@ namespace Driftward.Tests.Minigames
         [Test]
         public void Tapping_every_sequence_back_is_perfect()
         {
-            var rules = new GreenhouseBloomRules(new Random(1));
+            GreenhouseBloomRules rules = new GreenhouseBloomRules(new Random(1));
             for (int round = 0; round < GreenhouseBloomRules.SequenceLengths.Length; round++)
             {
                 Assert.That(rules.Sequence.Count, Is.EqualTo(GreenhouseBloomRules.SequenceLengths[round]));
@@ -98,7 +98,7 @@ namespace Driftward.Tests.Minigames
         [Test]
         public void A_wrong_tap_ends_that_sequence_and_starts_the_next()
         {
-            var rules = new GreenhouseBloomRules(new Random(2));
+            GreenhouseBloomRules rules = new GreenhouseBloomRules(new Random(2));
             int first = rules.Sequence[0];
             Assert.That(rules.Tap(first), Is.EqualTo(BloomTap.Correct));
             int wrong = (rules.Sequence[1] + 1) % GreenhouseBloomRules.Buds;
@@ -115,7 +115,7 @@ namespace Driftward.Tests.Minigames
         [Test]
         public void Getting_everything_wrong_scores_0()
         {
-            var rules = new GreenhouseBloomRules(new Random(3));
+            GreenhouseBloomRules rules = new GreenhouseBloomRules(new Random(3));
             while (!rules.IsOver)
             {
                 rules.Tap((rules.Sequence[0] + 1) % GreenhouseBloomRules.Buds);
@@ -129,7 +129,7 @@ namespace Driftward.Tests.Minigames
         {
             for (int seed = 0; seed < 50; seed++)
             {
-                var rules = new GreenhouseBloomRules(new Random(seed));
+                GreenhouseBloomRules rules = new GreenhouseBloomRules(new Random(seed));
                 while (!rules.IsOver)
                 {
                     for (int i = 1; i < rules.Sequence.Count; i++)
