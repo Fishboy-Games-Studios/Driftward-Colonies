@@ -110,6 +110,7 @@ namespace Driftward.UI
             economy.ProgressReset += OnProgressReset;
             economy.Drifted += OnDrifted;
             economy.PlanetJumped += OnPlanetJumped;
+            economy.Resumed += ShowWelcomeBack;
             ShowWelcomeBack();
         }
 
@@ -120,6 +121,7 @@ namespace Driftward.UI
                 economy.ProgressReset -= OnProgressReset;
                 economy.Drifted -= OnDrifted;
                 economy.PlanetJumped -= OnPlanetJumped;
+                economy.Resumed -= ShowWelcomeBack;
             }
 
             Watch(null);
@@ -754,6 +756,8 @@ namespace Driftward.UI
 
         // ─── welcome back ────────────────────────────────────────────────
 
+        private RectTransform welcomeBack;
+
         private void ShowWelcomeBack()
         {
             // Only after at least a minute away, so a quick restart doesn't show "away 0s".
@@ -763,7 +767,10 @@ namespace Driftward.UI
                 return;
             }
 
+            // Coming back twice before collecting shows only the latest amount.
+            shell.ClosePopup(welcomeBack);
             (RectTransform root, RectTransform card) = shell.Popup("WelcomeBack", 900f);
+            welcomeBack = root;
             RectTransform icon = UiKit.Child(card, "Icon", 150);
             UiKit.IconImage(UiKit.Box(icon, "Coin", new Vector2(150, 150), Vector2.zero), Icon.Credits);
             UiKit.Label(UiKit.Child(card, "Title", 70), "Welcome back!", Theme.Title, Theme.Cream, TextAlignmentOptions.Center, heading: true);

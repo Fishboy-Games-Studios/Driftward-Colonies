@@ -30,8 +30,9 @@ namespace Driftward.Economy
     ┃      dailySettings         DailySettings      null turns daily rewards off
     ┃      useSaveFile           bool               true
     ┃      autoSaveInterval      float              30 s, min 1
-    ┃      LastOfflineEarnings   double             0 if no save
-    ┃      LastOfflineDuration   TimeSpan           zero if no save
+    ┃      LastOfflineEarnings   double             0 if no save, latest return
+    ┃      LastOfflineDuration   TimeSpan           zero if no save, latest return
+    ┃      Resumed               event Action       after background time is paid
     ┃      Drift                 DriftProgress      null without Drift Settings
     ┃      Drifted               event Action       after the new colony exists
     ┃      PlanetJumped          event Action       after a playtest jump
@@ -229,12 +230,42 @@ namespace Driftward.Economy
             if (paused)
             {
                 SaveNow();
+                pausedAtUtc = Now;
             }
             else
             {
                 // Back from the background: maybe a new day.
                 ObserveClock();
+                PayTimeInBackground();
             }
+        }
+
+        // When the app was last sent to the background, or null while it's in front.
+        private DateTime? pausedAtUtc;
+
+        public event Action Resumed;
+
+        /*
+        ┌─ ColonyEconomy ─────────────────────────────────
+        │  pays time spent in the background like time away
+        ├─ example ───────────────────────────────────────
+        │      3/s, 2 h in the background  →  +21600 credits
+        */
+        private void PayTimeInBackground()
+        {
+            if (pausedAtUtc == null)
+            {
+                return;
+            }
+
+            // Unity caps a frame's time at a fraction of a second, so without
+            // this the colony would earn nothing while the app sat in memory.
+            TimeSpan away = Now - pausedAtUtc.Value;
+            pausedAtUtc = null;
+            LastOfflineDuration = away > TimeSpan.Zero ? away : TimeSpan.Zero;
+            LastOfflineEarnings = PassTimeAway(away);
+            SaveNow();
+            Resumed?.Invoke();
         }
 
         private void OnApplicationQuit()
