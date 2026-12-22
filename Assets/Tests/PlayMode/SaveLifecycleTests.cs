@@ -229,6 +229,79 @@ namespace Driftward.Tests
             Assert.That(economy.Research.Current, Is.Null);
         }
 
+        // ─── back from the background ────────────────────────────────────
+
+        [Test]
+        public void Time_in_the_background_is_paid_on_return()
+        {
+            ColonyEconomy economy = OpenGame();
+            bool resumed = false;
+            economy.Resumed += () => resumed = true;
+            double before = economy.Credits;
+
+            LeaveInBackground(economy, TimeSpan.FromHours(2));
+
+            Assert.That(economy.CreditsPerSecond, Is.GreaterThan(0));
+            Assert.That(economy.LastOfflineEarnings, Is.EqualTo(economy.CreditsPerSecond * 7200).Within(1).Percent);
+            Assert.That(economy.Credits, Is.EqualTo(before + economy.LastOfflineEarnings).Within(1e-6));
+            Assert.That(economy.LastOfflineDuration.TotalHours, Is.EqualTo(2).Within(0.01));
+            Assert.That(Saved().credits, Is.EqualTo(economy.Credits).Within(1e-6), "the pay is saved at once");
+            Assert.That(resumed, Is.True, "the HUD is told, so it can say welcome back");
+        }
+
+        [Test]
+        public void Days_in_the_background_pay_only_up_to_the_offline_limit()
+        {
+            ColonyEconomy economy = OpenGame();
+
+            LeaveInBackground(economy, TimeSpan.FromDays(3));
+
+            double limitSeconds = economy.Model.MaxOfflineHours * 3600;
+            Assert.That(economy.LastOfflineEarnings, Is.EqualTo(economy.CreditsPerSecond * limitSeconds).Within(1).Percent);
+        }
+
+        [Test]
+        public void Time_in_the_background_is_never_paid_twice()
+        {
+            ColonyEconomy economy = OpenGame();
+            LeaveInBackground(economy, TimeSpan.FromHours(2));
+            double credits = economy.Credits;
+
+            economy.SendMessage("OnApplicationPause", false);
+
+            Assert.That(economy.Credits, Is.EqualTo(credits).Within(1e-6));
+        }
+
+        [Test]
+        public void Coming_back_after_closing_still_pays_once()
+        {
+            // Paused, then closed by the phone: the next start pays from the save.
+            ColonyEconomy first = OpenGame();
+            first.SendMessage("OnApplicationPause", true);
+            CloseGame();
+            WriteSave(TimeSpan.FromHours(2));
+
+            ColonyEconomy second = OpenGame();
+            double credits = second.Credits;
+            second.SendMessage("OnApplicationPause", false);
+
+            Assert.That(second.LastOfflineEarnings, Is.GreaterThan(0));
+            Assert.That(second.Credits, Is.EqualTo(credits).Within(1e-6), "no pause in this run, so nothing more to pay");
+        }
+
+        [Test]
+        public void A_clock_moved_back_in_the_background_pays_nothing()
+        {
+            ColonyEconomy economy = OpenGame();
+            double credits = economy.Credits;
+
+            LeaveInBackground(economy, TimeSpan.FromHours(-5));
+
+            Assert.That(economy.LastOfflineEarnings, Is.EqualTo(0));
+            Assert.That(economy.LastOfflineDuration, Is.EqualTo(TimeSpan.Zero));
+            Assert.That(economy.Credits, Is.EqualTo(credits).Within(1e-6));
+        }
+
         // ─── damaged files ───────────────────────────────────────────────
 
         [Test]
@@ -299,6 +372,14 @@ namespace Driftward.Tests
             };
             change?.Invoke(data);
             SaveSystem.Save(data, SaveSystem.DefaultPath);
+        }
+
+        // Pauses the app, then winds its pause time back as if it had sat in the background.
+        private static void LeaveInBackground(ColonyEconomy economy, TimeSpan time)
+        {
+            economy.SendMessage("OnApplicationPause", true);
+            Set(economy, "pausedAtUtc", (DateTime?)(economy.Now - time));
+            economy.SendMessage("OnApplicationPause", false);
         }
 
         private static ColonySaveData Saved() => SaveSystem.Load(SaveSystem.DefaultPath);
