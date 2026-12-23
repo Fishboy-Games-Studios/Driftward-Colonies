@@ -64,6 +64,10 @@ If `unity`, `gh`, Git LFS or LaminarFlow is missing or failing, follow `.claude/
 
 When a developer asks for a ticket artifact, follow `.claude/skills/ticket-artifact/SKILL.md` (in Claude Code: `/ticket-artifact <ticket>`). The look is fixed in its template, with a light/dark toggle on the page, so never restyle it or ask which theme to use.
 
+### Change reports
+
+When a developer asks for a report of finished work, follow `.claude/skills/change-report/SKILL.md` (in Claude Code: `/change-report <ticket, PR or commit>`). The report is a second page on the ticket's artifact, built by that skill's script from one data file: before and after diagrams coloured by what changed, and design metric levels. A PR links to it; the developer has to share the artifact with anyone who has the link before the reviewer can open it.
+
 ### Opening a PR
 
 When a developer asks for a PR, follow `.claude/skills/open-pr/SKILL.md` (in Claude Code: `/open-pr`). It runs through naming, which files to include, project checks, the PR description, and the reviewer.

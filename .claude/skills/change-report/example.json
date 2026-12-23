@@ -1,0 +1,101 @@
+{
+  "title": "How the Research Lab changed the code",
+  "source": "commit 95a073f · before and after",
+  "summary": "One new subsystem, five new classes and an enum, 17 new relations between classes, none removed.",
+
+  "areas": {
+    "boxes": {
+      "UI":        { "col": 1, "row": 0, "change": "mod" },
+      "Minigames": { "col": 0, "row": 1, "change": "mod" },
+      "Economy":   { "col": 1, "row": 1, "change": "mod" },
+      "Research":  { "col": 2, "row": 1, "change": "add" },
+      "Drift":     { "col": 0, "row": 2, "change": "mod" },
+      "Save":      { "col": 1, "row": 2, "change": "mod" }
+    },
+    "links": [
+      { "from": "UI", "to": "Economy", "change": "mod" },
+      { "from": "Minigames", "to": "UI" },
+      { "from": "Minigames", "to": "Economy" },
+      { "from": "Economy", "to": "Minigames" },
+      { "from": "Economy", "to": "Save" },
+      { "from": "Economy", "to": "Drift" },
+      { "from": "Drift", "to": "Economy" },
+      { "from": "Drift", "to": "Save" },
+      { "from": "UI", "to": "Drift", "points": [[315, 58], [22, 58], [22, 378], [60, 378]] },
+      { "from": "UI", "to": "Research", "change": "add" },
+      { "from": "Research", "to": "Economy", "change": "add" },
+      { "from": "Economy", "to": "Research", "change": "add" },
+      { "from": "Research", "to": "Save", "change": "add" }
+    ],
+    "note": "A subsystem is modified when its code changed. A connector is modified when what it carries changed: `UI` uses two more things from `Economy`. Tests are left out."
+  },
+
+  "classes": {
+    "boxes": {
+      "ResearchPanel":      { "col": 0, "y": 54,  "change": "add" },
+      "MinigameRunner":     { "col": 0, "y": 338, "change": "mod" },
+      "ColonyHUD":          { "col": 1, "y": 40 },
+      "UiKit":              { "col": 1, "y": 115 },
+      "ColonyEconomy":      { "col": 1, "y": 243, "change": "mod" },
+      "ResearchLab":        { "col": 2, "y": 94,  "change": "add" },
+      "DriftProgress":      { "col": 2, "y": 405, "change": "mod" },
+      "ResearchSettings":   { "col": 3, "y": 40,  "change": "add" },
+      "ColonyEconomyModel": { "col": 3, "y": 310, "change": "mod" },
+      "ResearchItem":       { "col": 4, "y": 27,  "change": "add" },
+      "SpecialBuilding":    { "col": 4, "y": 135, "change": "add" },
+      "ColonyModifiers":    { "col": 4, "y": 200, "change": "mod" },
+      "ColonySaveData":     { "col": 4, "y": 300, "change": "mod" },
+      "ColonyEffect":       { "col": 5, "y": 90,  "change": "mod" }
+    },
+    "links": [
+      { "from": "MinigameRunner", "to": "ColonyEconomy", "kind": "agg", "mult": "1" },
+      { "from": "ColonyEconomy", "to": "ColonyEconomyModel", "kind": "comp", "mult": "1" },
+      { "from": "ColonyEconomy", "to": "DriftProgress", "kind": "comp", "mult": "0…1" },
+      { "from": "ColonyEconomy", "to": "ColonySaveData", "kind": "assoc" },
+      { "from": "DriftProgress", "to": "ColonyEconomyModel", "kind": "assoc" },
+      { "from": "ColonyEconomyModel", "to": "ColonyModifiers", "kind": "comp", "kindBefore": "agg", "mult": "1", "change": "mod" },
+      { "from": "ColonyModifiers", "to": "ColonyEffect", "kind": "assoc" },
+      { "from": "ResearchPanel", "to": "ColonyHUD", "kind": "dep", "change": "add" },
+      { "from": "ResearchPanel", "to": "UiKit", "kind": "dep", "change": "add" },
+      { "from": "ResearchPanel", "to": "ColonyEconomy", "kind": "agg", "mult": "1", "change": "add" },
+      { "from": "ResearchPanel", "to": "ResearchLab", "kind": "assoc", "change": "add" },
+      { "from": "ColonyEconomy", "to": "ResearchLab", "kind": "comp", "mult": "0…1", "change": "add" },
+      { "from": "ColonyEconomy", "to": "ResearchSettings", "kind": "agg", "mult": "0…1", "change": "add" },
+      { "from": "ColonyEconomy", "to": "ResearchItem", "kind": "assoc", "change": "add" },
+      { "from": "ResearchLab", "to": "ResearchSettings", "kind": "agg", "mult": "1", "change": "add" },
+      { "from": "ResearchLab", "to": "ResearchItem", "kind": "agg", "mult": "0…1", "change": "add" },
+      { "from": "ResearchLab", "to": "SpecialBuilding", "kind": "assoc", "change": "add" },
+      { "from": "ResearchLab", "to": "ColonyEconomyModel", "kind": "assoc", "change": "add" },
+      { "from": "ResearchLab", "to": "ColonyModifiers", "kind": "assoc", "change": "add" },
+      { "from": "ResearchLab", "to": "ColonySaveData", "kind": "assoc", "change": "add" },
+      { "from": "ResearchSettings", "to": "ResearchItem", "kind": "comp", "mult": "*", "change": "add" },
+      { "from": "ResearchSettings", "to": "SpecialBuilding", "kind": "comp", "mult": "*", "change": "add" },
+      { "from": "ResearchItem", "to": "ColonyEffect", "kind": "comp", "mult": "*", "change": "add" },
+      { "from": "SpecialBuilding", "to": "ColonyEffect", "kind": "comp", "mult": "*", "change": "add" }
+    ],
+    "note": "Left out: the `ResearchBranch` enum, Unity base classes, tests, and three more associations from `ResearchPanel`. The one modified connector: `ColonyEconomyModel` used to be handed its `ColonyModifiers` and now builds its own."
+  },
+
+  "metrics": [
+    { "unit": "ResearchLab", "level": "encapsulation · new class", "ratings": [
+      ["Convenience", "Easy", "`ColonyEconomy` calls `Advance`, `TryStart` and `Modifiers` with values it already holds"],
+      ["Fidelity", "Complete", "done items, current item, progress and the community building are the lab's whole state"],
+      ["Abstraction", "Opaque", "callers never see the done set, but `Settings` is handed straight through"],
+      ["Robustness", "Strong", "23 tests in `ResearchTests`, one per rule plus the save edge cases; names read, bodies not"]
+    ] },
+    { "unit": "ResearchLab.Advance()", "level": "modularization · new method", "ratings": [
+      ["Cohesion", "Strong", "adds study time and finishes the item, nothing else"],
+      ["Coupling", "Simple", "seconds and a speed multiplier; both are clamped inside"]
+    ] },
+    { "unit": "ColonyEconomy.ResearchModifiers()", "level": "modularization · new method", "ratings": [
+      ["Cohesion", "Extraneous", "sums the lab's effects and also applies the council perk to every leader"],
+      ["Coupling", "Simple", "the lab and the drift progress; either may be null"]
+    ] },
+    { "unit": "ResearchLab.Modifiers()", "level": "algorithm · new method", "ratings": [
+      ["Efficiency", "O(n)", "one pass over the items and one over the buildings"],
+      ["Understandability", "Straightforward", "two loops that each add effects; reader assumed: a teammate new to this file"],
+      ["Malleability", "Data-driven", "a new item or building changes the result through the settings asset alone; roadmap assumed: more research items"]
+    ] }
+  ],
+  "notRated": "Not rated: `ResearchPanel` (its layout code was not read), `SpecialBuilding` and the edits inside existing methods. No class-relation metrics apply: the change adds no inheritance tree."
+}

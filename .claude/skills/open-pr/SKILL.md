@@ -100,6 +100,8 @@ git push -u origin HEAD
 - **Body:** every section of `.github/pull_request_template.md`, in that order, with the HTML comment removed:
   - **Ticket:** the ID with a LaminarFlow link if you have one, else "No ticket".
   - **What changed and why:** bullets with real class, scene and asset names. Add a "Not included" line for anything from step 3 that was left out.
+  - **Change report:** if the ticket's artifact has a Report page (`/change-report`), add its link ending in `#report`
+    as the last bullet of "What changed and why". Don't make a report just for the PR unless the developer asks.
   - **How it was tested:** what ran and where (Editor, iOS, Android, plus Windows or macOS), with counts such as "22 EditMode tests pass". List what wasn't tested.
   - **Scenes and prefabs touched:** from `git diff --name-only origin/main...HEAD`, every `.unity` and `.prefab` file, marked new, changed or deleted. Otherwise "None".
 - **Reviewer:** the other developer from the table in AGENTS.md.
@@ -114,4 +116,8 @@ Open it as a draft (`--draft`) if the developer says the work isn't finished, or
 
 ## 8. Report back
 
-Give the PR link, the branch name, what was tested, and anything left out or still open. **Don't merge it.** A developer does that.
+Give the PR link, the branch name, what was tested, and anything left out or still open.
+
+If the PR links a change report, remind the developer every time: the artifact is private until they share it,
+so the reviewer can't open the link yet. They set it to **anyone with the link** from the artifact's Share menu.
+An agent can't change sharing. **Don't merge it.** A developer does that.
