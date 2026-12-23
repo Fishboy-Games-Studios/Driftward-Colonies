@@ -53,6 +53,8 @@ The look is fixed and lives in the template. **Do not restyle it, and do not ask
   `furthest` never goes down. Also `lap`, `state`, `why`, `waitingOn`, `asOf`.
 - **New tab:** a `role="tab"` button in the tablist (`id="tab-X" aria-controls="X"`) and
   `<div class="panel" id="X" role="tabpanel" aria-labelledby="tab-X" hidden>` before the note line.
+- **Report of finished work:** a second page on this same artifact, not new tabs. Follow
+  `.claude/skills/change-report/SKILL.md`; its script adds the page and the Ticket / Report switch.
 - **Remove what is stale.** A settled decision or a handled review comment is deleted, not marked
   done. Update `asOf` to the commit or time the page now matches.
 
